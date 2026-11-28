@@ -53,7 +53,7 @@ pub(super) struct RawConfig {
 )]
 fn validate_non_empty_sources(value: &[PathBuf], _: &()) -> garde::Result {
   if value.is_empty() {
-    return Err(garde::Error::new("sources は最低 1 つのファイルを指定する必要があります"));
+    return Err(garde::Error::new("must list at least one file"));
   }
   return Ok(());
 }
@@ -93,7 +93,7 @@ fn validate_document_language(value: &Option<String>, _: &()) -> garde::Result {
     return Ok(());
   };
   unic_langid::LanguageIdentifier::from_bytes(language.as_bytes())
-    .map_err(|e| return garde::Error::new(format!("BCP 47 言語タグとして不正です: {e}")))?;
+    .map_err(|e| return garde::Error::new(format!("is not a valid BCP 47 language tag: {e}")))?;
   return Ok(());
 }
 
@@ -109,7 +109,7 @@ fn validate_keywords(value: &Option<Vec<String>>, _: &()) -> garde::Result {
   };
   for (index, keyword) in keywords.iter().enumerate() {
     if keyword.is_empty() {
-      return Err(garde::Error::new(format!("keywords[{index}] は空にできません")));
+      return Err(garde::Error::new(format!("must not contain an empty keyword (`keywords[{index}]`)")));
     }
   }
   return Ok(());
@@ -134,13 +134,13 @@ pub(super) struct RawOutputConfig {
 )]
 fn validate_output_name(value: &str, _: &()) -> garde::Result {
   if value.is_empty() {
-    return Err(garde::Error::new("出力ファイル名は空にできません"));
+    return Err(garde::Error::new("must not be empty"));
   }
   if value.contains('/') || value.contains('\\') {
-    return Err(garde::Error::new("出力ファイル名にパスセパレータ ('/' または '\\') を含めることはできません"));
+    return Err(garde::Error::new("must not contain a path separator (`/` or `\\`)"));
   }
   if value == "." || value == ".." {
-    return Err(garde::Error::new("出力ファイル名を '.' または '..' にすることはできません"));
+    return Err(garde::Error::new("must not be `.` or `..`"));
   }
   return Ok(());
 }
@@ -156,7 +156,7 @@ fn validate_output_dir(value: &Option<PathBuf>, _: &()) -> garde::Result {
     return Ok(());
   };
   if path.as_os_str().is_empty() {
-    return Err(garde::Error::new("出力ディレクトリは空にできません"));
+    return Err(garde::Error::new("must not be empty"));
   }
   return Ok(());
 }
@@ -300,7 +300,7 @@ fn non_empty_candidates(font_type: FontType) -> impl FnOnce(&[RawFontConfig], &(
   return move |candidates, _ctx| {
     if candidates.is_empty() {
       return Err(garde::Error::new(format!(
-        "本文用のフォントは [[font_configs.{}]] で 1 つ以上の候補を指定する必要があります",
+        "must have at least one candidate in `[[font_configs.{}]]` for a body text font type",
         font_type.as_toml_key()
       )));
     }
@@ -349,12 +349,12 @@ fn validate_font_language(value: &Option<String>, _: &()) -> garde::Result {
   };
   if language.contains("-x-hbsc") || language.contains("-x-hbot") {
     return Err(garde::Error::new(
-      "language に '-x-hbsc' / '-x-hbot' 予約サブタグを含めることはできません。OT タグ強制には 'script' / \
-       'ot_language' フィールドを使用してください",
+      "must not contain the reserved subtags `-x-hbsc` or `-x-hbot`; to force OpenType tags, use the `script` and \
+       `ot_language` keys",
     ));
   }
   unic_langid::LanguageIdentifier::from_bytes(language.as_bytes())
-    .map_err(|e| return garde::Error::new(format!("BCP 47 言語タグとして不正です: {e}")))?;
+    .map_err(|e| return garde::Error::new(format!("is not a valid BCP 47 language tag: {e}")))?;
   return Ok(());
 }
 
@@ -385,7 +385,7 @@ pub(super) fn validate_font_language_constraints(value: &RawFontConfigs, errors:
       if cfg.ot_language.is_some() && cfg.script.is_none() {
         errors.push(ConfigValidationError::Field {
           path: format!("font_configs.{}", FontFace::new(font_type, candidate)),
-          message: "ot_language を指定する場合は script も指定する必要があります".to_string(),
+          message: "must also set `script` when `ot_language` is set".to_string(),
         });
       }
     }

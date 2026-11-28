@@ -9,8 +9,8 @@ use crate::project::{FontFace, InFile, ProjectSourceError};
 #[derive(Debug, Error, Diagnostic)]
 pub(crate) enum ReadConfigError {
   /// 設定ファイルの読み込み失敗
-  #[error("設定ファイルを読み込めませんでした: {path}")]
-  #[diagnostic(code(project::config::read_file), help("ファイルのパスと読み取り権限を確認してください。"))]
+  #[error("failed to read configuration file `{path}`")]
+  #[diagnostic(code(project::config::read_file), help("check the file path and read permission"))]
   ReadFile {
     /// 読み込みに失敗した設定ファイルのパス
     path: String,
@@ -19,16 +19,16 @@ pub(crate) enum ReadConfigError {
     source: ProjectSourceError,
   },
   /// TOML 解析失敗
-  #[error("設定ファイルの TOML 解析に失敗しました")]
+  #[error("failed to parse configuration file as TOML")]
   #[diagnostic(
     code(project::config::parse_toml),
-    help("TOML の構文とキー名を確認してください。使えないキー（廃止されたキーを含む）は削除してください。")
+    help("check the TOML syntax and key names; remove keys that are not supported, including removed ones")
   )]
   ParseToml {
     #[source_code]
     /// エラー位置を示すためのソース全文
     src: NamedSource<String>,
-    #[label("ここ")]
+    #[label("here")]
     /// エラー箇所のソース内スパン
     span: SourceSpan,
     #[source]
@@ -47,11 +47,8 @@ pub(crate) enum ReadConfigError {
 #[derive(Debug, Error, Diagnostic)]
 pub(crate) enum ConfigValidationError {
   /// 設定値の不正（garde の値検証・フォントの言語制約・タグと書字方向の変換で検出）
-  #[error("'{path}': {message}")]
-  #[diagnostic(
-    code(project::config::validation::field),
-    help("config.toml の該当フィールドの値を確認してください。")
-  )]
+  #[error("`{path}` {message}")]
+  #[diagnostic(code(project::config::validation::field), help("check the value of this key in config.toml"))]
   Field {
     /// 不正な値を持つフィールドの TOML パス（例: `pdf.width`）
     path: String,
@@ -59,10 +56,10 @@ pub(crate) enum ConfigValidationError {
     message: String,
   },
   /// フォントパスが見つからない
-  #[error("{face} のフォントファイルが見つかりません: {path}")]
+  #[error("font file for `{face}` not found: `{path}`")]
   #[diagnostic(
     code(project::config::validation::font_file_not_found),
-    help("フォントファイルが存在し、読み取り権限があることを確認してください。")
+    help("check that the font file exists and is readable")
   )]
   FontFileNotFound {
     /// 対象の実体（フォント種別 × 候補）
@@ -71,30 +68,30 @@ pub(crate) enum ConfigValidationError {
     path: String,
   },
   /// スタイル設定ファイルが見つからない
-  #[error("スタイル設定ファイルが見つかりません: {path}")]
+  #[error("style file not found: `{path}`")]
   #[diagnostic(
     code(project::config::validation::style_file_not_found),
-    help("スタイル設定ファイルが存在し、読み取り権限があることを確認してください。")
+    help("check that the style file exists and is readable")
   )]
   StyleFileNotFound {
     /// 見つからなかったスタイル設定ファイルのパス
     path: String,
   },
   /// 参照設定ファイルが見つからない
-  #[error("参照設定ファイルが見つかりません: {path}")]
+  #[error("references file not found: `{path}`")]
   #[diagnostic(
     code(project::config::validation::references_file_not_found),
-    help("参照設定ファイルが存在し、読み取り権限があることを確認してください。")
+    help("check that the references file exists and is readable")
   )]
   ReferencesFileNotFound {
     /// 見つからなかった参照設定ファイルのパス
     path: String,
   },
   /// ソースファイルが見つからない
-  #[error("ソースファイルが見つかりません: {path}")]
+  #[error("source file not found: `{path}`")]
   #[diagnostic(
     code(project::config::validation::source_file_not_found),
-    help("`sources` に列挙したファイルが存在し、読み取り権限があることを確認してください。")
+    help("check that each file listed in `sources` exists and is readable")
   )]
   SourceFileNotFound {
     /// 見つからなかったソースファイルのパス
@@ -106,11 +103,11 @@ pub(crate) enum ConfigValidationError {
 #[derive(Debug, Clone, Error, Diagnostic)]
 pub(crate) enum ConfigWarning {
   /// `sources` のファイル拡張子が `.sei` ではない。
-  #[error("ソースファイルの拡張子が `.sei` ではありません: {path}")]
+  #[error("source file `{path}` does not have the `.sei` extension")]
   #[diagnostic(
     code(project::config::source_extension),
     severity(Warning),
-    help("Seiran のソースファイルには拡張子 `.sei` を使ってください。")
+    help("use the `.sei` extension for Seiran source files")
   )]
   SourceExtension {
     /// config.toml に書かれたままのソースパス

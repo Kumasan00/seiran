@@ -98,10 +98,10 @@ pub enum ProjectSourceError {
   #[error(transparent)]
   Io(#[from] std::io::Error),
   /// UTF-8 として解釈できない。
-  #[error("ファイルを UTF-8 として読めません")]
+  #[error("file is not valid UTF-8")]
   InvalidUtf8(#[source] std::str::Utf8Error),
   /// `MemoryProjectSource` に登録されていないパスを要求した。
-  #[error("プロジェクトに登録されていないパスです")]
+  #[error("path is not registered in the project")]
   NotFound,
 }
 

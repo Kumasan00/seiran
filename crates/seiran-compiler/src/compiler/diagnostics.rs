@@ -512,7 +512,7 @@ fn diagnostic_length_out_of_range_in_style_and_config() {
     render_failure(CompileFailure::from(config_failures)),
   ]
   .join("\n");
-  assert_eq!(rendered.matches("長さ \"1e14mm\" は扱える範囲を超えています").count(), 2, "{rendered}");
+  assert_eq!(rendered.matches("length \"1e14mm\" is out of range").count(), 2, "{rendered}");
   assert_matches_golden("length_out_of_range_toml", &rendered);
 }
 
@@ -1375,7 +1375,7 @@ fn diagnostic_config_validation_field() {
 
   assert_eq!(codes(&failure), vec!["project::config::validation::field".to_string()]);
   let rendered = render_failure(failure);
-  assert!(rendered.contains(&format!("{config_path}: 'image.max_dpi'")), "{rendered}");
+  assert!(rendered.contains(&format!("{config_path}: `image.max_dpi`")), "{rendered}");
   assert_matches_golden("config_validation_field", &rendered);
 }
 

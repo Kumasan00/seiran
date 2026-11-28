@@ -6,13 +6,13 @@ use thiserror::Error;
 #[derive(Debug, Error)]
 pub(super) enum TagError {
   /// `script` タグが 4 文字 ASCII アルファベットでない
-  #[error("OpenType script タグは 4 文字の ASCII アルファベットである必要があります")]
+  #[error("must be an OpenType script tag of 4 ASCII letters")]
   Script,
   /// `ot_language` タグが 3-4 文字 ASCII alphanumeric でない
-  #[error("OpenType language タグは 3-4 文字の ASCII alphanumeric である必要があります")]
+  #[error("must be an OpenType language tag of 3 or 4 ASCII alphanumeric characters")]
   OtLanguage,
   /// フィーチャー / 軸名タグが 4 バイト ASCII でない
-  #[error("OpenType タグは 4 文字の ASCII である必要があります")]
+  #[error("must use OpenType tags of 4 ASCII characters")]
   FeatureOrAxis,
 }
 

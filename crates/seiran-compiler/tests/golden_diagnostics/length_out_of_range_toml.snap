@@ -5,8 +5,8 @@ expression: rendered
 style::parse_toml
 
   × スタイル設定の TOML 解析に失敗しました
-  ╰─▶ 長さ "1e14mm" は扱える範囲を超えています。pt へ換算した絶対値が 140737488355328pt 未満になる
-      よう値を小さくしてください
+  ╰─▶ length "1e14mm" is out of range; its absolute value in pt must be less than
+      140737488355328pt
       in `page.margin_top`
       
    ╭─[diagnostics/style.toml:2:14]
@@ -19,16 +19,16 @@ style::parse_toml
 
 project::config::parse_toml
 
-  × 設定ファイルの TOML 解析に失敗しました
-  ╰─▶ 長さ "1e14mm" は扱える範囲を超えています。pt へ換算した絶対値が 140737488355328pt 未満になる
-      よう値を小さくしてください
+  × failed to parse configuration file as TOML
+  ╰─▶ length "1e14mm" is out of range; its absolute value in pt must be less than
+      140737488355328pt
       in `pdf.width`
       
    ╭─[diagnostics/config.toml:2:9]
  1 │ [pdf]
  2 │ width = "1e14mm"
    ·         ────┬───
-   ·             ╰── ここ
+   ·             ╰── here
    ╰────
-  help: TOML の構文とキー名を確認してください。使えないキー（廃止されたキーを含む）は削除してくだ
-        さい。
+  help: check the TOML syntax and key names; remove keys that are not supported, including removed
+        ones

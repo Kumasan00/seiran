@@ -5,5 +5,5 @@ expression: rendered
 typeset::image::read_image
 
   × 画像ファイルを読み込めませんでした: ./tests/image/does-not-exist.jpg
-  ╰─▶ プロジェクトに登録されていないパスです
+  ╰─▶ path is not registered in the project
   help: 画像ファイルのパスと読み取り権限を確認してください。
