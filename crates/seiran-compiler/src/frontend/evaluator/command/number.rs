@@ -13,7 +13,8 @@ use crate::{
 };
 
 /// `\num` の署名（引数は外側によらず数式として読む。本文の機能コマンドと数式の語彙が共有する）
-pub(in crate::frontend::evaluator) const SIGNATURE: Signature<1> = Signature::new([ArgMode::Math], "1 個（数値）", &[]);
+pub(in crate::frontend::evaluator) const SIGNATURE: Signature<1> =
+  Signature::new([ArgMode::Math], "one argument (a number)", &[]);
 
 /// 引数ノード `arg` を数値の文法で読む
 ///
@@ -25,7 +26,7 @@ pub(in crate::frontend::evaluator) fn numeral_arg(source: &str, arg: &CstNode<'_
   if items.is_empty() {
     return Err(EvalError::InvalidNumber {
       span: arg.span.into(),
-      label: "数値がありません".to_string(),
+      label: "no number".to_string(),
     });
   }
   // 引数の閉じ括弧の位置（文法が途中で終わったときに指す、引数の中身の末尾）
@@ -183,7 +184,7 @@ impl Reader<'_> {
     };
     return EvalError::InvalidNumber {
       span: span.into(),
-      label: "ここで数値の書き方から外れています".to_string(),
+      label: "the number syntax breaks here".to_string(),
     };
   }
 }
@@ -325,7 +326,7 @@ mod tests {
   fn num_is_rejected_inside_math_text() {
     assert!(matches!(
       eval_error("$\\text{\\num{1}}$"),
-      EvalError::UnsupportedInMathText { ref what, .. } if what == "\\num"
+      EvalError::UnsupportedInMathText { ref what, .. } if what == "`\\num`"
     ));
   }
 

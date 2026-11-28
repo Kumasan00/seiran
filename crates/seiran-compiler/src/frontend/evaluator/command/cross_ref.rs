@@ -16,10 +16,10 @@ use crate::{
 };
 
 /// `\refs` の署名（ラベルの区切りは構造トークンの `,`）
-pub(super) const REFS: Signature<1> = Signature::new([ArgMode::CommaList], "ラベル名の列", &[]);
+pub(super) const REFS: Signature<1> = Signature::new([ArgMode::CommaList], "a list of label names", &[]);
 /// `\refrange` の署名（2 つのラベル名はどちらも `\ref` と同じ読み）
 pub(super) const REF_RANGE: Signature<2> =
-  Signature::new([ArgMode::Inherit, ArgMode::Inherit], "2 個（始点と終点のラベル名）", &[]);
+  Signature::new([ArgMode::Inherit, ArgMode::Inherit], "two arguments (labels of the start and the end)", &[]);
 
 /// `\refs{a, b}` を `HirInlineKind::RefList` に変換する
 ///
@@ -33,16 +33,16 @@ pub(super) fn refs(view: &CommandView<'_>, arg: &CstNode<'_>, ctx: &EvalContext<
   for segment in segments {
     let label = segment.trim();
     if label.is_empty() {
-      return Err(invalid_argument(view, "空のラベルが含まれています".to_string()));
+      return Err(invalid_argument(view, "contains an empty label".to_string()));
     }
     labels.push(label.to_string());
   }
   if labels.len() == 1 {
-    return Err(invalid_argument(view, r"ラベルが 1 個だけです。1 個の参照は \ref で書いてください".to_string()));
+    return Err(invalid_argument(view, r"has only one label; write a single reference with `\ref`".to_string()));
   }
   let mut seen = HashSet::new();
   if let Some(duplicate) = labels.iter().find(|label| return !seen.insert(label.as_str())) {
-    return Err(invalid_argument(view, format!("ラベル `{duplicate}` が 2 回以上並んでいます")));
+    return Err(invalid_argument(view, format!("label `{duplicate}` appears more than once")));
   }
 
   return Ok(ctx.leaf_inline(view.span(), HirInlineKind::RefList { labels }));
@@ -63,7 +63,7 @@ pub(super) fn ref_range(
   if first == last {
     return Err(invalid_argument(
       view,
-      format!("始点と終点が同じラベル `{first}` です。範囲の両端には別の項目を指定してください"),
+      format!("start and end are the same label `{first}`; use different items for the two ends of a range"),
     ));
   }
 
@@ -126,7 +126,7 @@ mod tests {
       let (name, reason) = rejection(eval_refs(source));
 
       assert_eq!(name, "refs", "{source}");
-      assert_eq!(reason, "空のラベルが含まれています", "{source}");
+      assert_eq!(reason, "contains an empty label", "{source}");
     }
   }
 
@@ -135,7 +135,7 @@ mod tests {
     let (name, reason) = rejection(eval_refs(r"\refs{a}"));
 
     assert_eq!(name, "refs");
-    assert_eq!(reason, r"ラベルが 1 個だけです。1 個の参照は \ref で書いてください");
+    assert_eq!(reason, r"has only one label; write a single reference with `\ref`");
   }
 
   #[test]
@@ -143,7 +143,7 @@ mod tests {
     let (name, reason) = rejection(eval_refs(r"\refs{a, b, a}"));
 
     assert_eq!(name, "refs");
-    assert_eq!(reason, "ラベル `a` が 2 回以上並んでいます");
+    assert_eq!(reason, "label `a` appears more than once");
   }
 
   #[test]
@@ -164,7 +164,7 @@ mod tests {
     let (name, reason) = rejection(eval_ref_range(r"\refrange{a}{ a }"));
 
     assert_eq!(name, "refrange");
-    assert_eq!(reason, "始点と終点が同じラベル `a` です。範囲の両端には別の項目を指定してください");
+    assert_eq!(reason, "start and end are the same label `a`; use different items for the two ends of a range");
   }
 
   #[test]
@@ -191,8 +191,8 @@ mod tests {
   #[test]
   fn refs_inside_link_display_is_rejected() {
     let cases = [
-      (r"\href{u}{\refs{a, b}}", r"\refs"),
-      (r"\hyperref{x}{\bold{\refrange{a}{b}}}", r"\refrange"),
+      (r"\href{u}{\refs{a, b}}", r"`\refs`"),
+      (r"\hyperref{x}{\bold{\refrange{a}{b}}}", r"`\refrange`"),
     ];
 
     for (source, expected) in cases {

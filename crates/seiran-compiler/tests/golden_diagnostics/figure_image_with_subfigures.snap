@@ -4,13 +4,13 @@ expression: rendered
 ---
 frontend::eval::figure_image_with_subfigures
 
-  × figure の本体に \image と subfigure を混在させることはできません
+  × the body of `figure` cannot mix `\image` and `subfigure`
    ╭─[tests/text/diagnostics/figure_image_with_subfigures.sei:4:1]
  3 │     \image{a.svg}
  4 │ ╭─▶ \begin{subfigure}
  5 │ │   \image{b.svg}
  6 │ ├─▶ \end{subfigure}
-   · ╰──── ここで混在しています
+   · ╰──── mixed here
  7 │     \end{figure}
    ╰────
-  help: 画像を 1 枚だけ置くなら \image を、複数並べるなら各画像を subfigure で包んでください
+  help: use `\image` for a single image, or wrap each image in `subfigure` to place several

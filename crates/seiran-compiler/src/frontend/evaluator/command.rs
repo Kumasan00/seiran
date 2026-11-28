@@ -74,7 +74,7 @@ impl Placement {
   fn accept_block(self, view: &CommandView<'_>) -> Result<BlockPermit, EvalError> {
     if matches!(self, Self::Inline(_)) {
       return Err(EvalError::BlockInInline {
-        what: format!("\\{}", view.name()),
+        what: format!("`\\{}`", view.name()),
         span: view.span().into(),
       });
     }
@@ -100,7 +100,7 @@ impl Placement {
     return match self {
       Self::Block | Self::Inline(InlinePolicy::Allow | InlinePolicy::RejectIndex) => Ok(()),
       Self::Inline(InlinePolicy::RejectIndexAndLinks) => Err(EvalError::LinkInLinkDisplay {
-        what: format!("\\{}", view.name()),
+        what: format!("`\\{}`", view.name()),
         span: view.span().into(),
       }),
     };
@@ -392,9 +392,9 @@ impl BinaryCommand {
 }
 
 /// `\code` の署名（必須引数は verbatim）
-const CODE: Signature<1> = Signature::new([ArgMode::Verbatim], "コード断片", &[]);
+const CODE: Signature<1> = Signature::new([ArgMode::Verbatim], "a code fragment", &[]);
 /// `\ref` の署名
-const REF: Signature<1> = Signature::new([ArgMode::Inherit], "ラベル名", &[]);
+const REF: Signature<1> = Signature::new([ArgMode::Inherit], "a label name", &[]);
 
 /// 記号コマンド（`\alpha` 等）なら、任意引数・必須引数が無いことを確かめてその字を返す（記号表に無い名前は `None`）
 ///
@@ -677,7 +677,7 @@ mod tests {
       });
 
       assert!(
-        matches!(result, Err(EvalError::BlockInInline { ref what, .. }) if *what == format!("\\{name}")),
+        matches!(result, Err(EvalError::BlockInInline { ref what, .. }) if *what == format!("`\\{name}`")),
         "{name}: {result:?}"
       );
     }
@@ -1119,7 +1119,7 @@ mod tests {
       let result = evaluate_document(&source, &tail);
 
       prop_assert!(
-        matches!(result, Err(EvalError::BlockInInline { ref what, .. }) if *what == format!("\\{}", block.name)),
+        matches!(result, Err(EvalError::BlockInInline { ref what, .. }) if *what == format!("`\\{}`", block.name)),
         "`{source}`: {result:?}"
       );
     }
@@ -1148,7 +1148,7 @@ mod tests {
       let result = evaluate_document(&source, &tail);
 
       prop_assert!(
-        matches!(result, Err(EvalError::LinkInLinkDisplay { ref what, .. }) if *what == format!("\\{}", link.name)),
+        matches!(result, Err(EvalError::LinkInLinkDisplay { ref what, .. }) if *what == format!("`\\{}`", link.name)),
         "`{source}`: {result:?}"
       );
     }

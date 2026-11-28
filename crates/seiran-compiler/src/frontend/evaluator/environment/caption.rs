@@ -13,7 +13,7 @@ use crate::{
 };
 
 /// `\caption` の署名（図と表が共有する）
-pub(super) const SIGNATURE: Signature<1> = Signature::new([ArgMode::Inherit], "キャプション本文", &[]);
+pub(super) const SIGNATURE: Signature<1> = Signature::new([ArgMode::Inherit], "the caption text", &[]);
 
 /// `\caption{...}` の引数をインライン要素列に変換する
 ///

@@ -4,15 +4,15 @@ expression: rendered
 ---
 frontend::eval::table_rule_below_with_separator
 
-  × rule_below のセルの下の境界に、次の行の separator を重ねられません
+  × the boundary below a `rule_below` cell cannot also take the `separator` of the next row
    ╭─[tests/text/diagnostics/table_rule_below_with_separator.sei:3:6]
  2 │ \head{\row{項目 & 値}}
  3 │ \row{\cell[span=2, rule_below]{寸法}}
    ·      ───────────────┬───────────────
-   ·                     ╰── このセルの下に部分罫を引きます
+   ·                     ╰── partial rule below this cell
  4 │ \row[separator=rule]{幅 & 10}
    · ──────────────┬──────────────
-   ·               ╰── この行の separator が同じ境界に区切りを置きます
+   ·               ╰── the `separator` of this row is placed on the same boundary
  5 │ \end{table}
    ╰────
-  help: 部分罫か全幅の区切りのどちらか一方にしてください
+  help: use either a partial rule or a full-width separator

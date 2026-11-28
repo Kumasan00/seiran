@@ -380,7 +380,7 @@ fn invalid(name: &str, key: &str, expected: OptType, span: miette::SourceSpan) -
 /// 許可キー一覧の表示用文字列を生成する
 fn format_expected(schema: &[OptDecl]) -> String {
   if schema.is_empty() {
-    return "（このコマンド/環境は任意引数を受け付けません）".to_string();
+    return "none (this command or environment takes no optional arguments)".to_string();
   }
   return schema.iter().map(|decl| format!("{}: {}", decl.name, decl.ty)).join(", ");
 }
@@ -609,7 +609,7 @@ mod tests {
 
   #[test]
   fn format_expected_indicates_no_keys_when_empty() {
-    assert_eq!(format_expected(&[]), "（このコマンド/環境は任意引数を受け付けません）");
+    assert_eq!(format_expected(&[]), "none (this command or environment takes no optional arguments)");
   }
 
   #[test]

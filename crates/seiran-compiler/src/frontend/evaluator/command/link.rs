@@ -35,10 +35,10 @@ use crate::{
 pub(super) const URL: Signature<1> = Signature::new([ArgMode::Verbatim], "URI", &[]);
 /// `\href` の署名（第 1 引数のリンク先だけが verbatim）
 pub(super) const HREF: Signature<2> =
-  Signature::new([ArgMode::Verbatim, ArgMode::Inherit], "2 個（リンク先 URI と表示テキスト）", &[]);
+  Signature::new([ArgMode::Verbatim, ArgMode::Inherit], "two arguments (link URI and display text)", &[]);
 /// `\hyperref` の署名（ラベル名は `\ref` と同じ読み、表示内容は活性）
 pub(super) const HYPERREF: Signature<2> =
-  Signature::new([ArgMode::Inherit, ArgMode::Inherit], "2 個（ラベル名と表示内容）", &[]);
+  Signature::new([ArgMode::Inherit, ArgMode::Inherit], "two arguments (label name and displayed content)", &[]);
 
 /// `\url{uri}` を `HirInlineKind::Link` に変換する（URI 自身を表示テキストにする）
 pub(super) fn url(view: &CommandView<'_>, arg: &CstNode<'_>, ctx: &EvalContext<'_>) -> HirInline {
@@ -114,7 +114,7 @@ fn link_display(
   let children = evaluate_inline_children(view.source(), ctx, display_arg, InlinePolicy::RejectIndexAndLinks)?;
   if !has_visible_content(&children) {
     return Err(EvalError::EmptyLinkDisplay {
-      what: format!("\\{}", view.name()),
+      what: format!("`\\{}`", view.name()),
       span: view.span().into(),
     });
   }
@@ -322,11 +322,11 @@ mod tests {
   #[test]
   fn href_rejects_link_producers_in_display() {
     let cases = [
-      (r"\href{u}{\ref{x}}", r"\ref"),
-      (r"\href{u}{\url{v}}", r"\url"),
-      (r"\href{u}{\href{v}{w}}", r"\href"),
-      (r"\href{u}{\cite{k}}", r"\cite"),
-      (r"\href{u}{a\footnote{b}}", r"\footnote"),
+      (r"\href{u}{\ref{x}}", r"`\ref`"),
+      (r"\href{u}{\url{v}}", r"`\url`"),
+      (r"\href{u}{\href{v}{w}}", r"`\href`"),
+      (r"\href{u}{\cite{k}}", r"`\cite`"),
+      (r"\href{u}{a\footnote{b}}", r"`\footnote`"),
     ];
 
     for (source, expected) in cases {
@@ -343,8 +343,8 @@ mod tests {
   fn href_rejects_link_producers_through_decorations() {
     // 書体・色指定は外側の方針を引き継ぐので、装飾の中のリンクも拒否される
     let cases = [
-      (r"\href{u}{\bold{\ref{x}}}", r"\ref"),
-      (r"\href{u}{\color[color=#ff0000]{\cite{k}}}", r"\cite"),
+      (r"\href{u}{\bold{\ref{x}}}", r"`\ref`"),
+      (r"\href{u}{\color[color=#ff0000]{\cite{k}}}", r"`\cite`"),
     ];
 
     for (source, expected) in cases {
@@ -378,7 +378,7 @@ mod tests {
       let result = test_support::evaluate_document(source);
 
       assert!(
-        matches!(result, Err(EvalError::EmptyLinkDisplay { ref what, .. }) if what == r"\href"),
+        matches!(result, Err(EvalError::EmptyLinkDisplay { ref what, .. }) if what == r"`\href`"),
         "{source}: {result:?}"
       );
     }
@@ -451,13 +451,13 @@ mod tests {
   #[test]
   fn hyperref_rejects_link_producers_in_display() {
     let cases = [
-      (r"\hyperref{x}{\ref{y}}", r"\ref"),
-      (r"\hyperref{x}{\url{v}}", r"\url"),
-      (r"\hyperref{x}{\href{v}{w}}", r"\href"),
-      (r"\hyperref{x}{\hyperref{y}{z}}", r"\hyperref"),
-      (r"\hyperref{x}{\cite{k}}", r"\cite"),
-      (r"\hyperref{x}{a\footnote{b}}", r"\footnote"),
-      (r"\hyperref{x}{\bold{\ref{y}}}", r"\ref"),
+      (r"\hyperref{x}{\ref{y}}", r"`\ref`"),
+      (r"\hyperref{x}{\url{v}}", r"`\url`"),
+      (r"\hyperref{x}{\href{v}{w}}", r"`\href`"),
+      (r"\hyperref{x}{\hyperref{y}{z}}", r"`\hyperref`"),
+      (r"\hyperref{x}{\cite{k}}", r"`\cite`"),
+      (r"\hyperref{x}{a\footnote{b}}", r"`\footnote`"),
+      (r"\hyperref{x}{\bold{\ref{y}}}", r"`\ref`"),
     ];
 
     for (source, expected) in cases {
@@ -480,7 +480,7 @@ mod tests {
       let result = test_support::evaluate_document(source);
 
       assert!(
-        matches!(result, Err(EvalError::EmptyLinkDisplay { ref what, .. }) if what == r"\hyperref"),
+        matches!(result, Err(EvalError::EmptyLinkDisplay { ref what, .. }) if what == r"`\hyperref`"),
         "{source}: {result:?}"
       );
     }

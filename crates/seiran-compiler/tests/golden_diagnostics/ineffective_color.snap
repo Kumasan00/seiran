@@ -4,20 +4,20 @@ expression: rendered
 ---
 frontend::eval::ineffective_color
 
-  × \color の色が届く字が引数にありません
+  × the argument of `\color` has no character for the color to apply to
    ╭─[tests/text/diagnostics/ineffective_color_a.sei:1:11]
  1 │ 本文の \color[color=#ff0000]{ } です。
    ·        ────────────┬───────────
-   ·                    ╰── 引数に字がありません
+   ·                    ╰── the argument has no characters
    ╰────
-  help: \color を外してください。内側の \color は外側の色を上書きします
+  help: remove `\color`; an inner `\color` overrides the outer color
 
 Error: frontend::eval::ineffective_color
 
-  × \color の色が届く字が引数にありません
+  × the argument of `\color` has no character for the color to apply to
    ╭─[tests/text/diagnostics/ineffective_color_b.sei:1:11]
  1 │ 本文の \color[color=#ff0000]{\bold{\color[color=#0000ff]{青}}} です。
    ·        ───────────────────────────┬───────────────────────────
-   ·                                   ╰── 内側の \color が色を上書きするので、この色は届きません
+   ·                                   ╰── the color does not reach here, because an inner `\color` overrides it
    ╰────
-  help: \color を外してください。内側の \color は外側の色を上書きします
+  help: remove `\color`; an inner `\color` overrides the outer color

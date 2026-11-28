@@ -4,12 +4,12 @@ expression: rendered
 ---
 frontend::eval::cases_column_overflow
 
-  × cases 環境の行は 2 列までです（3 列が指定されています）
+  × a row of the `cases` environment has at most two columns (found 3)
    ╭─[tests/text/diagnostics/math_array_cases_overflow.sei:3:15]
  2 │ 
  3 │ 場合分け $\begin{cases}a & b & c\end{cases}$ の列が多すぎます。
    ·           ────────────────┬────────────────
-   ·                           ╰── この行の列が多すぎます
+   ·                           ╰── too many columns in this row
    ╰────
-  help: cases の各行は `式 & 条件` の 2 列までです。3 列以上が必要なら matrix / align を使ってくだ
-        さい
+  help: each row of `cases` has at most two columns, `expression & condition`; use `matrix` or
+        `align` for three or more columns

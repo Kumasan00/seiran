@@ -12,7 +12,7 @@ use crate::{
 };
 
 /// `\cite` の署名（キーの区切りは構造トークンの `,`）
-pub(super) const SIGNATURE: Signature<1> = Signature::new([ArgMode::CommaList], "引用キー", &[]);
+pub(super) const SIGNATURE: Signature<1> = Signature::new([ArgMode::CommaList], "citation keys", &[]);
 
 /// `\cite{a,b}` を `HirInlineKind::Cite` に変換する
 ///
@@ -30,7 +30,7 @@ pub(super) fn cite(view: &CommandView<'_>, arg: &CstNode<'_>, ctx: &EvalContext<
     if key.is_empty() {
       return Err(EvalError::InvalidCommandArgument {
         name: "cite".to_string(),
-        reason: "空の引用キーが含まれています".to_string(),
+        reason: "contains an empty citation key".to_string(),
         span: view.span().into(),
       });
     }

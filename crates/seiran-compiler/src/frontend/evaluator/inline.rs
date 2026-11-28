@@ -233,7 +233,7 @@ pub(super) fn evaluate_inline_elements(
         SyntaxKind::Environment => {
           let view = EnvironmentView::new(child_node, source);
           return Err(EvalError::BlockInInline {
-            what: format!("環境 {}", view.name()),
+            what: format!("environment `{}`", view.name()),
             span: child_node.span.into(),
           });
         },

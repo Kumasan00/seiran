@@ -4,12 +4,13 @@ expression: rendered
 ---
 frontend::eval::given_not_in_fence
 
-  × \given は伸縮括弧の引数の直下にのみ置けます
+  × `\given` can only be placed directly inside the argument of a stretchy delimiter
    ╭─[tests/text/diagnostics/given_not_in_fence.sei:3:19]
  2 │ 
  3 │ 集合 $\brace{x} \given x > 0$ を書いています。
    ·                 ───┬───
-   ·                    ╰── この \given は伸縮括弧の引数の直下にありません
+   ·                    ╰── this `\given` is not directly inside the argument of a stretchy delimiter
    ╰────
-  help: \given は \paren・\brace などの伸縮括弧の引数の直下に置いてください。グループ・分数やスク
-        リプトの引数・\text・行列や場合分けのセルの中には置けません。
+  help: place `\given` directly inside the argument of a stretchy delimiter such as `\paren` or
+        `\brace`; it cannot be placed in groups, arguments of fractions or scripts, `\text`, or
+        cells of matrices and cases

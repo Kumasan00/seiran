@@ -71,13 +71,13 @@ pub(super) fn evaluate_math_elements(
         },
         TokenKind::Ampersand => {
           return Err(EvalError::UnsupportedInMath {
-            what: "&（列区切り）".to_string(),
+            what: "`&` (column separator)".to_string(),
             span: token.span.into(),
           });
         },
         TokenKind::LineBreak => {
           return Err(EvalError::UnsupportedInMath {
-            what: r"\\（行区切り）".to_string(),
+            what: r"`\\` (row separator)".to_string(),
             span: token.span.into(),
           });
         },
@@ -505,15 +505,15 @@ impl MathUnary {
   /// 署名
   fn signature(self) -> Signature<1> {
     return match self {
-      Self::Styled(_) => plain_unary("1 個（数式本体）"),
-      Self::Sqrt => Signature::math_index([ArgMode::Inherit], "1 個（被開平数）"),
-      Self::Fenced { .. } => plain_unary("1 個（括弧で包む数式）"),
+      Self::Styled(_) => plain_unary("one argument (the math body)"),
+      Self::Sqrt => Signature::math_index([ArgMode::Inherit], "one argument (the radicand)"),
+      Self::Fenced { .. } => plain_unary("one argument (the math to enclose in delimiters)"),
       Self::Accent { wide: false, .. } => {
-        Signature::new([ArgMode::Inherit], "1 個（アクセントを付ける数式）", ACCENT_KEYS)
+        Signature::new([ArgMode::Inherit], "one argument (the math to accent)", ACCENT_KEYS)
       },
-      Self::Accent { wide: true, .. } => plain_unary("1 個（アクセントを付ける数式）"),
-      Self::Bar { .. } => plain_unary("1 個（線を引く数式）"),
-      Self::Prose => Signature::new([ArgMode::Text], "1 個（文章）", &[]),
+      Self::Accent { wide: true, .. } => plain_unary("one argument (the math to accent)"),
+      Self::Bar { .. } => plain_unary("one argument (the math to draw a line over)"),
+      Self::Prose => Signature::new([ArgMode::Text], "one argument (text)", &[]),
       Self::Number => command::number::SIGNATURE,
       Self::Unit => command::unit::SIGNATURE,
     };
@@ -602,8 +602,10 @@ impl MathBinary {
   /// 署名
   fn signature(self) -> Signature<2> {
     return match self {
-      Self::Frac => Signature::new([ArgMode::Inherit, ArgMode::Inherit], "2 個（分子と分母）", &[]),
-      Self::Binom => Signature::new([ArgMode::Inherit, ArgMode::Inherit], "2 個（上段と下段）", &[]),
+      Self::Frac => {
+        Signature::new([ArgMode::Inherit, ArgMode::Inherit], "two arguments (numerator and denominator)", &[])
+      },
+      Self::Binom => Signature::new([ArgMode::Inherit, ArgMode::Inherit], "two arguments (upper and lower parts)", &[]),
       Self::Quantity => command::quantity::SIGNATURE,
     };
   }
@@ -734,7 +736,7 @@ fn prose_text(source: &str, arg: &CstNode<'_>) -> Result<String, EvalError> {
         Some(TokenInline::Leaf(HirInlineKind::Text(piece))) => piece,
         Some(TokenInline::Leaf(HirInlineKind::LineBreak)) => {
           return Err(EvalError::UnsupportedInMathText {
-            what: r"\\（強制改行）".to_string(),
+            what: r"`\\` (forced line break)".to_string(),
             span: token.span.into(),
           });
         },
@@ -752,13 +754,13 @@ fn prose_text(source: &str, arg: &CstNode<'_>) -> Result<String, EvalError> {
         SyntaxKind::CommandCall => prose_char(source, node)?.to_string(),
         SyntaxKind::InlineMath => {
           return Err(EvalError::UnsupportedInMathText {
-            what: "インライン数式 $...$".to_string(),
+            what: "inline math `$...$`".to_string(),
             span: node.span.into(),
           });
         },
         SyntaxKind::Environment => {
           return Err(EvalError::UnsupportedInMathText {
-            what: format!("環境 {}", EnvironmentView::new(node, source).name()),
+            what: format!("environment `{}`", EnvironmentView::new(node, source).name()),
             span: node.span.into(),
           });
         },
@@ -802,7 +804,7 @@ fn prose_char(source: &str, node: &CstNode<'_>) -> Result<char, EvalError> {
   }
   if command::is_registered(view.name()) || MathCommandKind::from_name(view.name()).is_some() {
     return Err(EvalError::UnsupportedInMathText {
-      what: format!("\\{}", view.name()),
+      what: format!("`\\{}`", view.name()),
       span: view.span().into(),
     });
   }

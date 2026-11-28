@@ -21,9 +21,9 @@ const COLOR: OptKey<Color> = opt_args::color("color");
 const COLOR_KEYS: &[OptDecl] = &[COLOR.decl()];
 
 /// 書体コマンド（`\bold` 等）の署名
-pub(super) const STYLED: Signature<1> = Signature::new([ArgMode::Inherit], "テキスト", &[]);
+pub(super) const STYLED: Signature<1> = Signature::new([ArgMode::Inherit], "text", &[]);
 /// `\color` の署名
-pub(super) const COLORED: Signature<1> = Signature::new([ArgMode::Inherit], "テキスト", COLOR_KEYS);
+pub(super) const COLORED: Signature<1> = Signature::new([ArgMode::Inherit], "text", COLOR_KEYS);
 
 /// 引数 1 つを取り、子要素を `HirInline` リストに変換して `HirInlineKind::Styled` でラップする共通処理
 ///
@@ -65,7 +65,7 @@ pub(super) fn colored_text(
   let Some(color) = opts.get(COLOR) else {
     return Err(EvalError::MissingCommandArgument {
       name: view.name().to_string(),
-      expected: "色 (color=#rrggbb)".to_string(),
+      expected: "a color (`color=#rrggbb`)".to_string(),
       span: view.span().into(),
     });
   };

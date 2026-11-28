@@ -43,7 +43,7 @@ pub(super) fn table(view: &EnvironmentView<'_>, ctx: &EvalContext<'_>, opts: &Op
   if body.head.is_empty() && body.rows.is_empty() {
     return Err(EvalError::MissingEnvironmentArgument {
       name: "table".to_string(),
-      expected: "\\row コマンド".to_string(),
+      expected: "`\\row` commands".to_string(),
       span: view.span().into(),
     });
   }
@@ -568,7 +568,7 @@ mod tests {
 
     assert!(
       matches!(result, Err(EvalError::UnexpectedCommandInEnvironment { ref name, ref expected, .. })
-        if name == "bold" && expected == "\\head の中の \\row"),
+        if name == "bold" && expected == "`\\row` inside `\\head`"),
       "{result:?}"
     );
   }
@@ -805,6 +805,6 @@ mod tests {
     assert!(label("1.5").contains(r"\num{…}"));
     assert!(label(r"1.5\footnote{x}").contains(r"\num{…}"), "脚注マークの前の裸の数字も案内する");
     assert!(label(r"$\num{1.5}$").contains('$'));
-    assert!(label("abc").contains("decimal 列の値"));
+    assert!(label("abc").contains("value of a `decimal` column"));
   }
 }

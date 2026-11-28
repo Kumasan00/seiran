@@ -820,7 +820,7 @@ mod tests {
   #[test]
   fn evaluate_environment_in_inline_context_is_error() {
     let error = evaluate_error(r"\section{\begin{itemize}\item{a}\end{itemize}}");
-    assert!(matches!(error, EvalError::BlockInInline { ref what, .. } if what == "環境 itemize"));
+    assert!(matches!(error, EvalError::BlockInInline { ref what, .. } if what == "environment `itemize`"));
   }
 
   #[test]
@@ -1517,7 +1517,7 @@ mod tests {
   #[test]
   fn evaluate_equation_with_nested_environment_is_error() {
     let error = evaluate_error(r"\begin{equation}\begin{itemize}\item{a}\end{itemize}\end{equation}");
-    assert!(matches!(error, EvalError::UnsupportedInMath { ref what, .. } if what == "環境 itemize"));
+    assert!(matches!(error, EvalError::UnsupportedInMath { ref what, .. } if what == "environment `itemize`"));
   }
 
   #[test]
@@ -1531,7 +1531,7 @@ mod tests {
     ] {
       let error = evaluate_error(source);
       assert!(
-        matches!(error, EvalError::UnsupportedInMath { ref what, .. } if what == "環境 equation"),
+        matches!(error, EvalError::UnsupportedInMath { ref what, .. } if what == "environment `equation`"),
         "{source}: {error:?}"
       );
     }
@@ -2165,15 +2165,15 @@ mod tests {
   #[test]
   fn text_rejects_non_prose_content() {
     let cases = [
-      (r"$\text{\bold{if}}$", r"\bold"),
-      (r"$\text{\ref{a}}$", r"\ref"),
-      (r"$\text{\footnote{a}}$", r"\footnote"),
-      (r"$\text{a\quad b}$", r"\quad"),
-      (r"$\text{\frac{a}{b}}$", r"\frac"),
-      (r"$\text{\text{x}}$", r"\text"),
-      (r"$\text{a\\b}$", r"\\（強制改行）"),
-      ("$\\text{if $x$}$", "インライン数式 $...$"),
-      (r"$\text{\begin{itemize}\item a\end{itemize}}$", "環境 itemize"),
+      (r"$\text{\bold{if}}$", r"`\bold`"),
+      (r"$\text{\ref{a}}$", r"`\ref`"),
+      (r"$\text{\footnote{a}}$", r"`\footnote`"),
+      (r"$\text{a\quad b}$", r"`\quad`"),
+      (r"$\text{\frac{a}{b}}$", r"`\frac`"),
+      (r"$\text{\text{x}}$", r"`\text`"),
+      (r"$\text{a\\b}$", r"`\\` (forced line break)"),
+      ("$\\text{if $x$}$", "inline math `$...$`"),
+      (r"$\text{\begin{itemize}\item a\end{itemize}}$", "environment `itemize`"),
     ];
 
     for (source, expected) in cases {
@@ -2420,7 +2420,7 @@ mod tests {
       let error = evaluate_error(&format!("$\\begin{{{name}}}a\\end{{{name}}}$"));
 
       assert!(
-        matches!(&error, EvalError::UnsupportedInMath { what, .. } if *what == format!("環境 {name}")),
+        matches!(&error, EvalError::UnsupportedInMath { what, .. } if *what == format!("environment `{name}`")),
         "{name}: {error:?}"
       );
     }

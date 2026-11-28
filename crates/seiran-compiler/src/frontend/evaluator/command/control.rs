@@ -9,7 +9,7 @@ use crate::{
 };
 
 /// `\space{<長さ>}` の署名
-pub(super) const SPACE: Signature<1> = Signature::new([ArgMode::Inherit], "スペース量（長さ）", &[]);
+pub(super) const SPACE: Signature<1> = Signature::new([ArgMode::Inherit], "an amount of space (a length)", &[]);
 
 /// `\space{<長さ>}` — 固定幅スペースを挿入するコマンド
 ///
@@ -24,7 +24,7 @@ pub(super) fn space(view: &CommandView<'_>, arg: &CstNode<'_>, ctx: &EvalContext
   let length = opt_args::parse_length(&text, view.span().into(), || {
     return EvalError::InvalidCommandArgument {
       name: "space".to_string(),
-      reason: "長さ（`<数値>pt` / `<数値>mm` / `<数値>cm`）".to_string(),
+      reason: "must be a length (`<number>pt` / `<number>mm` / `<number>cm`)".to_string(),
       span: view.span().into(),
     };
   })?;

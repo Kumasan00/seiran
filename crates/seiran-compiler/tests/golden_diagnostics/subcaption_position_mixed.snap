@@ -4,12 +4,13 @@ expression: rendered
 ---
 frontend::eval::subcaption_position_mixed
 
-  × 副キャプションの位置（画像の上 / 下）が副図によって違います
+  × subcaptions are placed on different sides (above / below the image) in different subfigures
    ╭─[tests/text/diagnostics/subcaption_position_mixed.sei:8:1]
  7 │ \begin{subfigure}
  8 │ \caption{上}
    · ──────┬─────
-   ·       ╰── 最初の副キャプションと逆の位置です
+   ·       ╰── opposite side from the first subcaption
  9 │ \image{b.svg}
    ╰────
-  help: 1 つの figure の中では、副図の \caption をすべて \image の前か、すべて後ろに書いてください
+  help: within one `figure`, write every subfigure `\caption` either before its `\image` or after
+        it

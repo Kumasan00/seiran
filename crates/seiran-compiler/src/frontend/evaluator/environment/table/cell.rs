@@ -24,7 +24,7 @@ const RULE_BELOW: OptKey<bool> = opt_args::boolean("rule_below");
 /// `\cell` が受け付けるキー
 const KEYS: &[OptDecl] = &[SPAN.decl(), ROW_SPAN.decl(), RULE_BELOW.decl()];
 /// `\cell` の署名（`\cell` は本体走査の許可リストを通らず、[`build_cell`] が名前で拾ってこの署名で検査する）
-const SIGNATURE: Signature<1> = Signature::new([ArgMode::Inherit], "セル内容", KEYS);
+const SIGNATURE: Signature<1> = Signature::new([ArgMode::Inherit], "cell content", KEYS);
 
 /// `&` 分割後の 1 区画を [`HirTableCell`] に変換する
 ///

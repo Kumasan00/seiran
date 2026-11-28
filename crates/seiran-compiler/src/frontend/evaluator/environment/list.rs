@@ -27,7 +27,7 @@ const UNORDERED_SCHEMA: &[OptDecl] = &[ITEM_GAP.decl()];
 /// `\item` が受け付けるキー
 const ITEM_KEYS: &[OptDecl] = &[MARKER.decl(), ITEM_GAP.decl()];
 /// `\item` の署名
-const ITEM: Signature<1> = Signature::new([ArgMode::Inherit], "項目の内容", ITEM_KEYS);
+const ITEM: Signature<1> = Signature::new([ArgMode::Inherit], "the item content", ITEM_KEYS);
 
 /// リスト環境の署名（`start` を受け付けるのは番号付きだけ）
 pub(super) fn signature(ordered: bool) -> Signature<0> {

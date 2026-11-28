@@ -4,50 +4,47 @@ expression: rendered
 ---
 frontend::eval::unknown_command
 
-  × 不明なコマンドです: \nosuchcommanda
+  × unknown command `\nosuchcommanda`
    ╭─[tests/text/diagnostics/eval_errors_per_unit_a.sei:3:20]
  2 │ 
  3 │ 最初の段落に \nosuchcommanda があります。
    ·              ────────┬───────
-   ·                      ╰── このコマンドは定義されていません
+   ·                      ╰── unknown command
  4 │ 
    ╰────
-  help: コマンド名 \nosuchcommanda のスペルを確認してください。利用可能なコマンド一覧はドキュメン
-        トを参照してください
+  help: check the spelling of the command name; see the documentation for the available commands
 
 Error: frontend::eval::unknown_command
 
-  × 不明なコマンドです: \nosuchcommandb
+  × unknown command `\nosuchcommandb`
    ╭─[tests/text/diagnostics/eval_errors_per_unit_a.sei:5:20]
  4 │ 
  5 │ 次の段落にも \nosuchcommandb があります。
    ·              ────────┬───────
-   ·                      ╰── このコマンドは定義されていません
+   ·                      ╰── unknown command
  6 │ 
    ╰────
-  help: コマンド名 \nosuchcommandb のスペルを確認してください。利用可能なコマンド一覧はドキュメン
-        トを参照してください
+  help: check the spelling of the command name; see the documentation for the available commands
 
 Error: frontend::eval::unknown_environment
 
-  × 不明な環境です: nosuchenvironment
+  × unknown environment `nosuchenvironment`
    ╭─[tests/text/diagnostics/eval_errors_per_unit_a.sei:7:1]
  6 │     
  7 │ ╭─▶ \begin{nosuchenvironment}
  8 │ │   本文
  9 │ ├─▶ \end{nosuchenvironment}
-   · ╰──── この環境は定義されていません
+   · ╰──── unknown environment
    ╰────
-  help: 環境名 nosuchenvironment のスペルを確認してください。利用可能な環境一覧はドキュメントを参
-        照してください
+  help: check the spelling of the environment name; see the documentation for the available
+        environments
 
 Error: frontend::eval::unknown_command
 
-  × 不明なコマンドです: \nosuchcommandc
+  × unknown command `\nosuchcommandc`
    ╭─[tests/text/diagnostics/eval_errors_per_unit_b.sei:1:20]
  1 │ 別のソースの \nosuchcommandc です。
    ·              ────────┬───────
-   ·                      ╰── このコマンドは定義されていません
+   ·                      ╰── unknown command
    ╰────
-  help: コマンド名 \nosuchcommandc のスペルを確認してください。利用可能なコマンド一覧はドキュメン
-        トを参照してください
+  help: check the spelling of the command name; see the documentation for the available commands

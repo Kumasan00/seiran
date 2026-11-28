@@ -13,7 +13,7 @@ use crate::{
 };
 
 /// `\footnote` の署名
-pub(super) const SIGNATURE: Signature<1> = Signature::new([ArgMode::Inherit], "脚注本体", &[]);
+pub(super) const SIGNATURE: Signature<1> = Signature::new([ArgMode::Inherit], "the footnote body", &[]);
 
 /// `\footnote{...}` を `HirInlineKind::Footnote` に変換する
 ///
