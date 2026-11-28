@@ -130,7 +130,7 @@ fn upright_typeface(value: &Typeface, _ctx: &()) -> garde::Result {
     | Typeface::SansSerifBoldItalic
     | Typeface::MonospaceItalic
     | Typeface::MonospaceBoldItalic => Err(garde::Error::new(format!(
-      "イタリック系の書体は指定できません（数値は立体で組みます。受け取った値: {}）",
+      "must not be an italic typeface, because numbers are set upright (got `{}`)",
       <&str>::from(*value)
     ))),
     Typeface::Serif
@@ -151,10 +151,7 @@ fn separator_differs_from_marker(marker: DecimalMarker) -> impl FnOnce(&DigitGro
       (DecimalMarker::Period, DigitGroupSeparator::Period) | (DecimalMarker::Comma, DigitGroupSeparator::Comma)
     );
     if same {
-      return Err(garde::Error::new(format!(
-        "小数点（decimal_marker）と同じ記号は指定できません（受け取った値: {}）",
-        <&str>::from(*separator)
-      )));
+      return Err(garde::Error::new(format!("must differ from `decimal_marker` (got `{}`)", <&str>::from(*separator))));
     }
     return Ok(());
   };
@@ -164,7 +161,7 @@ fn separator_differs_from_marker(marker: DecimalMarker) -> impl FnOnce(&DigitGro
 fn separator_exists_for_four_digits(separator: DigitGroupSeparator) -> impl FnOnce(&bool, &()) -> garde::Result {
   return move |group_four_digits, _ctx| {
     if *group_four_digits && separator == DigitGroupSeparator::None {
-      return Err(garde::Error::new("digit_group_separator = \"none\" のときは true を指定できません"));
+      return Err(garde::Error::new("must not be `true` when `digit_group_separator = \"none\"`"));
     }
     return Ok(());
   };

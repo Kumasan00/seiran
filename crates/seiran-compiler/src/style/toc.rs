@@ -67,8 +67,8 @@ fn left_unless_page_numbers_hidden(show_page_numbers: bool) -> impl FnOnce(&Bloc
   return move |alignment, _ctx| {
     if show_page_numbers && *alignment != BlockAlignment::Left {
       return Err(garde::Error::new(
-        "\"left\" 以外の揃えには show_page_numbers = false が必要です（ページ番号を出す目次の行は版面の右端まで伸びるため、\
-         揃えを変えても出力は変わりません）",
+        "requires `show_page_numbers = false` for alignments other than `\"left\"`, because entries with page numbers \
+         extend to the right edge of the text area and the alignment would have no effect",
       ));
     }
     return Ok(());
@@ -82,7 +82,7 @@ fn none_unless_page_numbers_shown(show_page_numbers: bool) -> impl FnOnce(&Optio
   return move |leader, _ctx| {
     if !show_page_numbers && leader.is_some() {
       return Err(garde::Error::new(
-        "リーダーの指定には show_page_numbers = true が必要です（ページ番号を出さない目次ではリーダーは描かれません）",
+        "requires `show_page_numbers = true`, because the leader is not drawn without page numbers",
       ));
     }
     return Ok(());

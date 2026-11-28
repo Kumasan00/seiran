@@ -4,7 +4,7 @@ expression: rendered
 ---
 style::parse_toml
 
-  × スタイル設定の TOML 解析に失敗しました
+  × failed to parse style file as TOML
   ╰─▶ length "1e14mm" is out of range; its absolute value in pt must be less than
       140737488355328pt
       in `page.margin_top`
@@ -13,9 +13,9 @@ style::parse_toml
  1 │ [page]
  2 │ margin_top = "1e14mm"
    ·              ────┬───
-   ·                  ╰── ここ
+   ·                  ╰── here
    ╰────
-  help: TOML の構文とフィールドの型を確認してください。
+  help: check the TOML syntax and the value types of the keys
 
 project::config::parse_toml
 

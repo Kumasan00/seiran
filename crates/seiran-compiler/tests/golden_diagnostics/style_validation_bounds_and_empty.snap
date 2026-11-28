@@ -4,30 +4,30 @@ expression: rendered
 ---
 style::validation::field
 
-  × diagnostics/style.toml: 'list.nested_ordered_formats': must contain at least one item
-  help: style.toml の該当フィールドの値を確認してください。
+  × diagnostics/style.toml: `list.nested_ordered_formats` must contain at least one item
+  help: check the value of this key in style.toml
 
 Error: style::validation::field
 
-  × diagnostics/style.toml: 'list.nested_unordered_markers[0]': must not be empty
-  help: style.toml の該当フィールドの値を確認してください。
+  × diagnostics/style.toml: `list.nested_unordered_markers[0]` must not be empty
+  help: check the value of this key in style.toml
 
 Error: style::validation::field
 
-  × diagnostics/style.toml: 'text.line_height_factor': must be a positive finite number (got NaN)
-  help: style.toml の該当フィールドの値を確認してください。
+  × diagnostics/style.toml: `text.line_height_factor` must be a positive finite number (got NaN)
+  help: check the value of this key in style.toml
 
 Error: style::validation::field
 
-  × diagnostics/style.toml: 'toc.leader': must not be empty
-  help: style.toml の該当フィールドの値を確認してください。
+  × diagnostics/style.toml: `toc.leader` must not be empty
+  help: check the value of this key in style.toml
 
 Error: style::validation::field
 
-  × diagnostics/style.toml: 'toc.max_depth': must be at most 6 (got 7)
-  help: style.toml の該当フィールドの値を確認してください。
+  × diagnostics/style.toml: `toc.max_depth` must be at most 6 (got 7)
+  help: check the value of this key in style.toml
 
 Error: style::validation::field
 
-  × diagnostics/style.toml: 'toc.title': must not be empty
-  help: style.toml の該当フィールドの値を確認してください。
+  × diagnostics/style.toml: `toc.title` must not be empty
+  help: check the value of this key in style.toml

@@ -322,10 +322,7 @@ mod tests {
     };
 
     let message = failures.first().to_string();
-    assert!(
-      message.starts_with("/project/themes/custom.toml: CSL スタイルファイルが見つかりません"),
-      "{message}"
-    );
+    assert!(message.starts_with("/project/themes/custom.toml: CSL style file not found"), "{message}");
   }
 
   #[test]
@@ -770,6 +767,6 @@ center = \"{pagee}\"
       panic!("値検証の違反を期待");
     };
     let message = failures.first().to_string();
-    assert!(message.starts_with("themes/custom-style.toml: 'text.font_size': "), "{message}");
+    assert!(message.starts_with("themes/custom-style.toml: `text.font_size` "), "{message}");
   }
 }
