@@ -4,13 +4,13 @@ expression: rendered
 ---
 frontend::syntax::needless_escape
 
-  × \% はエスケープできません
+  × `\%` is not a valid escape
    ╭─[tests/text/diagnostics/needless_escape_text.sei:3:16]
  2 │ 
  3 │ 割引率は 50\% です。
    ·            ─┬
-   ·             ╰── この字はエスケープ不要です
+   ·             ╰── this character needs no escape
    ╰────
-  help: `%` はエスケープせずにそのまま書いてください。エスケープできるのは構文文字 `{` `}` `[` `]`
-        `$` `_` `^` `&` `/` と、任意引数 `[...]` の直下の `,` `=`・\cite の引数の直下の `,` だけで
-        す
+  help: write `%` without the backslash; only the syntax characters `{`, `}`, `[`, `]`, `$`, `_`,
+        `^`, `&`, `/`, plus `,` and `=` directly inside an optional argument `[...]` and `,`
+        directly inside the argument of `\cite`, can be escaped

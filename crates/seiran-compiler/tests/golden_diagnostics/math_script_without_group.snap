@@ -4,12 +4,12 @@ expression: rendered
 ---
 frontend::syntax::script_requires_group
 
-  × 上付き・下付きの内容は {...} で囲む必要があります
+  × the content of a superscript or subscript must be enclosed in `{...}`
    ╭─[tests/text/diagnostics/math_script_without_group.sei:3:25]
  2 │ 
  3 │ インライン数式 $x^2+y$ の上付きが波括弧で囲まれていません。
    ·                  ┬
-   ·                  ╰── このスクリプトの内容が {...} で囲まれていません
+   ·                  ╰── script content not enclosed in `{...}`
    ╰────
-  help: $x^2$ ではなく $x^{2}$ と書きます。1 文字でもコマンド 1 個でも囲みが必要です（$x_{i}$ /
-        $x^{\alpha}$）
+  help: write `$x^{2}$` instead of `$x^2$`; braces are required even for a single character or
+        command (`$x_{i}$`, `$x^{\alpha}$`)
