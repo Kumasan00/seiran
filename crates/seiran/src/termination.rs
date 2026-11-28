@@ -110,6 +110,7 @@ mod tests {
   use std::{
     io::{self, Write},
     process::ExitCode,
+    sync::atomic::{AtomicBool, Ordering},
   };
 
   use miette::{Diagnostic, MietteError, SourceCode, SourceSpan, SpanContents};
@@ -124,35 +125,50 @@ mod tests {
   #[diagnostic(code(cli::test_primary))]
   struct TestPrimary;
 
-  /// 前後の文脈付きの読み出しにだけ応じるソース。
+  /// 最初の 1 回の読み出しにだけ応じるソース。
   ///
-  /// 既定の graphical handler は文脈付きで読めたラベルを文脈なしで読み直すので、そこで拒むと見出しを書いた後で
-  /// `fmt::Error` を返す。
+  /// graphical / narratable のどちらの handler も、ラベルを 1 度読んだ後で表示する行を読み直す。2 回目を拒むと、
+  /// 見出しを書いた後で `fmt::Error` を返す。
   #[derive(Debug)]
-  struct ContextOnlySource(String);
+  struct FirstReadOnlySource {
+    /// ソースの本文
+    text: String,
+    /// 1 回目の読み出しを済ませたか
+    read: AtomicBool,
+  }
 
-  impl SourceCode for ContextOnlySource {
+  impl FirstReadOnlySource {
+    /// `text` を 1 回だけ読ませるソースを作る。
+    fn new(text: &str) -> Self {
+      return FirstReadOnlySource {
+        text: String::from(text),
+        read: AtomicBool::new(false),
+      };
+    }
+  }
+
+  impl SourceCode for FirstReadOnlySource {
     fn read_span<'a>(
       &'a self,
       span: &SourceSpan,
       context_lines_before: usize,
       context_lines_after: usize,
     ) -> Result<Box<dyn SpanContents<'a> + 'a>, MietteError> {
-      if context_lines_before == 0 {
+      if self.read.swap(true, Ordering::Relaxed) {
         return Err(MietteError::OutOfBounds);
       }
-      return self.0.read_span(span, context_lines_before, context_lines_after);
+      return self.text.read_span(span, context_lines_before, context_lines_after);
     }
   }
 
   /// 描画の途中で失敗する主診断。
   #[derive(Debug, Error, Diagnostic)]
   #[error("読み直せないソースを持つ診断です")]
-  #[diagnostic(code(cli::test_context_only))]
+  #[diagnostic(code(cli::test_first_read_only))]
   struct UnrenderablePrimary {
-    /// 文脈なしの読み出しを拒むソース
+    /// 2 回目の読み出しを拒むソース
     #[source_code]
-    text: ContextOnlySource,
+    text: FirstReadOnlySource,
     /// ソースの範囲内を指すラベル
     #[label("ここ")]
     span: SourceSpan,
@@ -236,7 +252,7 @@ mod tests {
   fn unrenderable_primary_diagnostic_keeps_the_failure_exit_code() {
     let mut stderr = Vec::new();
     let primary = UnrenderablePrimary {
-      text: ContextOnlySource(String::from("abc")),
+      text: FirstReadOnlySource::new("abc"),
       span: SourceSpan::from((0, 1)),
     };
 
@@ -249,6 +265,6 @@ mod tests {
     assert_eq!(code, ExitCode::FAILURE);
     let text = String::from_utf8(stderr).expect("UTF-8 のはず");
     assert!(text.starts_with("Error: 診断を描けなかったため、本文と code だけを示します"), "{text}");
-    assert!(text.contains("[cli::test_context_only] 読み直せないソースを持つ診断です"), "{text}");
+    assert!(text.contains("[cli::test_first_read_only] 読み直せないソースを持つ診断です"), "{text}");
   }
 }

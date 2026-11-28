@@ -264,7 +264,11 @@ fn run_footer_text(ended_at: &str, succeeded: bool) -> String {
 
 #[cfg(test)]
 mod tests {
-  use std::{ffi::OsStr, path::Path};
+  use std::{
+    ffi::OsStr,
+    path::Path,
+    sync::atomic::{AtomicBool, Ordering},
+  };
 
   use miette::{Diagnostic, MietteError, MietteHandler, MietteHandlerOpts, SourceCode, SourceSpan, SpanContents};
   use thiserror::Error;
@@ -311,35 +315,50 @@ mod tests {
     notes: Vec<OutOfRangeLabel>,
   }
 
-  /// 前後の文脈付きの読み出しにだけ応じるソース。
+  /// 最初の 1 回の読み出しにだけ応じるソース。
   ///
-  /// graphical handler は文脈付きで読めたラベルを、行と桁を出すために文脈なしで読み直す。そこで拒むと、
+  /// graphical / narratable のどちらの handler も、ラベルを 1 度読んだ後で表示する行を読み直す。2 回目を拒むと、
   /// 見出しを書いた後で `fmt::Error` を返す。
   #[derive(Debug)]
-  struct ContextOnlySource(String);
+  struct FirstReadOnlySource {
+    /// ソースの本文
+    text: String,
+    /// 1 回目の読み出しを済ませたか
+    read: AtomicBool,
+  }
 
-  impl SourceCode for ContextOnlySource {
+  impl FirstReadOnlySource {
+    /// `text` を 1 回だけ読ませるソースを作る。
+    fn new(text: &str) -> Self {
+      return FirstReadOnlySource {
+        text: String::from(text),
+        read: AtomicBool::new(false),
+      };
+    }
+  }
+
+  impl SourceCode for FirstReadOnlySource {
     fn read_span<'a>(
       &'a self,
       span: &SourceSpan,
       context_lines_before: usize,
       context_lines_after: usize,
     ) -> Result<Box<dyn SpanContents<'a> + 'a>, MietteError> {
-      if context_lines_before == 0 {
+      if self.read.swap(true, Ordering::Relaxed) {
         return Err(MietteError::OutOfBounds);
       }
-      return self.0.read_span(span, context_lines_before, context_lines_after);
+      return self.text.read_span(span, context_lines_before, context_lines_after);
     }
   }
 
-  /// graphical handler が描画の途中で失敗する診断。
+  /// どちらの handler でも描画の途中で失敗する診断。
   #[derive(Debug, Error, Diagnostic)]
   #[error("読み直せないソースを持つ診断です")]
-  #[diagnostic(code(cli::test_context_only))]
-  struct ContextOnlyLabel {
-    /// 文脈なしの読み出しを拒むソース
+  #[diagnostic(code(cli::test_first_read_only))]
+  struct FirstReadOnlyLabel {
+    /// 2 回目の読み出しを拒むソース
     #[source_code]
-    text: ContextOnlySource,
+    text: FirstReadOnlySource,
     /// ソースの範囲内を指すラベル
     #[label("ここ")]
     span: SourceSpan,
@@ -366,7 +385,8 @@ mod tests {
 
   #[test]
   fn out_of_range_label_keeps_code_and_message_with_the_graphical_handler() {
-    let text = render_diagnostic(&MietteHandlerOpts::new().force_graphical(true).build(), &out_of_range());
+    // 端末の幅で本文が折り返されないよう、幅を固定する
+    let text = render_diagnostic(&MietteHandlerOpts::new().force_graphical(true).width(200).build(), &out_of_range());
 
     assert!(text.contains("cli::test_out_of_range"), "{text}");
     assert!(text.contains("範囲外のラベルを持つ診断です"), "{text}");
@@ -391,14 +411,14 @@ mod tests {
 
   #[test]
   fn plain_rendering_discards_partial_output_on_failure() {
-    let diagnostic = ContextOnlyLabel {
-      text: ContextOnlySource(String::from("abc")),
+    let diagnostic = FirstReadOnlyLabel {
+      text: FirstReadOnlySource::new("abc"),
       span: SourceSpan::from((0, 1)),
     };
 
     let text = render_diagnostic_plain(&diagnostic);
 
-    assert_eq!(text, format!("{FALLBACK_HEADER}\n  [cli::test_context_only] 読み直せないソースを持つ診断です"));
+    assert_eq!(text, format!("{FALLBACK_HEADER}\n  [cli::test_first_read_only] 読み直せないソースを持つ診断です"));
   }
 
   #[test]
