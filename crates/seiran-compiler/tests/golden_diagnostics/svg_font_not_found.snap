@@ -4,16 +4,16 @@ expression: rendered
 ---
 typeset::image::svg_font_not_found
 
-  × SVG の文字に使うフォントが見つかりません: ./tests/image/svg_text_unknown_family.svg（font-
-  │ family: "Arial"）
-  help: font-family には config.toml で設定したフォントのファミリ名（STIX Two Text、Noto Sans、
-        JetBrains Mono、STIX Two Math、Noto Serif JP、Noto Sans JP、Source Han Code JP）か serif /
-        sans-serif / monospace を指定してください。
+  × no font found for text in SVG `./tests/image/svg_text_unknown_family.svg` (font-family:
+  │ "Arial")
+  help: set `font-family` to a font family name configured in config.toml (`STIX Two Text`, `Noto
+        Sans`, `JetBrains Mono`, `STIX Two Math`, `Noto Serif JP`, `Noto Sans JP`, `Source Han
+        Code JP`) or to `serif` / `sans-serif` / `monospace`
 
 Error: typeset::image::svg_font_not_found
 
-  × SVG の文字に使うフォントが見つかりません: ./tests/image/svg_text_unknown_family.svg（font-
-  │ family: "Arial", cursive）
-  help: font-family には config.toml で設定したフォントのファミリ名（STIX Two Text、Noto Sans、
-        JetBrains Mono、STIX Two Math、Noto Serif JP、Noto Sans JP、Source Han Code JP）か serif /
-        sans-serif / monospace を指定してください。
+  × no font found for text in SVG `./tests/image/svg_text_unknown_family.svg` (font-family:
+  │ "Arial", cursive)
+  help: set `font-family` to a font family name configured in config.toml (`STIX Two Text`, `Noto
+        Sans`, `JetBrains Mono`, `STIX Two Math`, `Noto Serif JP`, `Noto Sans JP`, `Source Han
+        Code JP`) or to `serif` / `sans-serif` / `monospace`

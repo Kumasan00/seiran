@@ -4,11 +4,12 @@ expression: rendered
 ---
 typeset::length::out_of_range
 
-  × 組版で求めた寸法が扱える範囲（絶対値が 140737488355328pt 未満）を超えました
+  × a dimension computed during typesetting is out of range (its absolute value must be less than
+  │ 140737488355328pt)
    ╭─[tests/text/inline.sei:1:1]
  1 │ hello
    · ▲
-   · ╰── この要素を組む途中で寸法が溢れました
+   · ╰── a dimension overflowed while typesetting this element
    ╰────
-  help: 長さの引数（\space など）か、style.toml のフォントサイズ・行送りの倍率（[text]
-        line_height_factor など）・アキ、config.toml の用紙寸法を小さくしてください
+  help: reduce length arguments (such as `\space`), the font sizes, line height factors (such as
+        `[text] line_height_factor`) or spacing in style.toml, or the paper size in config.toml

@@ -1100,8 +1100,8 @@ fn diagnostic_missing_text_glyph() {
     vec![heading, paragraph, paragraph, 0],
     "要素の開始位置を文書順に指すはず: {located:?}"
   );
-  assert!(located[1].1.contains("「ก」(U+0E01)"), "{located:?}");
-  assert!(located[2].1.contains("「ข」(U+0E02)"), "同じ段落の 2 字目も別件で報告するはず: {located:?}");
+  assert!(located[1].1.contains("`ก` (U+0E01)"), "{located:?}");
+  assert!(located[2].1.contains("`ข` (U+0E02)"), "同じ段落の 2 字目も別件で報告するはず: {located:?}");
   assert_matches_golden("missing_text_glyph", &render_failure(failure));
 }
 
@@ -1122,7 +1122,7 @@ fn missing_glyph_in_generated_text_names_the_generator() {
   assert!(missing[0].source_code().is_none(), "生成内容はソースの本文を添えないはず");
   assert_eq!(missing[0].labels().map_or(0, Iterator::count), 0, "位置を捏造しないはず");
   let message = missing[0].to_string();
-  assert!(message.contains("目次"), "生成元を名乗るはず: {message}");
+  assert!(message.contains("the table of contents"), "生成元を名乗るはず: {message}");
 }
 
 #[test]
@@ -1141,7 +1141,7 @@ fn missing_glyph_in_toc_title_points_at_the_heading() {
     assert!(diagnostic.source_code().is_some(), "要素の位置の本文を添えるはず: {diagnostic}");
     let label = diagnostic.labels().and_then(|mut labels| return labels.next()).expect("要素の位置を指すはず");
     assert_eq!(label.offset(), 0, "見出しの開始位置を指すはず: {diagnostic}");
-    assert!(!diagnostic.to_string().contains("目次"), "生成元を名乗らないはず: {diagnostic}");
+    assert!(!diagnostic.to_string().contains("table of contents"), "生成元を名乗らないはず: {diagnostic}");
   }
 }
 
@@ -1161,7 +1161,7 @@ fn missing_glyph_in_running_title_points_at_the_heading() {
     assert!(diagnostic.source_code().is_some(), "要素の位置の本文を添えるはず: {diagnostic}");
     let label = diagnostic.labels().and_then(|mut labels| return labels.next()).expect("要素の位置を指すはず");
     assert_eq!(label.offset(), 0, "見出しの開始位置を指すはず: {diagnostic}");
-    assert!(!diagnostic.to_string().contains("走り文"), "生成元を名乗らないはず: {diagnostic}");
+    assert!(!diagnostic.to_string().contains("running heads"), "生成元を名乗らないはず: {diagnostic}");
   }
 }
 
@@ -1267,7 +1267,7 @@ fn diagnostic_fallback_direction() {
   assert!(direction.source_code().is_some(), "要素の位置の本文を添えるはず");
   assert_eq!(
     direction.to_string(),
-    "serif[1] の direction が serif[0] の進行方向と異なるため、代替の候補として使えません"
+    "the direction of `serif[1]` differs from the writing direction of `serif[0]`, so it cannot be used as a fallback candidate"
   );
 }
 
@@ -1631,8 +1631,8 @@ fn diagnostic_footnote_overflow_labels_each_footnote() {
     assert_eq!(
       labels,
       vec![
-        (first, 0, Some("脚注 1".to_owned())),
-        (second, 0, Some("脚注 2".to_owned()))
+        (first, 0, Some("footnote 1".to_owned())),
+        (second, 0, Some("footnote 2".to_owned()))
       ],
       "{numbering}: 各 \\footnote の開始を指すはず"
     );
@@ -1683,5 +1683,5 @@ fn index_line_overflow_points_only_at_the_page() {
   assert_eq!(warnings[0].labels().map_or(0, Iterator::count), 0, "ラベルを持たないはず");
   assert!(warnings[0].source_code().is_none(), "ソースの本文を添えないはず");
   let message = warnings[0].to_string();
-  assert!(message.contains(" ページの行「"), "既存の文言のままのはず: {message}");
+  assert!(message.contains("line `"), "既存の文言のままのはず: {message}");
 }

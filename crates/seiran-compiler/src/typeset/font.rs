@@ -32,12 +32,10 @@ use crate::{
 #[derive(Debug, Error, miette::Diagnostic)]
 pub(crate) enum FontLoadError {
   /// フォントを解析できない。
-  #[error("{face} のフォント解析に失敗しました (index: {index})")]
+  #[error("failed to parse the font for `{face}` (index: {index})")]
   #[diagnostic(
     code(typeset::font::parse),
-    help(
-      "フォントファイルが有効な OpenType フォントであることを確認してください。TTC の場合、font_index が正しいか確認してください。"
-    )
+    help("check that the font file is a valid OpenType font; for a TTC, check that `font_index` is correct")
   )]
   ParseFont {
     /// 実体（フォント種別 × 候補）
@@ -49,10 +47,10 @@ pub(crate) enum FontLoadError {
     source: read_fonts::ReadError,
   },
   /// メトリクス取得に必要な OpenType テーブルを読めない。
-  #[error("{face} の {table} テーブルの読み込みに失敗しました")]
+  #[error("failed to read the `{table}` table of the font for `{face}`")]
   #[diagnostic(
     code(typeset::font::metrics_table),
-    help("入力フォントが壊れていないか、font_index が正しいかを確認してください。")
+    help("check that the font is not corrupted and that `font_index` is correct")
   )]
   ReadMetricsTable {
     /// 実体（フォント種別 × 候補）
@@ -225,7 +223,7 @@ mod tests {
       source: read_fonts::ReadError::OutOfBounds,
     };
 
-    assert!(parse.to_string().starts_with("sans_serif_bold[1] "), "{parse}");
-    assert!(metrics.to_string().starts_with("sans_serif_bold[0] "), "{metrics}");
+    assert!(parse.to_string().contains("`sans_serif_bold[1]`"), "{parse}");
+    assert!(metrics.to_string().contains("`sans_serif_bold[0]`"), "{metrics}");
   }
 }

@@ -403,7 +403,7 @@ mod tests {
     let errors = load_errors_with_serif_candidate(candidate);
 
     assert_eq!(errors.len(), 1, "{errors:?}");
-    assert!(errors[0].starts_with("serif[1] "), "組まない候補も解析し、位置付きで報告するはず: {errors:?}");
+    assert!(errors[0].contains("`serif[1]`"), "組まない候補も解析し、位置付きで報告するはず: {errors:?}");
   }
 
   #[test]

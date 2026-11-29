@@ -49,18 +49,18 @@ impl ElementOverflow {
 
 /// 組版で求めた寸法が、長さの値域に収まりませんでした。
 #[derive(Debug, Error, Diagnostic)]
-#[error("組版で求めた寸法が扱える範囲（絶対値が {max}pt 未満）を超えました", max = MAX_ABS_PT)]
+#[error("a dimension computed during typesetting is out of range (its absolute value must be less than {max}pt)", max = MAX_ABS_PT)]
 #[diagnostic(
   code(typeset::length::out_of_range),
   help(
-    "長さの引数（\\space など）か、style.toml のフォントサイズ・行送りの倍率（[text] line_height_factor など）・アキ、config.toml の用紙寸法を小さくしてください"
+    "reduce length arguments (such as `\\space`), the font sizes, line height factors (such as `[text] line_height_factor`) or spacing in style.toml, or the paper size in config.toml"
   )
 )]
 pub(crate) struct DimensionOverflow {
   /// 溢れた要素が帰属するソース。要素に帰属しない溢れは `None`
   source_id: Option<SourceId>,
   /// 要素の開始位置（`source_id` と同時に `None`）
-  #[label("この要素を組む途中で寸法が溢れました")]
+  #[label("a dimension overflowed while typesetting this element")]
   at: Option<SourceSpan>,
 }
 
@@ -91,11 +91,11 @@ pub(crate) enum TypesetError {
   /// 脚注のページ単位採番が上限回数で収束しないエラー
   ///
   /// 収束しなかったページ列は採用しない。
-  #[error("脚注のページ単位採番が {passes} 回の組版で収束しませんでした。")]
+  #[error("page-based footnote numbering did not converge after {passes} typesetting passes")]
   #[diagnostic(
     code(typeset::footnote::per_page_not_converged),
     help(
-      "style.toml の [footnote] を numbering = \"continuous\"（文書通しの採番）に切り替えるか、ページ境界に脚注が集中している箇所の本文量・脚注の長さを調整してください。"
+      "switch `[footnote]` in style.toml to `numbering = \"continuous\"` (numbering through the whole document), or adjust the amount of body text and the length of footnotes where footnotes cluster at page boundaries"
     )
   )]
   PerPageFootnoteNotConverged {
@@ -104,8 +104,8 @@ pub(crate) enum TypesetError {
   },
 
   /// 画像ファイルを読み込めませんでした。
-  #[error("画像ファイルを読み込めませんでした: {path}")]
-  #[diagnostic(code(typeset::image::read_image), help("画像ファイルのパスと読み取り権限を確認してください。"))]
+  #[error("failed to read image file `{path}`")]
+  #[diagnostic(code(typeset::image::read_image), help("check the image file path and read permission"))]
   ReadImage {
     /// 画像ファイルのパス。
     path: String,
@@ -115,8 +115,8 @@ pub(crate) enum TypesetError {
   },
 
   /// ラスタ画像のデコードに失敗しました。
-  #[error("画像ファイルのデコードに失敗しました: {path}")]
-  #[diagnostic(code(typeset::image::decode_image), help("画像ファイルが破損していないか確認してください。"))]
+  #[error("failed to decode image file `{path}`")]
+  #[diagnostic(code(typeset::image::decode_image), help("check that the image file is not corrupted"))]
   DecodeImage {
     /// 画像ファイルのパス。
     path: String,
@@ -126,11 +126,8 @@ pub(crate) enum TypesetError {
   },
 
   /// SVG のパースに失敗しました。
-  #[error("SVG のパースに失敗しました: {path}")]
-  #[diagnostic(
-    code(typeset::image::parse_svg),
-    help("SVG ファイルが妥当な XML / SVG であることを確認してください。")
-  )]
+  #[error("failed to parse SVG `{path}`")]
+  #[diagnostic(code(typeset::image::parse_svg), help("check that the SVG file is valid XML / SVG"))]
   ParseSvg {
     /// 画像ファイルのパス。
     path: String,
@@ -140,11 +137,11 @@ pub(crate) enum TypesetError {
   },
 
   /// SVG が data URI でない画像（外部のファイル・URL・`#id` など）を参照しています。
-  #[error("SVG 内の画像は data URI で埋め込む必要があります: {path}（参照: {href}）")]
+  #[error("images in an SVG must be embedded as data URIs: `{path}` (reference: `{href}`)")]
   #[diagnostic(
     code(typeset::image::svg_external_reference),
     help(
-      "画像を data URI で埋め込んで書き出し直してください。Inkscape・Illustrator では書き出し時に画像の「埋め込み」を選びます。参照が SVG ファイルの中に見当たらないときは、data URI で埋め込んだ SVG の中にあります。"
+      "export the SVG again with images embedded as data URIs (in Inkscape or Illustrator, choose to embed images when exporting); if the reference is not in the SVG file itself, it is inside an SVG embedded as a data URI"
     )
   )]
   SvgExternalReference {
@@ -155,11 +152,11 @@ pub(crate) enum TypesetError {
   },
 
   /// SVG の `font-family` が設定済みフォントのどれにも一致しませんでした。
-  #[error("SVG の文字に使うフォントが見つかりません: {path}（font-family: {families}）")]
+  #[error("no font found for text in SVG `{path}` (font-family: {families})")]
   #[diagnostic(
     code(typeset::image::svg_font_not_found),
     help(
-      "font-family には config.toml で設定したフォントのファミリ名（{available}）か serif / sans-serif / monospace を指定してください。"
+      "set `font-family` to a font family name configured in config.toml ({available}) or to `serif` / `sans-serif` / `monospace`"
     )
   )]
   SvgFontNotFound {
@@ -172,11 +169,11 @@ pub(crate) enum TypesetError {
   },
 
   /// SVG の文字を、選んだフォントの系統のどの候補でも組めませんでした。
-  #[error("SVG の文字を組めるフォントがありません: {path}（{chars}）")]
+  #[error("no font can set the text in SVG `{path}` ({chars})")]
   #[diagnostic(
     code(typeset::image::svg_missing_glyph),
     help(
-      "font-family で選んだ系統（serif / sans-serif / monospace）の枠の候補に、この文字を持つフォントを加えてください。"
+      "add a font that has these characters to the candidates of the slot selected by `font-family` (`serif` / `sans-serif` / `monospace`)"
     )
   )]
   SvgMissingGlyph {
@@ -187,10 +184,10 @@ pub(crate) enum TypesetError {
   },
 
   /// PDF として読み込めませんでした（破損・別形式のファイル）。
-  #[error("PDF として読み込めませんでした: {path}")]
+  #[error("failed to read `{path}` as PDF")]
   #[diagnostic(
     code(typeset::image::parse_pdf),
-    help("ファイルが破損していないか、拡張子が .pdf の別形式のファイルでないか確認してください。")
+    help("check that the file is not corrupted and is not a file of another format with a .pdf extension")
   )]
   ParsePdf {
     /// 画像ファイルのパス。
@@ -198,8 +195,8 @@ pub(crate) enum TypesetError {
   },
 
   /// パスワードが必要、または未対応の方式で暗号化された PDF です。
-  #[error("暗号化された PDF を開けませんでした: {path}（{reason}）")]
-  #[diagnostic(code(typeset::image::encrypted_pdf), help("暗号化を外して保存し直してください。"))]
+  #[error("failed to open encrypted PDF `{path}` ({reason})")]
+  #[diagnostic(code(typeset::image::encrypted_pdf), help("remove the encryption and save the file again"))]
   EncryptedPdf {
     /// 画像ファイルのパス。
     path: String,
@@ -208,10 +205,10 @@ pub(crate) enum TypesetError {
   },
 
   /// 暗号化辞書が壊れていて復号の準備ができない PDF です。
-  #[error("PDF の暗号化情報が壊れています: {path}")]
+  #[error("the encryption data of PDF `{path}` is corrupted")]
   #[diagnostic(
     code(typeset::image::corrupt_pdf_encryption),
-    help("ファイルを修復するか、作成元のアプリケーションから PDF を書き出し直してください。")
+    help("repair the file, or export the PDF again from the application that created it")
   )]
   CorruptPdfEncryption {
     /// 画像ファイルのパス。
@@ -219,10 +216,10 @@ pub(crate) enum TypesetError {
   },
 
   /// 出力（PDF 1.7）より新しい版の PDF です。
-  #[error("PDF 2.0 の図版は取り込めません: {path}")]
+  #[error("PDF 2.0 figures cannot be included: `{path}`")]
   #[diagnostic(
     code(typeset::image::unsupported_pdf_version),
-    help("出力は PDF 1.7 です。図版を PDF 1.7 以下で書き出し直してください。")
+    help("the output is PDF 1.7; export the figure as PDF 1.7 or earlier")
   )]
   UnsupportedPdfVersion {
     /// 画像ファイルのパス。
@@ -230,18 +227,18 @@ pub(crate) enum TypesetError {
   },
 
   /// ページが 1 枚も無い PDF です。
-  #[error("ページが 1 枚も無い PDF です: {path}")]
-  #[diagnostic(code(typeset::image::empty_pdf), help("図にするページを含む PDF を指定してください。"))]
+  #[error("PDF `{path}` has no pages")]
+  #[diagnostic(code(typeset::image::empty_pdf), help("use a PDF that contains the page to show as the figure"))]
   EmptyPdf {
     /// 画像ファイルのパス。
     path: String,
   },
 
   /// 2 ページ以上の PDF で `page` が省略されました。
-  #[error("{path} は {page_count} ページあるため、使うページを指定する必要があります")]
+  #[error("`{path}` has {page_count} pages, so the page to use must be specified")]
   #[diagnostic(
     code(typeset::image::pdf_page_required),
-    help("\\image[page=N] で 1〜{page_count} のページ番号を指定してください。")
+    help("specify a page number between 1 and {page_count} with `\\image[page=N]`")
   )]
   PdfPageRequired {
     /// 画像ファイルのパス。
@@ -251,13 +248,16 @@ pub(crate) enum TypesetError {
     /// `\image` が帰属するソース
     source_id: SourceId,
     /// `\image` コマンドの開始位置
-    #[label("この画像です")]
+    #[label("this image")]
     span: SourceSpan,
   },
 
   /// `page` が PDF のページ数を超えています。
-  #[error("{path} に {page} ページ目はありません（{page_count} ページの PDF です）")]
-  #[diagnostic(code(typeset::image::pdf_page_out_of_range), help("page には 1〜{page_count} を指定してください。"))]
+  #[error("`{path}` has no page {page} (the PDF has {page_count} pages)")]
+  #[diagnostic(
+    code(typeset::image::pdf_page_out_of_range),
+    help("set `page` to a value between 1 and {page_count}")
+  )]
   PdfPageOutOfRange {
     /// 画像ファイルのパス。
     path: String,
@@ -268,15 +268,15 @@ pub(crate) enum TypesetError {
     /// `\image` が帰属するソース
     source_id: SourceId,
     /// `\image` コマンドの開始位置
-    #[label("この画像です")]
+    #[label("this image")]
     span: SourceSpan,
   },
 
   /// 選んだページの表示範囲（`CropBox` と `MediaBox` の共通部分）の辺が 1/4096pt 以下（hayro が面積 0 とみなす）です。
-  #[error("{path} の {page} ページ目は表示範囲の面積が 0 です")]
+  #[error("page {page} of `{path}` has a visible area of zero")]
   #[diagnostic(
     code(typeset::image::empty_pdf_page),
-    help("表示範囲（CropBox と MediaBox の共通部分）が面積を持つページを指定してください。")
+    help("choose a page whose visible area (the intersection of CropBox and MediaBox) is not empty")
   )]
   EmptyPdfPage {
     /// 画像ファイルのパス。
@@ -286,13 +286,13 @@ pub(crate) enum TypesetError {
     /// `\image` が帰属するソース
     source_id: SourceId,
     /// `\image` コマンドの開始位置
-    #[label("この画像です")]
+    #[label("this image")]
     span: SourceSpan,
   },
 
   /// 画像の自然寸法が不正です（縦横比を算出できません）。
-  #[error("画像の自然寸法が不正です: {path} (width={width}, height={height})")]
-  #[diagnostic(code(typeset::image::invalid_natural_size), help("画像ファイルが破損していないか確認してください。"))]
+  #[error("invalid natural size of image `{path}` (width={width}, height={height})")]
+  #[diagnostic(code(typeset::image::invalid_natural_size), help("check that the image file is not corrupted"))]
   InvalidImageNaturalSize {
     /// 画像ファイルのパス。
     path: String,

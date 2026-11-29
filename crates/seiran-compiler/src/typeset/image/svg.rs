@@ -41,7 +41,7 @@ pub(super) fn inspect(path: &str, bytes: &[u8], parser: &SvgParser) -> Result<Na
   let tree = parsed.tree;
   let unresolved = parsed.unresolved_families;
   if !unresolved.is_empty() {
-    let available = parser.family_names().join("、");
+    let available = parser.family_names().iter().map(|name| return format!("`{name}`")).join(", ");
     errors.extend(unresolved.into_iter().map(|families| {
       return TypesetError::SvgFontNotFound {
         path: path.to_string(),
@@ -54,7 +54,7 @@ pub(super) fn inspect(path: &str, bytes: &[u8], parser: &SvgParser) -> Result<Na
   if !missing.is_empty() {
     errors.push(TypesetError::SvgMissingGlyph {
       path: path.to_string(),
-      chars: missing.iter().map(|ch| return format!("「{ch}」(U+{:04X})", u32::from(*ch))).join("、"),
+      chars: missing.iter().map(|ch| return format!("`{ch}` (U+{:04X})", u32::from(*ch))).join(", "),
     });
   }
   if !errors.is_empty() {

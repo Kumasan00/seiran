@@ -4,12 +4,12 @@ expression: rendered
 ---
 typeset::footnote::overflow
 
-  ⚠ 1 ページの脚注 1, 2 がページの高さを超えるため、はみ出したまま配置しました
+  ⚠ on page 1, footnotes 1, 2 could not fit within the page height; placed as is
    ╭─[tests/text/diagnostics/overflow_footnote.sei:1:7]
  1 │ 本文\footnote{一}と\footnote{二}。
    ·     ▲              ▲
-   ·     │              ╰── 脚注 2
-   ·     ╰── 脚注 1
+   ·     │              ╰── footnote 2
+   ·     ╰── footnote 1
    ╰────
-  help: style.toml の [footnote] の font_size / top_margin / rule_gap か [page] の余白を小さくする
-        か、config.toml の [pdf] の用紙サイズを見直してください。
+  help: reduce `font_size` / `top_margin` / `rule_gap` of `[footnote]` or the margins of `[page]`
+        in style.toml, or review the paper size in `[pdf]` of config.toml

@@ -242,8 +242,8 @@ fn svg_font_not_found_is_reported_once_per_family_list() {
       "typeset::image::svg_font_not_found"
     ]
   );
-  assert!(diagnostics[0].1.contains(r#"font-family: "Arial"）"#), "{}", diagnostics[0].1);
-  assert!(diagnostics[1].1.contains(r#"font-family: "Arial", cursive）"#), "{}", diagnostics[1].1);
+  assert!(diagnostics[0].1.contains(r#"(font-family: "Arial")"#), "{}", diagnostics[0].1);
+  assert!(diagnostics[1].1.contains(r#"(font-family: "Arial", cursive)"#), "{}", diagnostics[1].1);
   for (_, message, help) in &diagnostics {
     assert!(message.contains("svg_text_unknown_family.svg"), "{message}");
     assert!(help.contains("STIX Two Text"), "{help}");

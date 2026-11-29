@@ -141,7 +141,7 @@ impl Checker<'_> {
           for (glyph, chars) in lowering::math_text_clusters(qed_mark) {
             if boxing::char_font_type(Typeface::Math, glyph) == FontType::Math {
               self.require(node.id, glyph, || {
-                return "証明の終わりに style.toml の `qed_mark` として組みます".to_string();
+                return "set as `qed_mark` from style.toml at the end of a proof".to_string();
               });
               self.variation(node.id, glyph, &chars);
             }
@@ -348,9 +348,9 @@ impl Checker<'_> {
   fn written(&mut self, site: NodeId, written: char, glyph: char) {
     self.require(site, glyph, || {
       return if written == glyph {
-        "ここで使っています".to_string()
+        "used here".to_string()
       } else {
-        format!("`{written}` を {glyph} として組みます")
+        format!("`{written}` is set as {glyph}")
       };
     });
     return;
@@ -472,14 +472,14 @@ mod tests {
   fn mapped_alphanumeric_is_reported_with_the_written_char() {
     let found = missing("$x$", &['\u{1D465}']);
 
-    assert_eq!(found, vec![('\u{1D465}', "x".to_string(), "`x` を \u{1D465} として組みます".to_string())]);
+    assert_eq!(found, vec![('\u{1D465}', "x".to_string(), "`x` is set as \u{1D465}".to_string())]);
   }
 
   #[test]
   fn unmapped_char_is_reported_at_its_text() {
     let found = missing("$\u{0E01}$", &['\u{0E01}']);
 
-    assert_eq!(found, vec![('\u{0E01}', "\u{0E01}".to_string(), "ここで使っています".to_string())]);
+    assert_eq!(found, vec![('\u{0E01}', "\u{0E01}".to_string(), "used here".to_string())]);
   }
 
   #[test]
@@ -614,7 +614,7 @@ mod tests {
       .into_iter()
       .map(|(glyph, site, label)| return (glyph, site.starts_with("\\begin{proof}"), label))
       .collect();
-    assert_eq!(sites, vec![('□', true, "証明の終わりに style.toml の `qed_mark` として組みます".to_string())]);
+    assert_eq!(sites, vec![('□', true, "set as `qed_mark` from style.toml at the end of a proof".to_string())]);
   }
 
   #[test]
@@ -625,7 +625,7 @@ mod tests {
       panic!("字を持たないフォントなら失敗するはず");
     };
 
-    assert_eq!(failures.first().to_string(), "数式フォントに \u{1D465} (U+1D465) のグリフがありません");
+    assert_eq!(failures.first().to_string(), "the math font has no glyph for \u{1D465} (U+1D465)");
   }
   /// 異体字列を写さない（`supported` に無い）数式フォントで検査し、警告の文言を文書順で返す
   fn variation_warnings(source: &str, supported: &[(char, char)]) -> Vec<String> {

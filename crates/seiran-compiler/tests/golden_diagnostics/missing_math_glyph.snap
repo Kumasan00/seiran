@@ -4,37 +4,37 @@ expression: rendered
 ---
 typeset::math::missing_glyph
 
-  × 数式フォントに ก (U+0E01) のグリフがありません
+  × the math font has no glyph for ก (U+0E01)
    ╭─[tests/text/diagnostics/missing_math_glyph_a.sei:3:19]
  2 │ 
  3 │ 速さ $v_{速} = ก$ と、太字の $\mathbold{ข}$ を書く。
    ·                ┬
-   ·                ╰── ここで使っています
+   ·                ╰── used here
    ╰────
-  help: config.toml の `math` のフォント（vendor/fonts/STIXTwoMath-Regular.ttf）はこの字を持ってい
-        ません。この字を持つ数式フォントを指定してください。
+  help: the `math` font in config.toml (`vendor/fonts/STIXTwoMath-Regular.ttf`) does not have this
+        character; use a math font that has it
 
 Error: typeset::math::missing_glyph
 
-  × 数式フォントに ข (U+0E02) のグリフがありません
+  × the math font has no glyph for ข (U+0E02)
    ╭─[tests/text/diagnostics/missing_math_glyph_a.sei:3:51]
  2 │ 
  3 │ 速さ $v_{速} = ก$ と、太字の $\mathbold{ข}$ を書く。
    ·                                         ┬
-   ·                                         ╰── ここで使っています
+   ·                                         ╰── used here
    ╰────
-  help: config.toml の `math` のフォント（vendor/fonts/STIXTwoMath-Regular.ttf）はこの字を持ってい
-        ません。この字を持つ数式フォントを指定してください。
+  help: the `math` font in config.toml (`vendor/fonts/STIXTwoMath-Regular.ttf`) does not have this
+        character; use a math font that has it
 
 Error: typeset::math::missing_glyph
 
-  × 数式フォントに ก (U+0E01) のグリフがありません
+  × the math font has no glyph for ก (U+0E01)
    ╭─[tests/text/diagnostics/missing_math_glyph_b.sei:2:1]
  1 │ \begin{equation}
  2 │ ก + 1
    · ┬
-   · ╰── ここで使っています
+   · ╰── used here
  3 │ \end{equation}
    ╰────
-  help: config.toml の `math` のフォント（vendor/fonts/STIXTwoMath-Regular.ttf）はこの字を持ってい
-        ません。この字を持つ数式フォントを指定してください。
+  help: the `math` font in config.toml (`vendor/fonts/STIXTwoMath-Regular.ttf`) does not have this
+        character; use a math font that has it

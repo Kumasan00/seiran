@@ -65,51 +65,51 @@ impl Diagnostic for FontValidationError {
 #[derive(Debug, Error, Diagnostic)]
 enum FontValidationErrorKind {
   /// OpenType フォントを解析できない。
-  #[error("フォントフェースの解析に失敗しました: {0}")]
+  #[error("failed to parse the font face: {0}")]
   #[diagnostic(
     code(typeset::font::validation::parse),
-    help("フォントファイルが破損していないか、正しい形式であるか確認してください。")
+    help("check that the font file is not corrupted and has a valid format")
   )]
   Parse(#[from] ReadError),
   /// テーブルディレクトリにレコードがあるのに、その範囲がファイルからはみ出している
   /// （オフセット + 長さがファイル末尾を超える、またはオフセットが 0）。
-  #[error("テーブルディレクトリの {table} レコードがファイルの範囲外を指しています。")]
+  #[error("the `{table}` record of the table directory points outside the file")]
   #[diagnostic(
     code(typeset::font::validation::table_range),
-    help("{table} レコードのオフセットまたは長さが破損しています。フォントファイルを検証してください。")
+    help("the offset or length of the `{table}` record is corrupted; validate the font file")
   )]
   TableRecordOutOfRange {
     /// レコードのテーブルタグ（`fvar` / `MATH`）
     table: Tag,
   },
   /// 静的フォントにバリエーション軸が設定されている。
-  #[error("このフォントはバリアブルフォントではありません。設定ファイルにバリエーション軸が指定されています。")]
+  #[error("this font is not a variable font, but variation axes are set in the configuration file")]
   #[diagnostic(
     code(typeset::font::validation::not_variable_font),
-    help("バリアブル対応ではないフォントの場合は、設定ファイルから 'variation_axes' を削除してください。")
+    help("remove `variation_axes` from the configuration file for a font without variation support")
   )]
   NotVariableFont,
   /// バリアブルフォントに軸設定がない。
-  #[error("バリアブルフォントにはバリエーション軸の設定が必須です。")]
+  #[error("a variable font requires variation axis settings")]
   #[diagnostic(
     code(typeset::font::validation::missing_variation_axes),
     help(
-      "設定ファイルに 'variation_axes' セクションを追加してください。'variation-axes' コマンドで利用可能な軸を確認できます。"
+      "add a `variation_axes` section to the configuration file; the `variation-axes` command lists the available axes"
     )
   )]
   MissingVariationAxes,
   /// フォントに存在しない軸が設定されている。
-  #[error("不明なバリエーション軸: {0}")]
+  #[error("unknown variation axis `{0}`")]
   #[diagnostic(
     code(typeset::font::validation::unknown_axis),
-    help("'variation-axes' コマンドでフォントがサポートする軸を確認してください。")
+    help("check the axes the font supports with the `variation-axes` command")
   )]
   UnknownVariationAxis(String),
   /// 軸値が許容範囲外にある。
-  #[error("軸 '{name}' の値が範囲外です: {value} (許容範囲: {min}..={max})")]
+  #[error("value of axis `{name}` is out of range: {value} (allowed: {min}..={max})")]
   #[diagnostic(
     code(typeset::font::validation::value_out_of_range),
-    help("値をフォントの許容範囲内に設定してください。")
+    help("set a value within the range the font allows")
   )]
   VariationValueOutOfRange {
     /// 軸名
@@ -122,10 +122,10 @@ enum FontValidationErrorKind {
     value: f64,
   },
   /// フォントが持つ軸の設定がない。
-  #[error("フォントのバリエーション軸 '{axis}' が設定されていません (デフォルト: {default}, 最小: {min}, 最大: {max})")]
+  #[error("variation axis `{axis}` of the font is not set (default: {default}, min: {min}, max: {max})")]
   #[diagnostic(
     code(typeset::font::validation::unconfigured_axis),
-    help("設定ファイルの 'variation_axes' にこの軸を追加してください。")
+    help("add this axis to `variation_axes` in the configuration file")
   )]
   UnconfiguredVariationAxis {
     /// フォント内の軸名
@@ -138,20 +138,20 @@ enum FontValidationErrorKind {
     max: Fixed,
   },
   /// 数式フォントに OpenType MATH テーブルが無い。
-  #[error("数式フォントに OpenType MATH テーブルがありません。")]
+  #[error("the math font has no OpenType MATH table")]
   #[diagnostic(
     code(typeset::font::validation::missing_math_table),
     help(
-      "config.toml の [font_configs.math] に、MATH テーブルを持つ数式フォント（STIX Two Math / Latin Modern Math 等）を指定してください。"
+      "set a math font with a MATH table (such as STIX Two Math or Latin Modern Math) in `[font_configs.math]` in config.toml"
     )
   )]
   MissingMathTable,
   /// MATH テーブル、またはその中のサブテーブルを読めない（オフセットや件数どおりの配列がテーブルに収まらない）。
-  #[error("MATH テーブルの {subtable} を読み込めません。")]
+  #[error("cannot read the `{subtable}` of the MATH table")]
   #[diagnostic(
     code(typeset::font::validation::unreadable_math_table),
     help(
-      "フォントファイルが破損していないか確認してください。MATH テーブルを持つ数式フォント（STIX Two Math / Latin Modern Math 等）を指定してください。"
+      "check that the font file is not corrupted; use a math font with a MATH table (such as STIX Two Math or Latin Modern Math)"
     )
   )]
   UnreadableMathTable {
@@ -162,11 +162,11 @@ enum FontValidationErrorKind {
     source: ReadError,
   },
   /// MATH のスクリプトの縮小率（`ScriptPercentScaleDown` / `ScriptScriptPercentScaleDown`）が正でない。
-  #[error("MATH テーブルの {constant} が {value} です。スクリプトの縮小率は正の値である必要があります。")]
+  #[error("`{constant}` of the MATH table is {value}; script scale factors must be positive")]
   #[diagnostic(
     code(typeset::font::validation::non_positive_scale_down),
     help(
-      "フォントファイルが破損していないか確認してください。MATH テーブルを持つ数式フォント（STIX Two Math / Latin Modern Math 等）を指定してください。"
+      "check that the font file is not corrupted; use a math font with a MATH table (such as STIX Two Math or Latin Modern Math)"
     )
   )]
   NonPositiveScaleDown {
@@ -177,11 +177,11 @@ enum FontValidationErrorKind {
   },
   /// MATH の罫の太さ（`FractionRuleThickness` / `OverbarRuleThickness` / `UnderbarRuleThickness` /
   /// `RadicalRuleThickness`）が負。
-  #[error("MATH テーブルの {constant} が {value} です。罫の太さは 0 以上である必要があります。")]
+  #[error("`{constant}` of the MATH table is {value}; rule thicknesses must not be negative")]
   #[diagnostic(
     code(typeset::font::validation::negative_rule_thickness),
     help(
-      "フォントファイルが破損していないか確認してください。MATH テーブルを持つ数式フォント（STIX Two Math / Latin Modern Math 等）を指定してください。"
+      "check that the font file is not corrupted; use a math font with a MATH table (such as STIX Two Math or Latin Modern Math)"
     )
   )]
   NegativeRuleThickness {
@@ -196,13 +196,11 @@ enum FontValidationErrorKind {
 #[derive(Debug, Error, Diagnostic)]
 pub(crate) enum FontWarning {
   /// script を指定しているのに、フォントに GSUB / GPOS テーブルが無い。
-  #[error("{face}: フォントに {table} テーブルがありません: {}", .path)]
+  #[error("{face}: the font has no `{table}` table: {}", .path)]
   #[diagnostic(
     code(typeset::font::script::missing_layout_table),
     severity(Warning),
-    help(
-      "config.toml の script / ot_language 指定を外すか、OpenType レイアウトテーブルを持つフォントを指定してください。"
-    )
+    help("remove the `script` / `ot_language` settings in config.toml, or use a font with OpenType layout tables")
   )]
   MissingLayoutTable {
     /// 対象の実体（フォント種別 × 候補）
@@ -213,11 +211,11 @@ pub(crate) enum FontWarning {
     table: &'static str,
   },
   /// GSUB / GPOS テーブル自体、またはその `ScriptList` を読めない。
-  #[error("{face}: {table} テーブルを読み込めません: {}", .path)]
+  #[error("{face}: cannot read the `{table}` table: {}", .path)]
   #[diagnostic(
     code(typeset::font::script::unreadable_layout_table),
     severity(Warning),
-    help("フォントファイルが破損していないか確認してください。")
+    help("check that the font file is not corrupted")
   )]
   UnreadableLayoutTable {
     /// 対象の実体（フォント種別 × 候補）
@@ -231,11 +229,11 @@ pub(crate) enum FontWarning {
     source: ReadError,
   },
   /// 指定した script がテーブルでサポートされていない。
-  #[error("{face}: {table} テーブルがスクリプト '{script}' をサポートしていません: {}", .path)]
+  #[error("{face}: the `{table}` table does not support script `{script}`: {}", .path)]
   #[diagnostic(
     code(typeset::font::script::unsupported_script),
     severity(Warning),
-    help("'script-langs' コマンドでフォントがサポートするスクリプトを確認してください。")
+    help("check the scripts the font supports with the `script-langs` command")
   )]
   UnsupportedScript {
     /// 対象の実体（フォント種別 × 候補）
@@ -249,13 +247,13 @@ pub(crate) enum FontWarning {
   },
   /// script は見つかったが、その `Script` サブテーブルを読めず言語対応を確認できない。
   #[error(
-    "{face}: {table} テーブルのスクリプト '{script}' を読み込めないため、言語対応を確認できません: {}",
+    "{face}: cannot check language support because script `{script}` of the `{table}` table cannot be read: {}",
     .path
   )]
   #[diagnostic(
     code(typeset::font::script::unreadable_script),
     severity(Warning),
-    help("フォントファイルが破損していないか確認してください。")
+    help("check that the font file is not corrupted")
   )]
   UnreadableScript {
     /// 対象の実体（フォント種別 × 候補）
@@ -272,13 +270,13 @@ pub(crate) enum FontWarning {
   },
   /// 指定した言語が script 配下でサポートされていない。
   #[error(
-    "{face}: {table} テーブルのスクリプト '{script}' が言語 '{language}' をサポートしていません: {}",
+    "{face}: script `{script}` of the `{table}` table does not support language `{language}`: {}",
     .path
   )]
   #[diagnostic(
     code(typeset::font::script::unsupported_language),
     severity(Warning),
-    help("'script-langs' コマンドでスクリプト配下の言語を確認してください。")
+    help("check the languages under the script with the `script-langs` command")
   )]
   UnsupportedLanguage {
     /// 対象の実体（フォント種別 × 候補）
@@ -924,7 +922,7 @@ mod tests {
 
     assert_eq!(
       error.to_string(),
-      "serif[1]: このフォントはバリアブルフォントではありません。設定ファイルにバリエーション軸が指定されています。"
+      "serif[1]: this font is not a variable font, but variation axes are set in the configuration file"
     );
   }
 

@@ -54,11 +54,11 @@ pub(super) fn open(path: &str, bytes: &Arc<[u8]>) -> Result<PdfFile, TypesetErro
       LoadPdfError::Decryption(decryption) => match decryption {
         DecryptionError::PasswordProtected => TypesetError::EncryptedPdf {
           path: path.to_string(),
-          reason: "パスワードが必要です",
+          reason: "a password is required",
         },
         DecryptionError::UnsupportedAlgorithm => TypesetError::EncryptedPdf {
           path: path.to_string(),
-          reason: "未対応の暗号化方式です",
+          reason: "unsupported encryption method",
         },
         DecryptionError::InvalidEncryption | DecryptionError::MissingIDEntry => TypesetError::CorruptPdfEncryption {
           path: path.to_string(),
@@ -309,7 +309,7 @@ mod tests {
       matches!(
         result,
         Err(TypesetError::EncryptedPdf {
-          reason: "パスワードが必要です",
+          reason: "a password is required",
           ..
         })
       ),
@@ -326,7 +326,7 @@ mod tests {
       matches!(
         result,
         Err(TypesetError::EncryptedPdf {
-          reason: "未対応の暗号化方式です",
+          reason: "unsupported encryption method",
           ..
         })
       ),

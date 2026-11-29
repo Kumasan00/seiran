@@ -141,7 +141,7 @@ fn compile_returns_a_typeset_warning_for_a_footnote_that_does_not_fit_the_page()
     "warning severity だけを持つはず"
   );
   assert!(
-    format!("{}", reports[0]).contains("脚注 1"),
+    format!("{}", reports[0]).contains("footnote 1"),
     "どの脚注がはみ出したかがメッセージから分かるはず: {}",
     reports[0]
   );
@@ -524,8 +524,8 @@ fn compile_warns_when_inline_code_overflows_the_line() {
 
   assert_eq!(warning_codes(&compilation.warnings), vec!["typeset::overflow::line"]);
   let message = &warning_messages(&compilation.warnings, "typeset::overflow::line")[0];
-  assert!(message.contains("1 ページ"), "印字ページ番号が出るはず: {message}");
-  assert!(message.contains("横に"), "超過方向が出るはず: {message}");
+  assert!(message.contains("on page 1"), "印字ページ番号が出るはず: {message}");
+  assert!(message.contains("horizontally"), "超過方向が出るはず: {message}");
   assert!(message.contains("abcdefghij"), "行の抜粋が出るはず: {message}");
 }
 
@@ -535,7 +535,7 @@ fn compile_warns_when_text_in_math_overflows_the_line() {
 
   assert_eq!(warning_codes(&compilation.warnings), vec!["typeset::overflow::line"]);
   let message = &warning_messages(&compilation.warnings, "typeset::overflow::line")[0];
-  assert!(message.contains("横に"), "超過方向が出るはず: {message}");
+  assert!(message.contains("horizontally"), "超過方向が出るはず: {message}");
 }
 
 #[test]
@@ -547,7 +547,7 @@ fn compile_warns_when_an_image_is_taller_than_the_page() {
   assert_eq!(warning_codes(&compilation.warnings), vec!["typeset::overflow::image"]);
   let message = &warning_messages(&compilation.warnings, "typeset::overflow::image")[0];
   assert!(message.contains("image.png"), "画像のパスが出るはず: {message}");
-  assert!(message.contains("縦に"), "超過方向が出るはず: {message}");
+  assert!(message.contains("vertically"), "超過方向が出るはず: {message}");
 }
 
 #[test]
@@ -581,8 +581,8 @@ fn compile_warns_when_table_columns_exceed_the_column_width() {
 
   assert_eq!(warning_codes(&compilation.warnings), vec!["typeset::overflow::table"]);
   let message = &warning_messages(&compilation.warnings, "typeset::overflow::table")[0];
-  assert!(message.contains("1 ページ"), "印字ページ番号が出るはず: {message}");
-  assert!(message.contains("横に"), "超過方向が出るはず: {message}");
+  assert!(message.contains("on page 1"), "印字ページ番号が出るはず: {message}");
+  assert!(message.contains("horizontally"), "超過方向が出るはず: {message}");
 }
 
 #[test]
@@ -645,7 +645,7 @@ fn compile_warns_once_when_a_table_row_is_taller_than_the_page() {
 
   assert_eq!(warning_codes(&compilation.warnings), vec!["typeset::overflow::table_row"]);
   let message = &warning_messages(&compilation.warnings, "typeset::overflow::table_row")[0];
-  assert!(message.contains("縦に"), "超過方向が出るはず: {message}");
+  assert!(message.contains("vertically"), "超過方向が出るはず: {message}");
   // 空のページにも入らない行は送らないので、ヘッダだけのページを作らずヘッダと同じページに置く
   assert_eq!(compilation.publication.pages().len(), 1);
 }

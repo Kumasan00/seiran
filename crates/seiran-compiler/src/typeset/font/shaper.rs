@@ -20,10 +20,10 @@ use crate::{
 #[derive(Debug, Error, Diagnostic)]
 pub(crate) enum ShaperError {
   /// 言語タグを解析できない。
-  #[error("{face} の言語タグの解析に失敗しました: '{tag}'")]
+  #[error("failed to parse the language tag `{tag}` of `{face}`")]
   #[diagnostic(
     code(typeset::font::shaper::language_parse),
-    help("言語タグは BCP 47 形式（例: 'ja', 'en-US', 'zh-Hant'）である必要があります。")
+    help("the language tag must be in BCP 47 form (e.g. `ja`, `en-US`, `zh-Hant`)")
   )]
   LanguageParse {
     /// 言語タグを設定した実体（フォント種別 × 候補）

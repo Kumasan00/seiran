@@ -125,8 +125,8 @@ pub(crate) enum OverflowAxis {
 impl fmt::Display for OverflowAxis {
   fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
     return f.write_str(match self {
-      OverflowAxis::Horizontal => "横",
-      OverflowAxis::Vertical => "縦",
+      OverflowAxis::Horizontal => "horizontally",
+      OverflowAxis::Vertical => "vertically",
     });
   }
 }
