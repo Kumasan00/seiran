@@ -1100,4 +1100,24 @@ mod tests {
   fn bookmark_line_break_becomes_space() {
     assert_eq!(bookmark(r"前半\\後半"), "前半 後半");
   }
+
+  #[test]
+  fn bookmark_math_exponent_number_is_wrapped_as_operand() {
+    // 指数表記は積の記号を含むので、被演算子では 1 個に読めるよう包む
+    let e3 = "2\u{205F}\u{00D7}\u{205F}10\u{00B3}";
+    assert_eq!(bookmark(r"$\frac{1}{\num{2e3}}$"), format!("1/({e3})"));
+    assert_eq!(bookmark(r"$\frac{\num{2e3}}{3}$"), format!("({e3})/3"));
+    assert_eq!(bookmark(r"$a\frac{\num{2e3}}{3}$"), format!("a({e3})/3"));
+    assert_eq!(bookmark(r"$\num{2e3}^{2}$"), format!("({e3})\u{00B2}"));
+    assert_eq!(bookmark(r"$\sqrt{\num{2e3}}$"), format!("\u{221A}({e3})"));
+    assert_eq!(bookmark(r"$x^{\num{1e3}}$"), "x^(1\u{205F}\u{00D7}\u{205F}10\u{00B3})");
+    assert_eq!(bookmark(r"$\frac{1}{\qty{2e3}{m}}$"), format!("1/({e3}\u{202F}m)"));
+  }
+
+  #[test]
+  fn bookmark_math_number_without_exponent_stays_bare() {
+    assert_eq!(bookmark(r"$\frac{1}{\num{2}}$"), "1/2");
+    assert_eq!(bookmark(r"$\frac{1}{\num{1.5}}$"), "1/1.5");
+    assert_eq!(bookmark(r"$\frac{1}{\num{12345}}$"), "1/12\u{202F}345");
+  }
 }
