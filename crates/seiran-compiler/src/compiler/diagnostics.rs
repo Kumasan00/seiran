@@ -80,11 +80,55 @@ fn assert_points_at(warning: &dyn Diagnostic, source: &str, needle: &str) {
 
 /// レンダリング済み診断テキストを `tests/golden_diagnostics/<name>.snap` と比較する。
 fn assert_matches_golden(name: &str, rendered: &str) {
+  assert_english_prose(rendered);
   let _snapshots = test_support::lock_snapshots();
   let mut settings = Settings::clone_current();
   settings.set_snapshot_path("../../tests/golden_diagnostics");
   settings.set_prepend_module_to_snapshot(false);
   settings.bind(|| assert_snapshot!(name, rendered));
+}
+
+/// 描画した診断の説明文（本文・ラベル・help・cause）に日本語の地の文が残っていないことを確かめる。
+///
+/// 入力の引用（スニペットのソース行と見出しのファイル名）は入力どおりなので検査しない。ラベル行は `── ` より後ろの
+/// ラベル文だけを見る。仮名・CJK の句読点・全角の括弧とコロンを日本語の地の文の印とし、漢字は入力の引用でも
+/// 現れるので見ない。
+fn assert_english_prose(rendered: &str) {
+  let is_japanese_mark = |ch: char| {
+    return matches!(ch, '\u{3040}'..='\u{30FF}' | '\u{3000}'..='\u{303F}' | '\u{FF08}' | '\u{FF09}' | '\u{FF1A}');
+  };
+  for line in rendered.lines() {
+    let trimmed = line.trim_start();
+    let is_source_line = trimmed.split_once(" │").is_some_and(|(number, _)| {
+      return !number.is_empty() && number.chars().all(|ch| return ch.is_ascii_digit());
+    });
+    if is_source_line || trimmed.starts_with("╭─[") {
+      continue;
+    }
+    let prose = if trimmed.starts_with('·') {
+      line.rsplit_once("── ").map_or("", |(_, label)| return label)
+    } else {
+      line
+    };
+    assert!(!prose.chars().any(is_japanese_mark), "診断の説明文に日本語が残っている: {line}");
+  }
+}
+
+#[test]
+#[should_panic(expected = "診断の説明文に日本語が残っている")]
+fn english_prose_rejects_japanese_help() {
+  assert_english_prose("  × unknown command `\\x`\n  help: コマンド名を確認してください\n");
+}
+
+#[test]
+#[should_panic(expected = "診断の説明文に日本語が残っている")]
+fn english_prose_rejects_japanese_label() { assert_english_prose("   ·          ╰── ここです\n"); }
+
+#[test]
+fn english_prose_accepts_japanese_source_and_file_name() {
+  assert_english_prose(
+    "  × unknown command `\\boldd`\n   ╭─[tests/text/日本語の原稿.sei:3:1]\n 3 │ 日本語の段落。\\boldd{強調}\n   ·        ╰── unknown command\n",
+  );
 }
 
 /// `sources` だけを差し替えた fixture を `compile` し、`Err` になった [`CompileFailure`] を返す
@@ -943,6 +987,22 @@ fn diagnostic_missing_image() {
   let failure = compile_err(&["tests/text/diagnostics/missing_image.sei"]);
 
   assert_matches_golden("missing_image", &render_failure(failure));
+}
+
+#[test]
+fn diagnostic_japanese_source_name() {
+  // 日本語のファイル名と原稿は入力どおりに引用し、説明だけを英語で出す
+  let failure = compile_err(&["tests/text/diagnostics/日本語の原稿.sei"]);
+
+  assert_matches_golden("japanese_source_name", &render_failure(failure));
+}
+
+#[test]
+fn diagnostic_japanese_image_path() {
+  // 日本語の画像パスはメッセージの中でも入力どおりに出す
+  let failure = compile_err(&["tests/text/diagnostics/japanese_image_path.sei"]);
+
+  assert_matches_golden("japanese_image_path", &render_failure(failure));
 }
 
 #[test]

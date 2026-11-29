@@ -195,7 +195,7 @@ seiran-fuzz        frontend の fuzz target（cargo-fuzz）。seiran-compiler �
 | 全フィールドが `default()` / `None` だけの `Default` は `#[derive(Default)]`、手書き `impl Default` は非既定値を持つ型の印（`derivable_impls` は `return Self { .. };` 形で沈黙するので lint は再発を止めない）。型引数を持つ型は derive が `T: Default` 境界を足すので手書きのまま（`NodeMap<T>`） | —（人が守る）                          |
 | 数値リテラルの型サフィックスは `1u32` 形                                                                                                                                                                                                                                                            | `separated_literal_suffix`             |
 | エスケープの要らない文字列に `r"…"` を付けない                                                                                                                                                                                                                                                      | `needless_raw_strings`                 |
-| 識別子は ASCII（テスト名も）。日本語は doc・診断・assert 文言へ                                                                                                                                                                                                                                     | `non_ascii_idents`                     |
+| 識別子は ASCII（テスト名も）。日本語は doc・assert・panic 文言へ（診断は英語）                                                                                                                                                                                                                      | `non_ascii_idents`                     |
 
 - **enum match の wildcard（人が守る）**: 「入力 enum に variant を追加したら、この処理の判断を必ず見直すべきか」で決める
   - **Yes なら全 variant を明示**（意味的な対応表・parser / evaluator の dispatch・状態遷移・段間語彙の完全走査・新 variant がアルゴリズムへ参加するか判断すべき分類。同じ結果は `|` でまとめる）
@@ -216,11 +216,11 @@ seiran-fuzz        frontend の fuzz target（cargo-fuzz）。seiran-compiler �
 
 正典は `docs/error-handling.md`。常時効く原則:
 
-- エラー型は `thiserror::Error` + `miette::Diagnostic` 派生のクレート固有 enum（メッセージは日本語。低水準 cause と段の制御フロー型は `Diagnostic` を実装しない）。`miette::Result<T>` は CLI 入口だけ
+- エラー型は `thiserror::Error` + `miette::Diagnostic` 派生のクレート固有 enum（メッセージは英語で、文体は `docs/error-handling.md`「診断の文言」。低水準 cause と段の制御フロー型は `Diagnostic` を実装しない）。`miette::Result<T>` は CLI 入口だけ
 - `compile` の失敗型は不透明型 `CompileFailure`（先頭が主診断・空で構築不能）。ユーザーが最初に読むメッセージは常に修正可能な leaf diagnostic
 - 診断 `code` の第 1 階層は段の固定列挙（`project` / `style` / `frontend` / `semantics` / `typeset` / `compiler` / `pdf` / `cli`）、第 2 階層以降は意味的カテゴリ（module パスではない）
 - 設定値検証は `garde`、違反は `Failures<E>` に集めて 1 度に報告。集約するかは「失敗後も独立な検査を安全かつ決定的に続けられるか」で決め、表示順は入力の論理順。集約自身に `code` を付けない（`Failures<E>` は `Diagnostic` 非実装で型保証）
-- garde 組込の値ルール（`length` / `range` 等）は文言が英語で受け取った値も載らないので使わない。`custom` に `project` の `validators` か `length` の検証器を渡す（lint は属性の中を見ないので人が守る）
+- garde 組込の値ルール（`length` / `range` 等）は文言に受け取った値が載らず「キー + 述語」の形にも揃わないので使わない。`custom` に `project` の `validators` か `length` の検証器を渡す（lint は属性の中を見ないので人が守る）
 - 外部資源の read error は低水準 cause として leaf diagnostic の `#[source]` へ。warning は error と公開型を共用せず（`Warnings`）、同じ問題を診断と tracing の両方で出さない
 - `map_err(|_| ...)` で元のエラーを捨てない（`map_err_ignore`）。`Result` を `.ok()` で捨てず `let _ = f();` と書く（`unused_result_ok`）
 - `println!` / `eprintln!` はどの crate でも使わない（`print_stdout` / `print_stderr`。CLI の stderr は `reporting` と `termination` が直接書いて書き込み失敗を捨て、stdout の一覧出力は `subcommand::listing` の書き出し 1 箇所）
