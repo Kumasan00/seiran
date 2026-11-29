@@ -90,7 +90,8 @@
 //!   [`empty_noindent_paragraph_keeps_its_spacing`] / [`index_only_paragraph_keeps_its_marker`] /
 //!   [`zero_title_gaps_join_metadata_in_one_paragraph`]
 //! - **柱の章・節名**（`Page` のヘッダーの字。各ページの最初のブロックが属する章・節を出し、繰越脚注だけのページは
-//!   呼出元の節・本文外（索引・書誌・前付け）のページは空・名前の欠けた枠は何も描かない）:
+//!   呼出元の節・本文外（索引・書誌・前付け）のページは章・節名が空・題目が空で地の文字が空白だけの枠は何も組まず、
+//!   枠がすべて空ならヘッダーの行も区切り線も描かない・本文の無い文書も 1 ページ組める）:
 //!   [`running_heads_follow_the_first_block_of_each_page`] / [`running_heads_before_any_heading_are_empty`] /
 //!   [`section_format_without_number_still_updates_the_heads`] / [`heading_moved_by_keep_with_next_shows_on_the_next_page`] /
 //!   [`continued_table_keeps_the_section_it_started_in`] / [`second_column_heading_does_not_switch_the_page`] /
@@ -138,7 +139,7 @@
 //!   [`italic_correction_is_added_only_before_an_upright_glyph`] / [`glyph_without_italic_correction_keeps_its_advance`] /
 //!   [`operator_keeps_its_advance_despite_its_italic_correction`] /
 //!   [`script_content_gets_italic_correction_through_the_atom_path`] /
-//!   結合文字付きでは補正を結合文字の後ろへ [`italic_correction_goes_after_the_combining_mark`] /
+//!   結合文字付きの補正（結合文字の後ろへ入り、次の字を直立扱いにしない）[`italic_correction_goes_after_the_combining_mark`] /
 //!   [`italic_correction_goes_after_the_combining_mark_before_an_upright_glyph`] /
 //!   [`combining_mark_does_not_make_the_next_glyph_upright`]・
 //!   スクリプトの位置 [`subscript_on_a_slanted_base_sits_at_its_advance`] /
@@ -239,7 +240,7 @@
 //!   [`empty_bars_compile_with_zero_width_rules`]（共通ヘルパ [`first_line_parts`]・[`first_line_box_extent`] 経由）
 //! - **伸縮括弧**（`\paren` 等。中身のインクを数式軸を中心に覆う高さへ縦にだけ伸ばし、インクの縦中央を数式軸へ・
 //!   中身との間にアキなし・スクリプトの段の大きさ・伸ばさないときは段の `ssty` の字形・中間の区切り `\given` は
-//!   最も内側の括弧に合わせて伸び、伸ばさないときは `\mid` のアキと裸の `|` の字形）:
+//!   最も内側の括弧に合わせて伸び、前後は `\mid` と同じアキ・伸ばさないときは裸の `|` の字形）:
 //!   [`fence_covers_a_fraction_and_centers_on_the_math_axis`] / [`display_fence_grows_past_the_natural_delimiter`] /
 //!   [`short_fence_body_keeps_the_natural_delimiter`] / [`fence_body_sits_between_the_delimiters_without_gaps`] /
 //!   [`fence_in_a_superscript_is_set_at_the_script_size`] / [`nested_fence_is_at_least_as_tall_as_the_inner_fence`] /
