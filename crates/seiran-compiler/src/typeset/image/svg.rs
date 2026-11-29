@@ -1,4 +1,5 @@
-//! SVG の検査 — 設定済みフォントでパースし、自然寸法と、外部参照が無く文字が組めることを確かめる
+//! SVG の検査 — 設定済みフォントでパースし、自然寸法と、外部参照が無く、埋め込んだ画像を描け、文字が組めることを
+//! 確かめる
 //!
 //! パースは [`SvgParser`]（描画側と同じ設定）で行う。文字の問題は 2 種類で、どちらも PDF から文字が消える
 //! ので成功扱いにしない: `font-family` がどの設定済みフォントにも一致しない（usvg はその文字を組まずに捨てるので、
@@ -18,9 +19,11 @@ use crate::{
 ///
 /// # Errors
 ///
-/// パースに失敗した場合は [`TypesetError::ParseSvg`] 1 件。外部参照か文字に問題があれば、外部参照（参照の字面ごとに
-/// 1 件、出現順）→ 未解決の `font-family`（リストごとに 1 件、出現順）→ 組めない字（SVG 1 枚につき 1 件）の順に返す。
-/// どちらにも問題が無く寸法が有限かつ正でなければ [`TypesetError::InvalidImageNaturalSize`] 1 件。
+/// パースに失敗した場合は [`TypesetError::ParseSvg`] 1 件。外部参照・埋め込み画像・文字に問題があれば、外部参照（参照の
+/// 字面ごとに 1 件、出現順）→ 未対応の形式の埋め込み画像（MIME 型ごとに 1 件）→ 読めない埋め込み画像（MIME 型と
+/// 理由の組ごとに 1 件）→ 未解決の `font-family`（リストごとに 1 件、出現順）→ 組めない字（SVG 1 枚につき 1 件）の
+/// 順に返す。
+/// どれにも問題が無く寸法が有限かつ正でなければ [`TypesetError::InvalidImageNaturalSize`] 1 件。
 pub(super) fn inspect(path: &str, bytes: &[u8], parser: &SvgParser) -> Result<NaturalSize, Vec<TypesetError>> {
   let parsed = parser.parse_reporting(bytes).map_err(|source| {
     return vec![TypesetError::ParseSvg {
@@ -38,6 +41,19 @@ pub(super) fn inspect(path: &str, bytes: &[u8], parser: &SvgParser) -> Result<Na
       };
     })
     .collect();
+  errors.extend(parsed.unsupported_image_types.into_iter().map(|mime| {
+    return TypesetError::SvgUnsupportedImageType {
+      path: path.to_string(),
+      mime,
+    };
+  }));
+  errors.extend(parsed.unreadable_images.into_iter().map(|(mime, reason)| {
+    return TypesetError::SvgUnreadableImage {
+      path: path.to_string(),
+      mime,
+      reason,
+    };
+  }));
   let tree = parsed.tree;
   let unresolved = parsed.unresolved_families;
   if !unresolved.is_empty() {
@@ -136,5 +152,28 @@ mod tests {
       })
       .collect();
     assert_eq!(rejected, hrefs.map(|href| return ("a.svg", href)));
+  }
+
+  #[test]
+  fn inspect_rejects_unsupported_and_unreadable_embedded_images() {
+    let parser = test_support::resources(Vec::new()).svg_parser();
+    let svg = br#"<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><image href="data:image/png;base64,!!!" width="10" height="10"/><image href="data:image/bmp;base64,Qk0=" x="10" width="10" height="10"/></svg>"#;
+
+    let errors = inspect("a.svg", svg, &parser).expect_err("描けない埋め込み画像を持つ SVG は拒否するはず");
+
+    // 診断の順序は固定しない — 2 件がそれぞれ含まれることだけを見る
+    assert_eq!(errors.len(), 2, "{errors:?}");
+    assert!(
+      errors.iter().any(|error| {
+        return matches!(error, TypesetError::SvgUnsupportedImageType { path, mime } if path == "a.svg" && mime == "image/bmp");
+      }),
+      "{errors:?}"
+    );
+    assert!(
+      errors.iter().any(|error| {
+        return matches!(error, TypesetError::SvgUnreadableImage { path, mime, .. } if path == "a.svg" && mime == "image/png");
+      }),
+      "{errors:?}"
+    );
   }
 }

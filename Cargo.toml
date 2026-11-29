@@ -25,6 +25,7 @@ license = "MIT OR Apache-2.0"
 bumpalo = { version = "3.20.4", features = ["collections"] }
 ciborium = "0.2.2"
 clap = { version = "4.6.7", features = ["derive"] }
+data-url = "0.3.2"
 derive_more = { version = "2.1.1", features = ["add", "add_assign", "display", "not"] }
 font-types = "0.12.7"
 garde = { version = "0.23.0", features = ["derive"] }
@@ -37,7 +38,7 @@ icu_locale_core = "2.4.0"
 icu_normalizer = "2.4.0"
 icu_properties = "2.4.0"
 icu_segmenter = "2.4.0"
-image = { version = "0.25.10", default-features = false, features = ["jpeg", "png"] }
+image = { version = "0.25.10", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
 insta = { version = "1.49.0", features = ["glob"] }
 itertools = "0.15.0"
 krilla = { version = "0.8.2", default-features = false, features = ["pdf", "raster-images", "rayon"] }

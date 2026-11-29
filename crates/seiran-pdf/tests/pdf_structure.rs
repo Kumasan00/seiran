@@ -10,12 +10,15 @@ use std::{
   collections::{BTreeMap, BTreeSet},
   ffi::OsStr,
   fs,
+  io::Cursor,
   path::{Path, PathBuf},
 };
 
+use image::{DynamicImage, Rgb, RgbImage};
 use insta::{Settings, assert_snapshot, glob};
 use lopdf::{Document, Encoding, Object, content::Content};
 use seiran_compiler::{FilesystemProjectSource, ProjectPath};
+use seiran_pdf::PdfRenderError;
 use tempfile::TempDir;
 
 /// PDF 構造 golden と比較する `tests/text/` 直下の fixture。
@@ -556,4 +559,110 @@ fn svg_embedded_image_is_drawn_as_an_image() {
   let bytes = build_pdf_bytes_from_body(&body, "left-to-right");
 
   assert_eq!(compute_pdf_structure_facts(&bytes).image_xobject_count, 1, "埋め込んだ PNG が画像として載るはず");
+}
+
+/// 全バイトを `%XX` にした data URI（base64 の符号化器を持たないので percent-encoding で埋め込む）。
+fn data_uri(mime: &str, bytes: &[u8]) -> String {
+  let encoded: String = bytes.iter().map(|byte| return format!("%{byte:02X}")).collect();
+  return format!("data:{mime},{encoded}");
+}
+
+/// 8x8 の RGB 画像（画素ごとに色の違う模様）を `format` で符号化したバイト列。
+fn encoded_image(format: image::ImageFormat) -> Vec<u8> {
+  let pattern = RgbImage::from_fn(8, 8, |x, y| {
+    #[expect(clippy::cast_possible_truncation, reason = "8x8 の座標から作る値は 0..=255 に収まる")]
+    return Rgb([(x * 32) as u8, (y * 32) as u8, ((x + y) * 16) as u8]);
+  });
+  let mut bytes = Cursor::new(Vec::new());
+  DynamicImage::ImageRgb8(pattern).write_to(&mut bytes, format).expect("8x8 の画像は符号化できるはず");
+  return bytes.into_inner();
+}
+
+/// `hrefs` の `<image>` を横に並べた SVG を `dir` に書き、それを図にする本文を返す。
+fn body_with_svg_images(dir: &TempDir, hrefs: &[String]) -> String {
+  let images: String = hrefs
+    .iter()
+    .enumerate()
+    .map(|(index, href)| return format!(r#"<image href="{href}" x="{}" y="0" width="100" height="100"/>"#, index * 100))
+    .collect();
+  let svg = format!(
+    r#"<svg xmlns="http://www.w3.org/2000/svg" width="{}" height="100">{images}</svg>"#,
+    hrefs.len() * 100
+  );
+  let svg_path = dir.path().join("embedded.svg");
+  fs::write(&svg_path, svg).expect("SVG を書けるはず");
+  return format!(
+    "\\begin{{figure}}\n\\image[width=50mm]{{{}}}\n\\end{{figure}}\n",
+    svg_path.to_str().expect("一時ディレクトリのパスは UTF-8 のはず")
+  );
+}
+
+#[test]
+fn svg_embedded_raster_formats_are_drawn_as_images() {
+  // JPEG・GIF・WebP の data URI も今までどおり画像として載る（PNG は svg_embedded_image_is_drawn_as_an_image）
+  let dir = TempDir::new().expect("一時ディレクトリを作成できるはず");
+  let hrefs = [
+    (image::ImageFormat::Jpeg, "image/jpeg"),
+    (image::ImageFormat::Gif, "image/gif"),
+    (image::ImageFormat::WebP, "image/webp"),
+  ]
+  .map(|(format, mime)| return data_uri(mime, &encoded_image(format)));
+  let body = body_with_svg_images(&dir, &hrefs);
+
+  let bytes = build_pdf_bytes_from_body(&body, "left-to-right");
+
+  assert_eq!(compute_pdf_structure_facts(&bytes).image_xobject_count, 3, "3 つの形式がどれも画像として載るはず");
+}
+
+/// 寸法ヘッダは正しく、ピクセル（`IDAT` の中身）だけを壊した 8x8 の PNG。
+fn png_with_corrupt_pixels() -> Vec<u8> {
+  let mut png = encoded_image(image::ImageFormat::Png);
+  let idat = png.windows(4).position(|window| return window == b"IDAT").expect("PNG は IDAT を持つはず");
+  png[idat + 8..idat + 16].fill(0xff);
+  return png;
+}
+
+/// `body` を本文にしたプロジェクトを compile し（成功するはず）、描画の結果を返す。
+#[expect(
+  clippy::unwrap_in_result,
+  reason = "compile の成功はこのヘルパの前提で、失敗はテストの失敗として panic させる必要がある"
+)]
+fn render_body(body: &str) -> Result<Vec<u8>, PdfRenderError> {
+  let project_dir = TempDir::new().expect("一時ディレクトリを作成できるはず");
+  let config_path = write_body_project(&project_dir, body, "left-to-right");
+  let compilation = seiran_compiler::compile(&FilesystemProjectSource, &config_path, &workspace_root())
+    .expect("寸法ヘッダは読めるので compile は通るはず");
+  return seiran_pdf::render(&compilation.publication);
+}
+
+#[test]
+fn svg_embedded_png_with_corrupt_pixels_fails_to_render() {
+  // compile の検査は寸法ヘッダまで。ピクセルの壊れた PNG は描画（krilla の遅延デコード）が失敗を返し、参照元の SVG を出す
+  let svg_dir = TempDir::new().expect("一時ディレクトリを作成できるはず");
+  let body = body_with_svg_images(&svg_dir, &[data_uri("image/png", &png_with_corrupt_pixels())]);
+
+  let result = render_body(&body);
+
+  assert!(
+    matches!(&result, Err(PdfRenderError::DecodeImage { path, .. }) if path.ends_with("embedded.svg")),
+    "参照元の SVG のデコードの失敗になるはず: {result:?}"
+  );
+}
+
+#[test]
+fn png_with_corrupt_pixels_fails_to_render_with_its_path() {
+  let dir = TempDir::new().expect("一時ディレクトリを作成できるはず");
+  let png_path = dir.path().join("broken.png");
+  fs::write(&png_path, png_with_corrupt_pixels()).expect("PNG を書けるはず");
+  let body = format!(
+    "\\begin{{figure}}\n\\image[width=50mm]{{{}}}\n\\end{{figure}}\n",
+    png_path.to_str().expect("一時ディレクトリのパスは UTF-8 のはず")
+  );
+
+  let result = render_body(&body);
+
+  assert!(
+    matches!(&result, Err(PdfRenderError::DecodeImage { path, .. }) if path.ends_with("broken.png")),
+    "画像ファイルのデコードの失敗になるはず: {result:?}"
+  );
 }

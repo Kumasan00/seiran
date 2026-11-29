@@ -1028,6 +1028,17 @@ fn diagnostic_svg_external_reference() {
 }
 
 #[test]
+fn diagnostic_svg_embedded_image_problems() {
+  let failure = TestProject::builder()
+    .sources(&["tests/text/diagnostics/svg_embedded_image_problems.sei"])
+    .asset("./tests/image/svg_embedded_image_problems.svg")
+    .build()
+    .compile_err();
+
+  assert_matches_golden("svg_embedded_image_problems", &render_failure(failure));
+}
+
+#[test]
 fn diagnostic_svg_missing_glyph() {
   let failure = TestProject::builder()
     .sources(&["tests/text/diagnostics/svg_missing_glyph.sei"])

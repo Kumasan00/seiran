@@ -102,6 +102,7 @@ SVG（`.svg`）・PDF（`.pdf`）に対応します。PDF は 1 ページをラ�
   - 選んだフォントに無い字は、同じ系統の枠（serif なら `serif` 4 種と `japanese_serif` 2 種。sans-serif・monospace も同様）の候補から宣言順に探します。見つかった候補が 1 つの `<text>` / `<tspan>` の字をすべて持つときは、その全体を候補のフォントで組みます（和欧混在の欧文も和文フォントになります）
   - どれにも一致しない `font-family` と、どの候補でも組めない字はエラーになります
 - SVG 内の画像（`<image>`）は data URI で埋め込んだものだけを描きます。外部のファイルや URL を参照する SVG は、相対パス・絶対パスを問わずエラーになるので、書き出し時に画像を埋め込んでください（Inkscape・Illustrator では画像の「埋め込み」を選びます）
+- data URI で埋め込める形式は PNG・JPEG・GIF・WebP・SVG です（MIME 型 `image/png`・`image/jpeg`（`image/jpg`）・`image/gif`・`image/webp`・`image/svg+xml`。MIME 型を省いたものは中身から判定します）。ほかの形式と、base64 を復号できない・中身を読めない画像はエラーになります。埋め込んだ SVG の中の画像も同じです
 
 
 複数の画像を 1 つの図番号の下に並べるときは、`figure` の本体に `subfigure` 環境を書きます。副図は `(a)`, `(b)`, … と採番され、

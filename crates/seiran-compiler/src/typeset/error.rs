@@ -151,6 +151,38 @@ pub(crate) enum TypesetError {
     href: String,
   },
 
+  /// SVG が対応していない形式の画像を data URI で埋め込んでいます。
+  #[error("an image embedded in SVG `{path}` has an unsupported type `{mime}`")]
+  #[diagnostic(
+    code(typeset::image::svg_unsupported_image_type),
+    help(
+      "embed the image as PNG, JPEG, GIF, WebP or SVG; if the image is not in the SVG file itself, it is inside an SVG embedded as a data URI"
+    )
+  )]
+  SvgUnsupportedImageType {
+    /// 画像ファイルのパス。
+    path: String,
+    /// data URI の MIME 型（`type/subtype`）。
+    mime: String,
+  },
+
+  /// SVG に data URI で埋め込んだ画像を読めませんでした（base64 を復号できない・中身が壊れている）。
+  #[error("failed to read an image embedded in SVG `{path}` as `{mime}`: {reason}")]
+  #[diagnostic(
+    code(typeset::image::svg_unreadable_image),
+    help(
+      "the embedded data is broken (invalid base64 or corrupted content); export the SVG again with the image embedded; if the image is not in the SVG file itself, it is inside an SVG embedded as a data URI"
+    )
+  )]
+  SvgUnreadableImage {
+    /// 画像ファイルのパス。
+    path: String,
+    /// data URI の MIME 型（`type/subtype`）。
+    mime: String,
+    /// 復号・デコーダが報告した理由。
+    reason: String,
+  },
+
   /// SVG の `font-family` が設定済みフォントのどれにも一致しませんでした。
   #[error("no font found for text in SVG `{path}` (font-family: {families})")]
   #[diagnostic(
@@ -314,6 +346,8 @@ impl TypesetError {
       | TypesetError::DecodeImage { .. }
       | TypesetError::ParseSvg { .. }
       | TypesetError::SvgExternalReference { .. }
+      | TypesetError::SvgUnsupportedImageType { .. }
+      | TypesetError::SvgUnreadableImage { .. }
       | TypesetError::SvgFontNotFound { .. }
       | TypesetError::SvgMissingGlyph { .. }
       | TypesetError::ParsePdf { .. }

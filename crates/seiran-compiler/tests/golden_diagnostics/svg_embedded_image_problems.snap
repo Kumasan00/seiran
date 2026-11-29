@@ -1,0 +1,41 @@
+---
+source: crates/seiran-compiler/src/compiler/diagnostics.rs
+expression: rendered
+---
+typeset::image::svg_unsupported_image_type
+
+  × an image embedded in SVG `./tests/image/svg_embedded_image_problems.svg` has an unsupported
+  │ type `image/bmp`
+  help: embed the image as PNG, JPEG, GIF, WebP or SVG; if the image is not in the SVG file
+        itself, it is inside an SVG embedded as a data URI
+
+Error: typeset::image::svg_unsupported_image_type
+
+  × an image embedded in SVG `./tests/image/svg_embedded_image_problems.svg` has an unsupported
+  │ type `image/tiff`
+  help: embed the image as PNG, JPEG, GIF, WebP or SVG; if the image is not in the SVG file
+        itself, it is inside an SVG embedded as a data URI
+
+Error: typeset::image::svg_unreadable_image
+
+  × failed to read an image embedded in SVG `./tests/image/svg_embedded_image_problems.svg` as
+  │ `image/png`: invalid base64: symbol with codepoint 33 not expected
+  help: the embedded data is broken (invalid base64 or corrupted content); export the SVG again
+        with the image embedded; if the image is not in the SVG file itself, it is inside an SVG
+        embedded as a data URI
+
+Error: typeset::image::svg_unreadable_image
+
+  × failed to read an image embedded in SVG `./tests/image/svg_embedded_image_problems.svg` as
+  │ `image/png`: unexpected end of file
+  help: the embedded data is broken (invalid base64 or corrupted content); export the SVG again
+        with the image embedded; if the image is not in the SVG file itself, it is inside an SVG
+        embedded as a data URI
+
+Error: typeset::image::svg_unreadable_image
+
+  × failed to read an image embedded in SVG `./tests/image/svg_embedded_image_problems.svg` as
+  │ `image/svg+xml`: SVG data parsing failed cause the document does not have a root node
+  help: the embedded data is broken (invalid base64 or corrupted content); export the SVG again
+        with the image embedded; if the image is not in the SVG file itself, it is inside an SVG
+        embedded as a data URI

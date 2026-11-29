@@ -15,7 +15,11 @@ use seiran_compiler::Publication;
 use tracing::debug;
 
 pub use crate::error::PdfRenderError;
-use crate::{font::build_krilla_fonts, metadata::build_metadata, render::render_pages};
+use crate::{
+  font::build_krilla_fonts,
+  metadata::build_metadata,
+  render::{finalize_error, render_pages},
+};
 
 /// [`Publication`] から PDF バイト列を生成する。
 ///
@@ -29,8 +33,8 @@ pub fn render(publication: &Publication) -> Result<Vec<u8>, PdfRenderError> {
   let fonts = build_krilla_fonts(publication.resources())?;
   let mut document = Document::new();
   document.set_metadata(build_metadata(publication.metadata()));
-  render_pages(&mut document, publication, &fonts)?;
-  let pdf_bytes = document.finish().map_err(|source| return PdfRenderError::FinalizeDocument { source })?;
+  let drawn_images = render_pages(&mut document, publication, &fonts)?;
+  let pdf_bytes = document.finish().map_err(|source| return finalize_error(source, &drawn_images))?;
   debug!(page_count = publication.pages().len(), byte_count = pdf_bytes.len(), "rendered the PDF");
   return Ok(pdf_bytes);
 }
