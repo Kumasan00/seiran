@@ -5,7 +5,7 @@
 use std::slice;
 
 use crate::{
-  document::{HirInline, HirInlineKind, HirMath, HirMathKind},
+  document::{HirInline, HirInlineKind, HirMath, HirMathKind, MathDelimiter},
   frontend::evaluator::color_reach,
 };
 
@@ -117,8 +117,8 @@ pub(in crate::frontend) fn math_typeface_violation(children: &[HirMath]) -> Opti
 ///
 /// 字体を中身へ透過させる構造（グループ・上付き下付き・分数・二項係数・根号・アクセント・伸縮括弧・上下線・行列・場合分け）は
 /// 開く。括弧・根号・アクセントの記号は字体コマンドの対象ではないので葉にならないが、中身から葉が出ないときは、中身によらず
-/// 描く記号（`\color` とリンクの表示と同じ [`color_reach::structure_draws_symbol`] の線引き）を持つ構造そのものを届かない葉に
-/// する（引数が空とは言えない）。字を持たない要素（明示アキ・空白だけの字・空白だけの文章）は集めない。
+/// 描く記号（[`color_reach::structure_draws_symbol`]）を持つ構造そのものを届かない葉にする（引数が空とは言えない）。字を
+/// 持たない要素（明示アキ・空白だけの字・空白だけの文章）は集めない。
 fn push_math_leaves<'a>(children: &'a [HirMath], out: &mut Vec<&'a HirMath>) {
   for node in children {
     match &node.kind {
@@ -192,6 +192,20 @@ fn push_structure_leaves<'a>(
 fn is_math_reached(leaf: &HirMath) -> bool {
   return match &leaf.kind {
     HirMathKind::Text(_) | HirMathKind::Symbol { .. } => true,
+    HirMathKind::Space(_)
+    | HirMathKind::Group(_)
+    | HirMathKind::Superscript(_)
+    | HirMathKind::Subscript(_)
+    | HirMathKind::Frac { .. }
+    | HirMathKind::Bar { .. }
+    | HirMathKind::Matrix {
+      delimiter: MathDelimiter::None,
+      ..
+    } => {
+      unreachable!(
+        "push_math_leaves opens structures, collects only those that draw a symbol regardless of their content, and does not collect elements without glyphs as leaves"
+      )
+    },
     HirMathKind::Prose(_)
     | HirMathKind::OperatorName { .. }
     | HirMathKind::Number(_)
@@ -204,16 +218,6 @@ fn is_math_reached(leaf: &HirMath) -> bool {
     | HirMathKind::Fenced { .. }
     | HirMathKind::Matrix { .. }
     | HirMathKind::Cases { .. } => false,
-    HirMathKind::Space(_)
-    | HirMathKind::Group(_)
-    | HirMathKind::Superscript(_)
-    | HirMathKind::Subscript(_)
-    | HirMathKind::Frac { .. }
-    | HirMathKind::Bar { .. } => {
-      unreachable!(
-        "push_math_leaves opens structures, collects only those that draw a symbol regardless of their content, and does not collect elements without glyphs as leaves"
-      )
-    },
   };
 }
 
@@ -320,6 +324,10 @@ mod tests {
       (r"$\mathbold{\frac{\sqrt{}}{}}$", OTHER),
       (r"$\mathbold{\hat{}}$", OTHER),
       (r"$\mathbold{\binom{}{}}$", OTHER),
+      (r"$\mathbold{\begin{cases}\end{cases}}$", OTHER),
+      // 字の無い構造は葉にならないので、隣の要素の label を弱めない
+      (r"$\mathbold{\frac{}{}\num{1}}$", QUANTITY),
+      (r"$\mathbold{\frac{}{}\mathitalic{x}}$", NESTED),
       ("\\begin{equation}\n\\mathbold{\\num{1}}\n\\end{equation}", QUANTITY),
     ] {
       let result = test_support::evaluate_document(source);
