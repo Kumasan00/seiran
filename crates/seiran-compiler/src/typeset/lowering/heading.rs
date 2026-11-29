@@ -1082,6 +1082,20 @@ mod tests {
   }
 
   #[test]
+  fn bookmark_math_ending_with_operator_name_is_separated_from_following_word() {
+    assert_eq!(bookmark(r"$\sin$x"), "sin x");
+    assert_eq!(bookmark(r"$\sin$ x"), "sin x");
+    assert_eq!(bookmark(r"$\sin^{2}$x"), "sin² x");
+    assert_eq!(bookmark(r"$\sin_{n}$x"), "sin_n x");
+    assert_eq!(bookmark(r"\bold{a $\sin$}x"), "a sin x");
+    assert_eq!(bookmark(r"${\sin}x$"), "sin x");
+    // 末尾に空白を足さず、英数字でない字・和文の字の前には入れない
+    assert_eq!(bookmark(r"$\sin$"), "sin");
+    assert_eq!(bookmark(r"$\sin$(x)"), "sin(x)");
+    assert_eq!(bookmark(r"$\sin$と"), "sinと");
+  }
+
+  #[test]
   fn bookmark_math_boundary_with_japanese() {
     assert_eq!(bookmark("$x^{n}$ と"), "x^n と");
     assert_eq!(bookmark("$x^{n}$と"), "x^nと");

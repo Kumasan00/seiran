@@ -84,14 +84,14 @@ fn flatten(nodes: &[HirMath]) -> Vec<&HirMath> {
 /// 線形表記の文字列と、その両端が開いているか
 ///
 /// 自動のアキもソースの空白も出さないので、開いた端に英数字が接すると 1 つの被演算子・名前に読める（`x^ny` /
-/// `asin x` / `ab/c`）。継ぎ目の空白は [`Linear::append`] が入れる。
+/// `asin x` / `ab/c` / `sinx`）。継ぎ目の空白は [`Linear::append`] が入れる。
 #[derive(Debug, Default)]
 pub(in crate::typeset::lowering) struct Linear {
   /// 線形表記
   text: String,
   /// 先頭が裸の被演算子（分子）か演算子名か
   open_start: bool,
-  /// 末尾が裸で出した被演算子（`^` / `_` の後・分母・被根号・上線下線の対象）か
+  /// 末尾が裸で出した被演算子（`^` / `_` の後・分母・被根号・上線下線の対象）か、演算子名（付いたスクリプトを含む）か
   open_end: bool,
 }
 
@@ -180,8 +180,9 @@ fn ends_word(text: &str) -> bool { return text.chars().next_back().is_some_and(i
 /// 字体指定を展開済みの列を線形表記にする
 ///
 /// スクリプトは基底の後ろに並ぶ兄弟なので、列を先読みして基底を包むかを決める（[`base_needs_parens`]）。演算子名の
-/// 後ろは、付いたスクリプトを越えて次の要素があるときだけ空白 1 個を入れる。それ以外の継ぎ目の空白は
-/// [`Linear::append`] が決め、スクリプトは同じ基底に付くので [`Linear::attach`] で続ける。
+/// 後ろは、付いたスクリプトを越えて次の要素があるときだけ空白 1 個を入れ、列が演算子名で終わるときは末尾を開く。
+/// それ以外の継ぎ目の空白（列の外に続く字との継ぎ目を含む）は [`Linear::append`] が決め、スクリプトは同じ基底に
+/// 付くので [`Linear::attach`] で続ける。
 fn list_text(nodes: &[&HirMath], quantity_style: &QuantityStyle) -> Linear {
   let mut out = Linear::default();
   let mut operator_space = false;
@@ -211,6 +212,9 @@ fn list_text(nodes: &[&HirMath], quantity_style: &QuantityStyle) -> Linear {
         }
       },
     }
+  }
+  if operator_space {
+    out.open_end = true;
   }
   return out;
 }
