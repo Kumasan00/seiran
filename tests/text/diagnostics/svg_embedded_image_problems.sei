@@ -1,0 +1,7 @@
+\section{SVG の埋め込み画像のサンプル}
+
+// 未対応の形式（BMP）・復号できない base64・壊れた PNG・壊れた SVG と、埋め込んだ SVG の中の未対応の形式（TIFF）を 1 枚に持つ
+\begin{figure}[label=fig:svg-embedded-image-problems]
+\image[width=80mm]{./tests/image/svg_embedded_image_problems.svg}
+\caption{描けない画像を埋め込んだ SVG}
+\end{figure}
