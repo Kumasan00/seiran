@@ -18,6 +18,7 @@ use image::{DynamicImage, Rgb, RgbImage};
 use insta::{Settings, assert_snapshot, glob};
 use lopdf::{Document, Encoding, Object, content::Content};
 use seiran_compiler::{FilesystemProjectSource, ProjectPath};
+use seiran_pdf::PdfRenderError;
 use tempfile::TempDir;
 
 /// PDF 構造 golden と比較する `tests/text/` 直下の fixture。
@@ -613,20 +614,55 @@ fn svg_embedded_raster_formats_are_drawn_as_images() {
   assert_eq!(compute_pdf_structure_facts(&bytes).image_xobject_count, 3, "3 つの形式がどれも画像として載るはず");
 }
 
-#[test]
-fn svg_embedded_png_with_corrupt_pixels_fails_to_render() {
-  // compile の検査は寸法ヘッダまで。ピクセルの壊れた PNG は描画（krilla の遅延デコード）が失敗を返す
+/// 寸法ヘッダは正しく、ピクセル（`IDAT` の中身）だけを壊した 8x8 の PNG。
+fn png_with_corrupt_pixels() -> Vec<u8> {
   let mut png = encoded_image(image::ImageFormat::Png);
   let idat = png.windows(4).position(|window| return window == b"IDAT").expect("PNG は IDAT を持つはず");
   png[idat + 8..idat + 16].fill(0xff);
-  let svg_dir = TempDir::new().expect("一時ディレクトリを作成できるはず");
-  let body = body_with_svg_images(&svg_dir, &[data_uri("image/png", &png)]);
-  let project_dir = TempDir::new().expect("一時ディレクトリを作成できるはず");
-  let config_path = write_body_project(&project_dir, &body, "left-to-right");
+  return png;
+}
 
+/// `body` を本文にしたプロジェクトを compile し（成功するはず）、描画の結果を返す。
+#[expect(
+  clippy::unwrap_in_result,
+  reason = "compile の成功はこのヘルパの前提で、失敗はテストの失敗として panic させる必要がある"
+)]
+fn render_body(body: &str) -> Result<Vec<u8>, PdfRenderError> {
+  let project_dir = TempDir::new().expect("一時ディレクトリを作成できるはず");
+  let config_path = write_body_project(&project_dir, body, "left-to-right");
   let compilation = seiran_compiler::compile(&FilesystemProjectSource, &config_path, &workspace_root())
     .expect("寸法ヘッダは読めるので compile は通るはず");
-  let result = seiran_pdf::render(&compilation.publication);
+  return seiran_pdf::render(&compilation.publication);
+}
 
-  assert!(result.is_err(), "図の欠けた PDF を成功として出さないはず");
+#[test]
+fn svg_embedded_png_with_corrupt_pixels_fails_to_render() {
+  // compile の検査は寸法ヘッダまで。ピクセルの壊れた PNG は描画（krilla の遅延デコード）が失敗を返し、参照元の SVG を出す
+  let svg_dir = TempDir::new().expect("一時ディレクトリを作成できるはず");
+  let body = body_with_svg_images(&svg_dir, &[data_uri("image/png", &png_with_corrupt_pixels())]);
+
+  let result = render_body(&body);
+
+  assert!(
+    matches!(&result, Err(PdfRenderError::DecodeImage { path, .. }) if path.ends_with("embedded.svg")),
+    "参照元の SVG のデコードの失敗になるはず: {result:?}"
+  );
+}
+
+#[test]
+fn png_with_corrupt_pixels_fails_to_render_with_its_path() {
+  let dir = TempDir::new().expect("一時ディレクトリを作成できるはず");
+  let png_path = dir.path().join("broken.png");
+  fs::write(&png_path, png_with_corrupt_pixels()).expect("PNG を書けるはず");
+  let body = format!(
+    "\\begin{{figure}}\n\\image[width=50mm]{{{}}}\n\\end{{figure}}\n",
+    png_path.to_str().expect("一時ディレクトリのパスは UTF-8 のはず")
+  );
+
+  let result = render_body(&body);
+
+  assert!(
+    matches!(&result, Err(PdfRenderError::DecodeImage { path, .. }) if path.ends_with("broken.png")),
+    "画像ファイルのデコードの失敗になるはず: {result:?}"
+  );
 }

@@ -57,11 +57,12 @@ pub enum PdfRenderError {
   },
   /// 画像のデコードに失敗しました。
   ///
-  /// 組版段は寸法ヘッダしか読まないため、ヘッダは妥当でも本体が壊れた画像はここで初めて分かる。
+  /// 組版段は寸法ヘッダしか読まないため、ヘッダは妥当でも本体が壊れた画像はここで初めて分かる。本体のデコードは
+  /// krilla が文書の最終化まで遅らせるので、その失敗もここへ戻す。
   #[error("failed to decode image `{path}` ({reason})")]
   #[diagnostic(code(pdf::decode_image), help("check that the image file is not corrupted"))]
   DecodeImage {
-    /// 画像ファイルのパス。
+    /// 画像ファイルのパス（SVG に埋め込んだ画像では参照元の SVG のパス）。
     path: String,
     /// krilla が返したメッセージ。
     reason: String,

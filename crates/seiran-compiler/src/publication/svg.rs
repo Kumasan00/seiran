@@ -208,20 +208,21 @@ impl SvgParser {
   /// 先の壊れは描画の失敗として報告する。
   #[expect(clippy::rc_buffer, reason = "usvg の resolver が data URI の中身を Arc<Vec<u8>> で渡す")]
   fn resolve_data(&self, mime: &str, data: Arc<Vec<u8>>, record: &ParseRecord) -> Option<ImageKind> {
-    let raster = match mime {
+    let format = match mime {
       "image/png" => Some(image::ImageFormat::Png),
       "image/jpeg" | "image/jpg" => Some(image::ImageFormat::Jpeg),
       "image/gif" => Some(image::ImageFormat::Gif),
       "image/webp" => Some(image::ImageFormat::WebP),
       "image/svg+xml" => None,
-      "text/plain" => image::guess_format(&data).ok().filter(|format| return RASTER_FORMATS.contains(format)),
+      "text/plain" => image::guess_format(&data).ok(),
       _ => {
         push_unique(&record.unsupported_image_types, mime.to_owned());
         return None;
       },
     };
+    let raster = format.and_then(|format| return RASTERS.iter().find(|(raster, _)| return *raster == format));
     let resolved = match raster {
-      Some(format) => raster_kind(format, data).map_err(|error| return error.to_string()),
+      Some(&(format, kind)) => raster_kind(format, kind, data).map_err(|error| return error.to_string()),
       None => self.parse_tree(&data, record).map(ImageKind::SVG).map_err(|error| return error.to_string()),
     };
     return match resolved {
@@ -377,6 +378,9 @@ struct ParseRecord {
   unreadable_images: Mutex<Vec<(String, String)>>,
 }
 
+/// ラスタのバイト列から usvg の画像を作る variant（`ImageKind::PNG` など）。
+type RasterKind = fn(Arc<Vec<u8>>) -> ImageKind;
+
 /// 記録の `Mutex` の `expect` の根拠。
 const RECORD_NOT_POISONED: &str =
   "records are made only inside this parse's matching and reference resolution, and neither panics";
@@ -384,12 +388,13 @@ const RECORD_NOT_POISONED: &str =
 /// gzip の magic（svgz の判定。usvg の `Tree::from_data` と同じ）
 const GZIP_MAGIC: [u8; 2] = [0x1f, 0x8b];
 
-/// data URI で受け入れるラスタの形式（usvg の既定の対応表のラスタ）
-const RASTER_FORMATS: [image::ImageFormat; 4] = [
-  image::ImageFormat::Png,
-  image::ImageFormat::Jpeg,
-  image::ImageFormat::Gif,
-  image::ImageFormat::WebP,
+/// data URI で受け入れるラスタの形式と、その形式の usvg の画像の作り方（usvg の既定の対応表のラスタ。ここに無い
+/// 形式は SVG として読む）
+const RASTERS: [(image::ImageFormat, RasterKind); 4] = [
+  (image::ImageFormat::Png, ImageKind::PNG),
+  (image::ImageFormat::Jpeg, ImageKind::JPEG),
+  (image::ImageFormat::Gif, ImageKind::GIF),
+  (image::ImageFormat::WebP, ImageKind::WEBP),
 ];
 
 /// SVG の名前空間
@@ -414,36 +419,38 @@ fn push_unique<T: PartialEq>(list: &Mutex<Vec<T>>, item: T) {
 /// `(MIME 型, 理由)` で記録する。
 ///
 /// 見る範囲は usvg が画像の href として解決する範囲（名前空間が無いか SVG の `image` / `feImage` 要素の、名前空間が
-/// 無いか SVG か xlink の `href` 属性）。data URI として読めない字面は usvg が外部参照（`feImage` では `#id` の参照）
-/// として扱うので触れない。
+/// 無いか SVG か xlink の `href` 属性のうち文書順で最初の 1 つ）。data URI として読めない字面は usvg が外部参照
+/// （`feImage` では `#id` の参照）として扱うので触れない。
 fn record_undecodable_data_uris(document: &Document<'_>, record: &ParseRecord) {
   let images = document.descendants().filter(|node| {
     return matches!(node.tag_name().name(), "image" | "feImage")
       && matches!(node.tag_name().namespace(), None | Some(SVG_NS));
   });
   for image in images {
-    let hrefs = image.attributes().filter(|attribute| {
+    let href = image.attributes().find(|attribute| {
       return attribute.name() == "href" && matches!(attribute.namespace(), None | Some(SVG_NS | XLINK_NS));
     });
-    for href in hrefs {
-      let Ok(url) = DataUrl::process(href.value()) else {
-        continue;
-      };
-      if let Err(error) = url.decode_to_vec() {
-        let mime = format!("{}/{}", url.mime_type().type_, url.mime_type().subtype);
-        push_unique(&record.unreadable_images, (mime, format!("invalid base64: {error}")));
-      }
+    let Some(Ok(url)) = href.map(|href| return DataUrl::process(href.value())) else {
+      continue;
+    };
+    if let Err(error) = url.decode_to_vec() {
+      let mime = format!("{}/{}", url.mime_type().type_, url.mime_type().subtype);
+      push_unique(&record.unreadable_images, (mime, format!("invalid base64: {error}")));
     }
   }
 }
 
-/// 描画側（krilla）が受け入れる寸法ヘッダを読めることを確かめてから、ラスタの data URI を usvg の画像にする。
+/// 描画側（krilla）が受け入れる寸法ヘッダを読めることを確かめてから、ラスタの data URI を `kind` で usvg の画像にする。
 ///
 /// # Errors
 ///
 /// 寸法ヘッダを読めない場合と、JPEG の幅・高さが [`JPEG_MAX_SIDE`] を超える場合に image クレートのエラーを返す。
 #[expect(clippy::rc_buffer, reason = "usvg の ImageKind がラスタを Arc<Vec<u8>> で持つ")]
-fn raster_kind(format: image::ImageFormat, data: Arc<Vec<u8>>) -> Result<ImageKind, image::ImageError> {
+fn raster_kind(
+  format: image::ImageFormat,
+  kind: RasterKind,
+  data: Arc<Vec<u8>>,
+) -> Result<ImageKind, image::ImageError> {
   let mut reader = ImageReader::with_format(Cursor::new(data.as_slice()), format);
   if format == image::ImageFormat::Jpeg {
     let mut limits = Limits::default();
@@ -452,13 +459,7 @@ fn raster_kind(format: image::ImageFormat, data: Arc<Vec<u8>>) -> Result<ImageKi
     reader.limits(limits);
   }
   reader.into_dimensions()?;
-  return Ok(match format {
-    image::ImageFormat::Png => ImageKind::PNG(data),
-    image::ImageFormat::Jpeg => ImageKind::JPEG(data),
-    image::ImageFormat::Gif => ImageKind::GIF(data),
-    image::ImageFormat::WebP => ImageKind::WEBP(data),
-    _ => unreachable!("SvgParser::resolve_data passes only RASTER_FORMATS"),
-  });
+  return Ok(kind(data));
 }
 
 /// フェースのファミリ名（英語（米国）の名前、無ければ先頭の名前）。
@@ -509,7 +510,7 @@ fn family_class(font_type: FontType) -> &'static [FontType] {
 
 #[cfg(test)]
 mod tests {
-  use std::{io::Cursor, path::Path};
+  use std::{fs, io::Cursor, path::Path};
 
   use image::{DynamicImage, ImageFormat, RgbImage};
   use usvg::{Group, Node, Tree};
@@ -796,6 +797,33 @@ mod tests {
     let parsed = parser().parse_reporting(svg).expect("SVG はパースできるはず");
 
     assert_eq!(unreadable_mimes(&parsed), ["image/png"]);
+  }
+
+  #[test]
+  fn only_the_first_href_of_an_image_is_scanned() {
+    // usvg は `href` と `xlink:href` のうち文書順で最初の 1 つだけを使うので、使われない側の壊れは問題ではない
+    let used_first = format!(
+      r#"<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="10" height="10"><image href="data:image/png;base64,{PNG_BASE64}" xlink:href="data:image/png;base64,!!!" width="10" height="10"/></svg>"#
+    );
+    let broken_first = format!(
+      r#"<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="10" height="10"><image xlink:href="data:image/png;base64,!!!" href="data:image/png;base64,{PNG_BASE64}" width="10" height="10"/></svg>"#
+    );
+
+    let used_first = parser().parse_reporting(used_first.as_bytes()).expect("SVG はパースできるはず");
+    let broken_first = parser().parse_reporting(broken_first.as_bytes()).expect("SVG はパースできるはず");
+
+    assert!(used_first.unreadable_images.is_empty(), "{:?}", used_first.unreadable_images);
+    assert_eq!(image_count(&used_first.tree), 1);
+    assert_eq!(unreadable_mimes(&broken_first), ["image/png"]);
+  }
+
+  #[test]
+  fn data_url_has_one_version_shared_with_usvg() {
+    // 復号できるかの走査は usvg と同じ data-url で行う前提（版が分かれると、走査と usvg の判定が食い違いうる）
+    let lock_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../Cargo.lock");
+    let lock = fs::read_to_string(&lock_path).expect("workspace の Cargo.lock を読めるはず");
+
+    assert_eq!(lock.matches("name = \"data-url\"\n").count(), 1, "data-url は 1 版だけのはず");
   }
 
   #[test]

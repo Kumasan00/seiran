@@ -6,11 +6,12 @@ use krilla::{
   annotation::{Annotation, LinkAnnotation, Target},
   color::rgb,
   destination::{Destination, XyzDestination},
+  error::KrillaError,
   geom::{PathBuilder, Point, Rect, Size, Transform},
   outline::{Outline, OutlineNode},
   page::{Page as KrillaPage, PageSettings},
   paint::{Fill, FillRule},
-  surface::Surface,
+  surface::{Location, Surface},
 };
 use krilla_svg::{SurfaceExt, SvgSettings};
 use seiran_compiler::{
@@ -137,13 +138,14 @@ fn draw_glyph_run(
   }
 }
 
-/// `PaintOp` 1 個を描画する
-fn draw_paint_op(
+/// `PaintOp` 1 個を描画する。画像を描いたらそのパスを `drawn_images` の末尾へ足す。
+fn draw_paint_op<'publication>(
   surface: &mut Surface<'_>,
-  resources: &PublicationResources,
+  resources: &'publication PublicationResources,
   fonts: &KrillaFonts,
   svg: &SvgParser,
   op: &PaintOp,
+  drawn_images: &mut Vec<&'publication str>,
 ) -> Result<(), PdfRenderError> {
   match op {
     PaintOp::DrawGlyphRun { origin, run } => {
@@ -154,7 +156,7 @@ fn draw_paint_op(
       rect,
       target_dpi,
     } => {
-      draw_image(surface, svg, resources.image(*image), *rect, *target_dpi)?;
+      draw_image(surface, svg, resources.image(*image), *rect, *target_dpi, drawn_images)?;
     },
     PaintOp::FillRect { rect, color } => {
       draw_filled_rect(surface, *rect, *color);
@@ -165,14 +167,16 @@ fn draw_paint_op(
 
 /// [`Publication`] を Krilla の文書へ描画する。
 ///
-/// 描画命令に加えてリンク注釈としおりを出力する。
-pub(crate) fn render_pages(
+/// 描画命令に加えてリンク注釈としおりを出力する。返すのは描いた画像のパスを描いた順に並べたもので、`i` 番目
+/// （0 始まり）を描く間の krilla の location は `i + 1`（[`finalize_error`] が引く）。
+pub(crate) fn render_pages<'publication>(
   document: &mut Document,
-  publication: &Publication,
+  publication: &'publication Publication,
   fonts: &KrillaFonts,
-) -> Result<(), PdfRenderError> {
+) -> Result<Vec<&'publication str>, PdfRenderError> {
   let resources = publication.resources();
   let svg = resources.svg_parser();
+  let mut drawn_images = Vec::new();
   for page in publication.pages() {
     let (width, height) = (page.page_box().width(), page.page_box().height());
     let Some(page_settings) = PageSettings::from_wh(width, height) else {
@@ -181,7 +185,7 @@ pub(crate) fn render_pages(
     let mut krilla_page = document.start_page_with(page_settings);
     let mut surface = krilla_page.surface();
     for op in page.ops() {
-      draw_paint_op(&mut surface, resources, fonts, &svg, op)?;
+      draw_paint_op(&mut surface, resources, fonts, &svg, op, &mut drawn_images)?;
     }
     surface.finish();
     add_page_links(&mut krilla_page, page.links());
@@ -192,7 +196,28 @@ pub(crate) fn render_pages(
   {
     document.set_outline(outline);
   }
-  return Ok(());
+  return Ok(drawn_images);
+}
+
+/// 文書の最終化の失敗を診断にする。
+///
+/// 画像のデコードは krilla が最終化まで遅らせる（寸法ヘッダより先の壊れはここで初めて分かる）ので、その失敗は
+/// location から `drawn_images`（[`render_pages`] の返り値）を引いて、描いた画像（SVG の中の画像なら参照元の SVG）の
+/// [`PdfRenderError::DecodeImage`] にする。
+pub(crate) fn finalize_error(source: KrillaError, drawn_images: &[&str]) -> PdfRenderError {
+  return match source {
+    KrillaError::Image(_, Some(location), reason) => {
+      let path = usize::try_from(location.get() - 1)
+        .ok()
+        .and_then(|index| return drawn_images.get(index))
+        .expect("draw_image sets only locations it issued for drawn_images");
+      PdfRenderError::DecodeImage {
+        path: (*path).to_owned(),
+        reason,
+      }
+    },
+    other => PdfRenderError::FinalizeDocument { source: other },
+  };
 }
 
 /// 確定済みの矩形に画像資源を描画する。
@@ -203,12 +228,13 @@ pub(crate) fn render_pages(
 /// 描画モードの合成は RGB で行われる。
 /// krilla は同じバイト列の文書を同一視するので、描画ごとに開き直しても `XObject` は
 /// （文書, ページ）ごとに 1 個にまとまる。
-fn draw_image(
+fn draw_image<'publication>(
   surface: &mut Surface<'_>,
   svg: &SvgParser,
-  image: &PublicationImage,
+  image: &'publication PublicationImage,
   rect: PublicationRect,
   target_dpi: Option<u32>,
+  drawn_images: &mut Vec<&'publication str>,
 ) -> Result<(), PdfRenderError> {
   let (x, y, width, height) = (rect.x(), rect.y(), rect.width(), rect.height());
   let resize_to = target_dpi
@@ -218,6 +244,9 @@ fn draw_image(
   let Some(size) = Size::from_wh(width, height) else {
     unreachable!("PublicationPage::new guarantees a positive image draw rect width and height: {width} x {height}");
   };
+  // krilla の location は文書全体の状態なので、SVG の中の画像の描画にも同じ値が付く。値は `drawn_images` での添字 + 1
+  surface.set_location(Location::MIN.saturating_add(drawn_images.len() as u64));
+  drawn_images.push(&image.path);
   surface.push_transform(&Transform::from_translate(x, y));
   match loaded {
     LoadedImage::Raster(image) => {
@@ -252,6 +281,7 @@ fn draw_image(
     },
   }
   surface.pop();
+  surface.reset_location();
   return Ok(());
 }
 
