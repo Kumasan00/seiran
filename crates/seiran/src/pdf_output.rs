@@ -82,6 +82,7 @@ fn ensure_no_collision<'input>(
     if resolve_for_compare(input_path)? == resolved_pdf {
       return Err(WriteError::InputPathCollision {
         path: pdf_path.display().to_string(),
+        input: input_path.display().to_string(),
       });
     }
   }
@@ -91,21 +92,22 @@ fn ensure_no_collision<'input>(
 /// 比較用にパスを解決する。
 ///
 /// 存在するパスは symlink まで辿って解決し、まだ無いパス（初回のビルドの PDF）は親ディレクトリだけを
-/// 解決してファイル名を繋ぐ。ここで拾いきれない取りこぼしが残っていても無害 — `persist` は `rename` で
-/// ディレクトリエントリを差し替えるだけの操作なので、`pdf_path` がログや入力への hard link や symlink で
-/// あっても差し替わるのはそのエントリだけで、守る側の inode は他のリンクや開いたままの fd を通じて生き残る。
-/// 実際に内容を失うのは `pdf_path` が守る側の実体のエントリを指す場合だけで、それはここでの canonicalize
-/// 比較が確実に捕まえる。
+/// 解決してファイル名を繋ぐ。canonicalize は hard link を見抜けないが、その取りこぼしは無害 — `persist` は
+/// `rename` でディレクトリエントリを差し替えるだけの操作なので、`pdf_path` がログや入力への hard link でも
+/// 差し替わるのはそのエントリだけで、守る側の inode は他のリンクや開いたままの fd を通じて生き残る。
+/// `pdf_path` がログや入力への symlink の場合も内容は失われないが、symlink は辿って解決されるので拒否する側に
+/// 倒れる。実際に内容を失うのは `pdf_path` が守る側の実体のエントリを指す場合だけで、それはここでの
+/// canonicalize 比較が確実に捕まえる。
 fn resolve_for_compare(path: &Path) -> Result<PathBuf, WriteError> {
   let exists = path.try_exists().map_err(|source| {
-    return WriteError::ResolveOutputPath {
+    return WriteError::ResolvePath {
       path: path.display().to_string(),
       source,
     };
   })?;
   if exists {
     return path.canonicalize().map_err(|source| {
-      return WriteError::ResolveOutputPath {
+      return WriteError::ResolvePath {
         path: path.display().to_string(),
         source,
       };
@@ -114,13 +116,13 @@ fn resolve_for_compare(path: &Path) -> Result<PathBuf, WriteError> {
 
   let parent = path.parent().filter(|parent| return !parent.as_os_str().is_empty()).unwrap_or(Path::new("."));
   let file_name = path.file_name().ok_or_else(|| {
-    return WriteError::ResolveOutputPath {
+    return WriteError::ResolvePath {
       path: path.display().to_string(),
       source: io::Error::new(io::ErrorKind::InvalidInput, "path has no file name"),
     };
   })?;
   let resolved_parent = parent.canonicalize().map_err(|source| {
-    return WriteError::ResolveOutputPath {
+    return WriteError::ResolvePath {
       path: parent.display().to_string(),
       source,
     };
@@ -219,7 +221,8 @@ mod tests {
 
     let error = ensure_no_collision(&pdf_path, None, [input.as_path()]).expect_err("同じ実体なので拒否するはず");
 
-    assert!(matches!(error, WriteError::InputPathCollision { .. }));
+    // 保存先の字面だけでは、どの入力を潰すのか利用者に分からない
+    assert!(error.to_string().contains(&input.display().to_string()), "衝突した入力の字面が出るはず: {error}");
   }
 
   #[cfg(unix)]

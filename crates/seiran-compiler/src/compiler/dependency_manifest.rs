@@ -83,7 +83,6 @@ fn to_path_buf(path: &ProjectPath) -> PathBuf { return path.as_ref().to_path_buf
 mod tests {
   use std::{
     collections::BTreeSet,
-    iter,
     path::{Path, PathBuf},
   };
 
@@ -96,18 +95,15 @@ mod tests {
 
     let listed: BTreeSet<&Path> = manifest.paths().collect();
 
-    // 期待値は実装の分解と独立に、全フィールドを手で連結して作る
-    let expected: BTreeSet<&Path> = iter::once(manifest.config_path.as_path())
-      .chain(manifest.style_path.as_deref())
-      .chain(manifest.references_path.as_deref())
-      .chain(manifest.source_paths.iter().map(PathBuf::as_path))
-      .chain(manifest.image_paths.iter().map(PathBuf::as_path))
-      .chain(manifest.font_paths.iter().map(PathBuf::as_path))
-      .chain(manifest.csl_path.as_deref())
-      .chain(manifest.locale_path.as_deref())
-      .collect();
-    assert_eq!(listed, expected);
-    assert!(listed.contains(Path::new("./tests/image/vector1.pdf")), "図の PDF も列挙されるはず");
+    // 全フィールドが載ることは `paths` の分解がコンパイル時に強制するので、種別ごとに fixture の実パスを 1 つずつ見る
+    for expected in [
+      "crates/seiran-compiler/tests/config/config.toml",
+      "tests/text/figure.sei",
+      "./tests/image/vector1.pdf",
+      "vendor/fonts/STIXTwoText[wght].ttf",
+    ] {
+      assert!(listed.contains(Path::new(expected)), "{expected} が列挙されるはず: {listed:?}");
+    }
   }
 
   #[test]

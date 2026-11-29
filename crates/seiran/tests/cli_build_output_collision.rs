@@ -28,14 +28,16 @@ fn write_figure_project(dir: &Path, figure_name: &str) -> Vec<u8> {
   return fs::read(figure_fixture()).expect("図の fixture を読めるはず");
 }
 
-/// `build` が入力衝突の診断で失敗し、衝突した保存先のパス（`dir` からの相対の字面）を示したことを確かめる。
+/// `build` が入力衝突の診断で失敗し、その本文が衝突したパス（`dir` からの相対の字面）を示したことを確かめる。
 fn assert_input_collision(output: &Output, collided: &str) {
   let stderr = stderr_text(output);
   assert!(!output.status.success(), "build は失敗するはず: {stderr}");
   assert!(stderr.contains(INPUT_COLLISION_CODE), "{INPUT_COLLISION_CODE} が出るはず: {stderr}");
   // miette は長い行を折り返すので、空白と罫線を除いてから字面を探す（一時ディレクトリのパスは空白を含まない）
   let flat: String = stderr.chars().filter(|ch| return !ch.is_whitespace() && *ch != '│').collect();
-  assert!(flat.contains(collided), "衝突したパスが出るはず: {stderr}");
+  // 先に出る警告（原稿の拡張子など）もパスを含むので、衝突診断の本文より後ろだけを見る
+  let (_, message) = flat.split_once("savedovertheinputfile").expect("衝突診断の本文が出るはず");
+  assert!(message.contains(collided), "衝突したパスが出るはず: {stderr}");
 }
 
 #[test]
