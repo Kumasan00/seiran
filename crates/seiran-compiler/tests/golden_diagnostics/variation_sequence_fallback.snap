@@ -12,8 +12,8 @@ typeset::font::variation_sequence
    · ╰── used in this element
  2 │ 
    ╰────
-  help: none of the candidates in config.toml (font_configs.japanese_serif[0] = vendor/fonts/
-        NotoSerifJP[wght].ttf) has this variation sequence; if the variant glyph is needed, add a
+  help: none of the candidates in config.toml (`font_configs.japanese_serif[0] = vendor/fonts/
+        NotoSerifJP[wght].ttf`) has this variation sequence; if the variant glyph is needed, add a
         font that has it to the candidates
 
 typeset::font::variation_sequence
@@ -26,6 +26,6 @@ typeset::font::variation_sequence
    ·       ▲
    ·       ╰── used in this element
    ╰────
-  help: none of the candidates in config.toml (font_configs.math = vendor/fonts/STIXTwoMath-
-        Regular.ttf) has this variation sequence; if the variant glyph is needed, add a font that
+  help: none of the candidates in config.toml (`font_configs.math = vendor/fonts/STIXTwoMath-
+        Regular.ttf`) has this variation sequence; if the variant glyph is needed, add a font that
         has it to the candidates

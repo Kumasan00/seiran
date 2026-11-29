@@ -625,7 +625,7 @@ mod tests {
       panic!("字を持たないフォントなら失敗するはず");
     };
 
-    assert_eq!(failures.first().to_string(), "the math font has no glyph for \u{1D465} (U+1D465)");
+    assert_eq!(failures.first().to_string(), "the math font has no glyph for `\u{1D465}` (U+1D465)");
   }
   /// 異体字列を写さない（`supported` に無い）数式フォントで検査し、警告の文言を文書順で返す
   fn variation_warnings(source: &str, supported: &[(char, char)]) -> Vec<String> {

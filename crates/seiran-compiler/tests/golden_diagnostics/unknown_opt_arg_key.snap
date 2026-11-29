@@ -12,5 +12,5 @@ frontend::eval::unknown_opt_arg_key
    ·             ╰── key not allowed
  5 │ \end{itemize}
    ╰────
-  help: allowed keys: marker: string, item_gap: length (pt/mm/cm); to include `,` or `=` in a
-        value, write `\,` or `\=`
+  help: allowed keys: `marker` = string, `item_gap` = length (pt/mm/cm); to include `,` or `=` in
+        a value, write `\,` or `\=`

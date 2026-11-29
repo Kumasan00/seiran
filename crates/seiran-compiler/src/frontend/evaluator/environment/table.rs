@@ -472,6 +472,15 @@ mod tests {
   }
 
   #[test]
+  fn columns_widths_mismatch_counts_entries_in_singular_and_plural() {
+    let source = r"\begin{table}[columns=left right, widths=auto]\row{A & B}\end{table}";
+
+    let error = eval_table(source).expect_err("columns と widths の数が違えば失敗する");
+
+    assert_eq!(error.to_string(), "`columns` has 2 entries but `widths` has 1 entry");
+  }
+
+  #[test]
   fn table_rejects_unknown_align_keyword() {
     let source = r"\begin{table}[columns=l r]\row{A & B}\end{table}";
     let result = eval_table(source);

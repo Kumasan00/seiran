@@ -4,21 +4,21 @@ expression: rendered
 ---
 typeset::font::validation::unknown_axis
 
-  × serif[0]: unknown variation axis `zzzz`
+  × `serif[0]`: unknown variation axis `zzzz`
   help: check the axes the font supports with the `variation-axes` command
 
 Error: typeset::font::validation::unconfigured_axis
 
-  × serif[0]: variation axis `wght` of the font is not set (default: 400, min: 400, max: 700)
+  × `serif[0]`: variation axis `wght` of the font is not set (default: 400, min: 400, max: 700)
   help: add this axis to `variation_axes` in the configuration file
 
 Error: typeset::font::validation::unknown_axis
 
-  × japanese_serif[0]: unknown variation axis `zzzz`
+  × `japanese_serif[0]`: unknown variation axis `zzzz`
   help: check the axes the font supports with the `variation-axes` command
 
 Error: typeset::font::validation::unconfigured_axis
 
-  × japanese_serif[0]: variation axis `wght` of the font is not set (default: 200, min: 200, max:
-  │ 900)
+  × `japanese_serif[0]`: variation axis `wght` of the font is not set (default: 200, min: 200,
+  │ max: 900)
   help: add this axis to `variation_axes` in the configuration file

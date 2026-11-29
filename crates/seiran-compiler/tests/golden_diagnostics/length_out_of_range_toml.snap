@@ -5,7 +5,7 @@ expression: rendered
 style::parse_toml
 
   × failed to parse style file as TOML
-  ╰─▶ length "1e14mm" is out of range; its absolute value in pt must be less than
+  ╰─▶ length `1e14mm` is out of range; its absolute value in pt must be less than
       140737488355328pt
       in `page.margin_top`
       
@@ -20,7 +20,7 @@ style::parse_toml
 project::config::parse_toml
 
   × failed to parse configuration file as TOML
-  ╰─▶ length "1e14mm" is out of range; its absolute value in pt must be less than
+  ╰─▶ length `1e14mm` is out of range; its absolute value in pt must be less than
       140737488355328pt
       in `pdf.width`
       

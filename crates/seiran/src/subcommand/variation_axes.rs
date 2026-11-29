@@ -49,7 +49,7 @@ enum VariationAxesError {
   },
 
   /// 宣言された件数のレコードが fvar に収まっていない場合
-  #[error("the {declared} fvar {records} records declared do not fit in the table: `{path}`")]
+  #[error("the fvar table is too short for the {} it declares: `{path}`", record_count(*.declared, records))]
   #[diagnostic(
     code(cli::variation_axes::truncated_records),
     help(
@@ -234,6 +234,13 @@ fn ensure_record_count(
   });
 }
 
+/// fvar ヘッダが宣言する `declared` 件の `records`（`axis` / `instance`）レコードを、単複を合わせた
+/// `1 axis record` / `N axis records` の形にする。
+fn record_count(declared: u16, records: &str) -> String {
+  let noun = if declared == 1 { "record" } else { "records" };
+  return format!("{declared} {records} {noun}");
+}
+
 /// インスタンスの表示名を name テーブルから引く。
 ///
 /// 該当するレコードが無ければ `NameID(n)`。レコードはあるが文字列を読めなければ、その旨のマーカーを
@@ -349,6 +356,24 @@ mod tests {
       ),
       "read-fonts が空配列に畳んだ切り詰めを検出する: {error:?}"
     );
+  }
+
+  #[test]
+  fn one_declared_record_reads_in_the_singular() {
+    let bytes = fvar_bytes(1, 0, 8, &[]);
+
+    let error = run_fvar_records(&bytes).expect_err("宣言より少ない軸は失敗する");
+
+    assert_eq!(error.to_string(), "the fvar table is too short for the 1 axis record it declares: `test.ttf`");
+  }
+
+  #[test]
+  fn several_declared_records_read_in_the_plural() {
+    let bytes = fvar_bytes(2, 0, 8, &[axis_record()]);
+
+    let error = run_fvar_records(&bytes).expect_err("宣言より少ない軸は失敗する");
+
+    assert_eq!(error.to_string(), "the fvar table is too short for the 2 axis records it declares: `test.ttf`");
   }
 
   #[test]

@@ -96,7 +96,7 @@ fn open_bracket_requires_punctuation_spacing(
   return move |aki, _ctx| {
     if !punctuation_spacing && *aki == OpenBracketAki::Half {
       return Err(garde::Error::new(
-        "`\"half\"` requires `punctuation_spacing = true`, because the half-width space at line start relies on the spacing adjustment of opening brackets",
+        "can be `\"half\"` only when `punctuation_spacing = true`, because the half-width space at line start relies on the spacing adjustment of opening brackets",
       ));
     }
     return Ok(());

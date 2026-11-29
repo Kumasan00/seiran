@@ -271,7 +271,7 @@ pub enum ParseLengthError {
   },
   /// 書式は合うが、pt へ換算した絶対値が内部表現（i64 の sp）に収まらない
   #[error(
-    "length {input:?} is out of range; its absolute value in pt must be less than {max}pt",
+    "length `{input}` is out of range; its absolute value in pt must be less than {max}pt",
     max = MAX_ABS_PT
   )]
   OutOfRange {
@@ -683,7 +683,7 @@ mod tests {
 
     assert_eq!(
       err.to_string(),
-      "length \"1e20pt\" is out of range; its absolute value in pt must be less than 140737488355328pt"
+      "length `1e20pt` is out of range; its absolute value in pt must be less than 140737488355328pt"
     );
   }
 

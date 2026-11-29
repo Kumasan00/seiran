@@ -6,5 +6,5 @@ typeset::image::svg_missing_glyph
 
   × no font can set the text in SVG `./tests/image/svg_text_missing_glyph.svg` (`😀` (U+1F600), `
   │ 🙂` (U+1F642))
-  help: add a font that has these characters to the candidates of the slot selected by `font-
+  help: add a font that has these characters to the candidates of the font type selected by `font-
         family` (`serif` / `sans-serif` / `monospace`)

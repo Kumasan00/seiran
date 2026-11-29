@@ -11,4 +11,4 @@ frontend::eval::unknown_opt_arg_key
    ·                         ──────┬─────
    ·                               ╰── key not allowed
    ╰────
-  help: allowed keys: delimiter: string; to include `,` or `=` in a value, write `\,` or `\=`
+  help: allowed key: `delimiter` = string; to include `,` or `=` in a value, write `\,` or `\=`

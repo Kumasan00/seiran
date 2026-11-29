@@ -173,7 +173,7 @@ pub(crate) enum TypesetError {
   #[diagnostic(
     code(typeset::image::svg_missing_glyph),
     help(
-      "add a font that has these characters to the candidates of the slot selected by `font-family` (`serif` / `sans-serif` / `monospace`)"
+      "add a font that has these characters to the candidates of the font type selected by `font-family` (`serif` / `sans-serif` / `monospace`)"
     )
   )]
   SvgMissingGlyph {

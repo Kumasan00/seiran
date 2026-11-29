@@ -29,7 +29,7 @@ use crate::{
 
 /// 1 件のフォント検証違反を、どの実体（フォント種別 × 候補）のものかを添えて表す leaf diagnostic。
 #[derive(Debug, Display)]
-#[display("{face}: {kind}")]
+#[display("`{face}`: {kind}")]
 pub(crate) struct FontValidationError {
   /// 違反が見つかった実体
   face: FontFace,
@@ -106,7 +106,7 @@ enum FontValidationErrorKind {
   )]
   UnknownVariationAxis(String),
   /// 軸値が許容範囲外にある。
-  #[error("value of axis `{name}` is out of range: {value} (allowed: {min}..={max})")]
+  #[error("variation axis `{name}` must be between {min} and {max} (got {value})")]
   #[diagnostic(
     code(typeset::font::validation::value_out_of_range),
     help("set a value within the range the font allows")
@@ -661,6 +661,18 @@ mod tests {
   /// テストで使うフォントファイルのパス（実在しなくてよい — 警告の帰属表示にしか使わない）。
   const FONT_PATH: &str = "/fonts/test.otf";
 
+  #[test]
+  fn out_of_range_axis_value_reads_as_a_predicate_with_the_received_value() {
+    let kind = FontValidationErrorKind::VariationValueOutOfRange {
+      name: "wght".to_owned(),
+      min: Fixed::from_i32(100),
+      max: Fixed::from_i32(900),
+      value: 950.0,
+    };
+
+    assert_eq!(kind.to_string(), "variation axis `wght` must be between 100 and 900 (got 950)");
+  }
+
   /// script タグ 1 件だけを持つ `ScriptList` のバイト列を組む。
   ///
   /// `script_offset` は `ScriptList` 先頭からの Offset16。範囲外の値を渡すと
@@ -922,7 +934,7 @@ mod tests {
 
     assert_eq!(
       error.to_string(),
-      "serif[1]: this font is not a variable font, but variation axes are set in the configuration file"
+      "`serif[1]`: this font is not a variable font, but variation axes are set in the configuration file"
     );
   }
 

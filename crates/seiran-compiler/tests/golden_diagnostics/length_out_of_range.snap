@@ -4,7 +4,7 @@ expression: rendered
 ---
 frontend::eval::length_out_of_range
 
-  × length `1e14mm` is out of range (its absolute value in pt must be less than 140737488355328pt)
+  × length `1e14mm` is out of range; its absolute value in pt must be less than 140737488355328pt
    ╭─[tests/text/diagnostics/length_out_of_range_opt_arg.sei:1:16]
  1 │ \begin{itemize}[item_gap=1e14mm]
    ·                ────────┬────────
@@ -15,7 +15,7 @@ frontend::eval::length_out_of_range
 
 Error: frontend::eval::length_out_of_range
 
-  × length `1e14mm` is out of range (its absolute value in pt must be less than 140737488355328pt)
+  × length `1e14mm` is out of range; its absolute value in pt must be less than 140737488355328pt
    ╭─[tests/text/diagnostics/length_out_of_range_space_command.sei:1:1]
  1 │ \space{1e14mm}
    · ───────┬──────
@@ -25,7 +25,7 @@ Error: frontend::eval::length_out_of_range
 
 Error: frontend::eval::length_out_of_range
 
-  × length `1e14mm` is out of range (its absolute value in pt must be less than 140737488355328pt)
+  × length `1e14mm` is out of range; its absolute value in pt must be less than 140737488355328pt
    ╭─[tests/text/diagnostics/length_out_of_range_table_widths.sei:1:1]
  1 │ ╭─▶ \begin{table}[widths=auto 1e14mm]
  2 │ │   \row{A & B}

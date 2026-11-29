@@ -624,7 +624,9 @@ mod validate_tests {
       ]
     );
     assert!(
-      errors.iter().all(|error| return error.to_string().contains("punctuation_spacing = true")),
+      errors.iter().all(|error| {
+        return error.to_string().contains("` can be `\"half\"` only when `punctuation_spacing = true`");
+      }),
       "{errors:?}"
     );
   }

@@ -556,7 +556,7 @@ fn diagnostic_length_out_of_range_in_style_and_config() {
     render_failure(CompileFailure::from(config_failures)),
   ]
   .join("\n");
-  assert_eq!(rendered.matches("length \"1e14mm\" is out of range").count(), 2, "{rendered}");
+  assert_eq!(rendered.matches("length `1e14mm` is out of range").count(), 2, "{rendered}");
   assert_matches_golden("length_out_of_range_toml", &rendered);
 }
 
@@ -1379,18 +1379,6 @@ fn golden_diagnostics_show_no_aggregate_or_phase_wrapper() {
     "typeset::font::validation::multiple_errors",
     "typeset::font::validation::error",
   ];
-  let forbidden_messages = [
-    "複数のソースファイルでエラーが発生しました",
-    "複数の引用箇所で未定義の引用キーがあります",
-    "ラベル・参照・引用の解決に失敗しました",
-    "構文解析に失敗しました",
-    "評価に失敗しました",
-    "ページレイアウトの検証に失敗しました",
-    "複数のバリデーションエラーが発生しました",
-    "スタイル設定のバリデーションに失敗しました",
-    "複数のフォント設定にエラーがあります",
-    "フォントの検証に失敗しました",
-  ];
 
   let entries = fs::read_dir(diagnostic_golden_dir()).expect("golden ディレクトリを読めるはず");
   let mut checked = 0usize;
@@ -1403,13 +1391,6 @@ fn golden_diagnostics_show_no_aggregate_or_phase_wrapper() {
     let (_, rendered) = snapshot.split_once("\n---\n").expect("insta のスナップショットはヘッダを持つはず");
     for code in forbidden_codes {
       assert!(!rendered.contains(code), "{}: 集約・段 wrapper の code が表示に現れている: {code}", path.display());
-    }
-    for message in forbidden_messages {
-      assert!(
-        !rendered.contains(message),
-        "{}: 集約・段 wrapper のメッセージが表示に現れている: {message}",
-        path.display()
-      );
     }
     checked += 1;
   }

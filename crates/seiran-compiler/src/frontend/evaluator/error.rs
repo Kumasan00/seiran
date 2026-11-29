@@ -121,14 +121,14 @@ pub(crate) enum EvalError {
   #[error("unknown key `{key}` in the optional argument of `{name}`")]
   #[diagnostic(
     code(frontend::eval::unknown_opt_arg_key),
-    help("allowed keys: {expected_keys}; to include `,` or `=` in a value, write `\\,` or `\\=`")
+    help("{expected_keys}; to include `,` or `=` in a value, write `\\,` or `\\=`")
   )]
   UnknownOptArgKey {
     /// コマンド名または環境名（先頭の `\` は含めない）
     name: String,
     /// 不明なキー
     key: String,
-    /// 許可されているキー一覧の表示用文字列
+    /// 許可されているキーの一覧（`allowed keys: …` の形の表示用文字列）
     expected_keys: String,
     /// 任意引数ノードのソース位置
     #[label("key not allowed")]
@@ -165,7 +165,7 @@ pub(crate) enum EvalError {
   },
 
   /// 長さの書式は合うが、内部表現に収まらない値が指定された場合
-  #[error("length `{value}` is out of range (its absolute value in pt must be less than {max}pt)", max = MAX_ABS_PT)]
+  #[error("length `{value}` is out of range; its absolute value in pt must be less than {max}pt", max = MAX_ABS_PT)]
   #[diagnostic(code(frontend::eval::length_out_of_range), help("use a smaller value"))]
   LengthOutOfRange {
     /// 受け取った長さの字面（前後の空白は除く）
@@ -738,7 +738,7 @@ pub(crate) enum EvalError {
   },
 
   /// 表の columns と widths の指定数が一致しない場合
-  #[error("`columns` ({columns} entries) and `widths` ({widths} entries) of the table have different lengths")]
+  #[error("`columns` has {} but `widths` has {}", entry_count(*.columns), entry_count(*.widths))]
   #[diagnostic(
     code(frontend::eval::table_columns_widths_mismatch),
     help("when both `columns` and `widths` are given, use the same number of space-separated tokens")
@@ -862,4 +862,10 @@ pub(crate) enum EvalError {
     #[label("this cell in the row contains `\\\\`")]
     span: SourceSpan,
   },
+}
+
+/// 表の指定のトークン数 `count` を、単複を合わせた `1 entry` / `N entries` の形にする
+fn entry_count(count: usize) -> String {
+  let noun = if count == 1 { "entry" } else { "entries" };
+  return format!("{count} {noun}");
 }

@@ -11,8 +11,8 @@ typeset::font::missing_glyph
    · ╰── used in this element
  2 │ 
    ╰────
-  help: none of the candidates in config.toml (font_configs.serif_bold[0] = vendor/fonts/
-        STIXTwoText[wght].ttf) has this character; add a font that has it to the candidates
+  help: none of the candidates in config.toml (`font_configs.serif_bold[0] = vendor/fonts/
+        STIXTwoText[wght].ttf`) has this character; add a font that has it to the candidates
 
 Error: typeset::font::missing_glyph
 
@@ -23,8 +23,8 @@ Error: typeset::font::missing_glyph
    · ▲
    · ╰── used in this element
    ╰────
-  help: none of the candidates in config.toml (font_configs.serif[0] = vendor/fonts/
-        STIXTwoText[wght].ttf) has this character; add a font that has it to the candidates
+  help: none of the candidates in config.toml (`font_configs.serif[0] = vendor/fonts/
+        STIXTwoText[wght].ttf`) has this character; add a font that has it to the candidates
 
 Error: typeset::font::missing_glyph
 
@@ -35,8 +35,8 @@ Error: typeset::font::missing_glyph
    · ▲
    · ╰── used in this element
    ╰────
-  help: none of the candidates in config.toml (font_configs.serif[0] = vendor/fonts/
-        STIXTwoText[wght].ttf) has this character; add a font that has it to the candidates
+  help: none of the candidates in config.toml (`font_configs.serif[0] = vendor/fonts/
+        STIXTwoText[wght].ttf`) has this character; add a font that has it to the candidates
 
 Error: typeset::font::missing_glyph
 
@@ -46,5 +46,5 @@ Error: typeset::font::missing_glyph
    · ▲
    · ╰── used in this element
    ╰────
-  help: none of the candidates in config.toml (font_configs.serif[0] = vendor/fonts/
-        STIXTwoText[wght].ttf) has this character; add a font that has it to the candidates
+  help: none of the candidates in config.toml (`font_configs.serif[0] = vendor/fonts/
+        STIXTwoText[wght].ttf`) has this character; add a font that has it to the candidates

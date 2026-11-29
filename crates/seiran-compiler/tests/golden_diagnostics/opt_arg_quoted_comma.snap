@@ -11,5 +11,5 @@ frontend::eval::unknown_opt_arg_key
    ·                       ╰── key not allowed
  2 │ 本文。
    ╰────
-  help: allowed keys: title: string, label: string; to include `,` or `=` in a value, write `\,`
-        or `\=`
+  help: allowed keys: `title` = string, `label` = string; to include `,` or `=` in a value, write
+        `\,` or `\=`

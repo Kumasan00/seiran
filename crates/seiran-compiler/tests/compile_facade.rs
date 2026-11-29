@@ -364,7 +364,7 @@ fn compile_rejects_a_math_font_without_math_table_even_without_math() {
     ]
   );
   let primary = failure.diagnostics().next().expect("主診断があるはず").to_string();
-  assert!(primary.starts_with("math: "), "数式フォントの違反として帰属する: {primary}");
+  assert!(primary.starts_with("`math`: "), "数式フォントの違反として帰属する: {primary}");
 }
 
 #[test]

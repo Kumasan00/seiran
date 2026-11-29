@@ -217,7 +217,7 @@ fn tried_candidates(configs: &FontConfigs, font_type: FontType) -> String {
 
 /// 実体 `face`（パス `font_path`）を `font_configs.<実体> = <パス>` の形にする
 fn tried_face(face: FontFace, font_path: &ProjectPath) -> String {
-  return format!("font_configs.{face} = {}", font_path.as_ref().display());
+  return format!("`font_configs.{face} = {}`", font_path.as_ref().display());
 }
 
 /// 本文の枠のどの候補にも字形が無い字を組んだ箇所
@@ -338,7 +338,7 @@ fn generated_note(generated: Option<Generated>) -> String {
 
 /// 数式フォントに基本の字形が無い字を数式で使った箇所
 #[derive(Debug, PartialEq, Eq, Error, Diagnostic)]
-#[error("the math font has no glyph for {glyph} (U+{:04X})", u32::from(*.glyph))]
+#[error("the math font has no glyph for `{glyph}` (U+{:04X})", u32::from(*.glyph))]
 #[diagnostic(
   code(typeset::math::missing_glyph),
   help("the `math` font in config.toml (`{font_path}`) does not have this character; use a math font that has it")
