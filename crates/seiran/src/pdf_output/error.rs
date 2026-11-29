@@ -41,11 +41,26 @@ pub(super) enum WriteError {
     path: String,
   },
 
-  /// 出力先パスの解決エラー（PDF の保存先・ログの出力先のどちらでも起きうる）
+  /// `compile` が読んだ入力と PDF の保存先の衝突
+  #[error("the PDF would be saved over an input file: `{path}`")]
+  #[diagnostic(
+    code(cli::input_path_collision),
+    help(
+      "change `name` or `output_dir` under `[output]` in config.toml so the PDF path differs from every input file (saving would replace the input)"
+    )
+  )]
+  InputPathCollision {
+    /// 衝突した保存先のパス
+    path: String,
+  },
+
+  /// 比較用のパスの解決エラー（PDF の保存先・ログの出力先・入力のどれでも起きうる）
   #[error("failed to resolve path `{path}`")]
   #[diagnostic(
     code(cli::resolve_output_path),
-    help("check that both the `--log-file` destination and the PDF output directory exist and are readable")
+    help(
+      "check that the PDF output directory, the `--log-file` destination and the input files exist and are readable"
+    )
   )]
   ResolveOutputPath {
     /// 解決できなかったパス
