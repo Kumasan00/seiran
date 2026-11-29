@@ -557,3 +557,76 @@ fn svg_embedded_image_is_drawn_as_an_image() {
 
   assert_eq!(compute_pdf_structure_facts(&bytes).image_xobject_count, 1, "埋め込んだ PNG が画像として載るはず");
 }
+
+/// 全バイトを `%XX` にした data URI（base64 の符号化器を持たないので percent-encoding で埋め込む）。
+fn data_uri(mime: &str, bytes: &[u8]) -> String {
+  let encoded: String = bytes.iter().map(|byte| return format!("%{byte:02X}")).collect();
+  return format!("data:{mime},{encoded}");
+}
+
+/// 8x8 の RGB 画像（画素ごとに色の違う模様）を `format` で符号化したバイト列。
+fn encoded_image(format: image::ImageFormat) -> Vec<u8> {
+  let pattern = image::RgbImage::from_fn(8, 8, |x, y| {
+    #[expect(clippy::cast_possible_truncation, reason = "8x8 の座標から作る値は 0..=255 に収まる")]
+    return image::Rgb([(x * 32) as u8, (y * 32) as u8, ((x + y) * 16) as u8]);
+  });
+  let mut bytes = std::io::Cursor::new(Vec::new());
+  image::DynamicImage::ImageRgb8(pattern)
+    .write_to(&mut bytes, format)
+    .expect("8x8 の画像は符号化できるはず");
+  return bytes.into_inner();
+}
+
+/// `hrefs` の `<image>` を横に並べた SVG を `dir` に書き、それを図にする本文を返す。
+fn body_with_svg_images(dir: &TempDir, hrefs: &[String]) -> String {
+  let images: String = hrefs
+    .iter()
+    .enumerate()
+    .map(|(index, href)| return format!(r#"<image href="{href}" x="{}" y="0" width="100" height="100"/>"#, index * 100))
+    .collect();
+  let svg = format!(
+    r#"<svg xmlns="http://www.w3.org/2000/svg" width="{}" height="100">{images}</svg>"#,
+    hrefs.len() * 100
+  );
+  let svg_path = dir.path().join("embedded.svg");
+  fs::write(&svg_path, svg).expect("SVG を書けるはず");
+  return format!(
+    "\\begin{{figure}}\n\\image[width=50mm]{{{}}}\n\\end{{figure}}\n",
+    svg_path.to_str().expect("一時ディレクトリのパスは UTF-8 のはず")
+  );
+}
+
+#[test]
+fn svg_embedded_raster_formats_are_drawn_as_images() {
+  // JPEG・GIF・WebP の data URI も今までどおり画像として載る（PNG は svg_embedded_image_is_drawn_as_an_image）
+  let dir = TempDir::new().expect("一時ディレクトリを作成できるはず");
+  let hrefs = [
+    (image::ImageFormat::Jpeg, "image/jpeg"),
+    (image::ImageFormat::Gif, "image/gif"),
+    (image::ImageFormat::WebP, "image/webp"),
+  ]
+  .map(|(format, mime)| return data_uri(mime, &encoded_image(format)));
+  let body = body_with_svg_images(&dir, &hrefs);
+
+  let bytes = build_pdf_bytes_from_body(&body, "left-to-right");
+
+  assert_eq!(compute_pdf_structure_facts(&bytes).image_xobject_count, 3, "3 つの形式がどれも画像として載るはず");
+}
+
+#[test]
+fn svg_embedded_png_with_corrupt_pixels_fails_to_render() {
+  // compile の検査は寸法ヘッダまで。ピクセルの壊れた PNG は描画（krilla の遅延デコード）が失敗を返す
+  let mut png = encoded_image(image::ImageFormat::Png);
+  let idat = png.windows(4).position(|window| return window == b"IDAT").expect("PNG は IDAT を持つはず");
+  png[idat + 8..idat + 16].fill(0xff);
+  let svg_dir = TempDir::new().expect("一時ディレクトリを作成できるはず");
+  let body = body_with_svg_images(&svg_dir, &[data_uri("image/png", &png)]);
+  let project_dir = TempDir::new().expect("一時ディレクトリを作成できるはず");
+  let config_path = write_body_project(&project_dir, &body, "left-to-right");
+
+  let compilation = seiran_compiler::compile(&FilesystemProjectSource, &config_path, &workspace_root())
+    .expect("寸法ヘッダは読めるので compile は通るはず");
+  let result = seiran_pdf::render(&compilation.publication);
+
+  assert!(result.is_err(), "図の欠けた PDF を成功として出さないはず");
+}
