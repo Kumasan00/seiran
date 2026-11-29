@@ -1,7 +1,7 @@
 //! 工程（phase）の開始と、結果付きの終了の記録
 //!
 //! 工程の入れ子は span が表す。この module は、その span の中で作業を示す開始 event と
-//! 「工程を終了」（`status` と `elapsed`）の 2 つの INFO event を出す唯一の site を持つ。
+//! 「phase finished」（`status` と `elapsed`）の 2 つの INFO event を出す唯一の site を持つ。
 //!
 //! 終了の状態は「[`Phase::succeed`] が呼ばれたか」だけで決まる。`?` の早期 return・失敗を返す
 //! `return`・panic の unwind はどれも `succeed` を通らないので、失敗した工程も必ず終了 event を持つ。

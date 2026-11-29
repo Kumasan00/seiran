@@ -330,12 +330,12 @@ fn debug_reports_each_step_once_under_its_matter_span() {
     "連結は 1 回の別事象のはず:\n{log}"
   );
   for message in [
-    "意味解析の成果物",
-    "本文built the blocks",
-    "本文のbroke the pages",
-    "前付けのbroke the pages",
-    "後付けのbroke the pages",
-    "走り文を配置",
+    "analyzed the semantic document",
+    "built the body blocks",
+    "broke the body pages",
+    "broke the front matter pages",
+    "broke the back matter pages",
+    "placed the running heads",
   ] {
     assert!(!log.contains(message), "orchestrator 側の重複報告 {message:?} は出ないはず:\n{log}");
   }
