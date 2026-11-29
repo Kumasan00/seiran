@@ -317,7 +317,7 @@ impl HarfRustShaper {
     buffer.guess_segment_properties();
     let options = ShapeOptions::new().plan(plan).point_size(Some(point_size)).features(features);
     harfrust::shape(&ShaperFont::new(&self.font), buffer, options).expect(
-      "clear at the start leaves the buffer unshaped, guess_segment_properties fixes the direction, and a plan is only built when direction and script are both explicit and already set on the buffer with the same value (the caller checks that shape_span, which reshapes a span, uses the explicit direction), so no ShapeError case applies",
+      "clear at the start leaves the buffer unshaped, guess_segment_properties fixes the direction, and a plan is only built when direction and script are both explicit and already set on the buffer with the same value (the caller checks that the direction shape_span uses when reshaping a span equals the explicit direction), so no ShapeError case applies",
     );
   }
 

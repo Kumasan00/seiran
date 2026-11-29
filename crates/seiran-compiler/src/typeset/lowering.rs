@@ -806,7 +806,7 @@ mod tests {
         _ => return None,
       })
       .collect();
-    assert_eq!(indices, vec![0, 1], "footnote occurrence index is assumed to fit in usize");
+    assert_eq!(indices, vec![0, 1], "脚注の出現 index はソースを跨いで通し番号: {layout:?}");
   }
 
   #[test]
