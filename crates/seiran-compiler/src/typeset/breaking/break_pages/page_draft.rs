@@ -90,7 +90,7 @@ impl Entry {
       },
       Entry::Footnote { .. } => {
         unreachable!(
-          "脚注 entry はリージョン確定時に積まれ、その直後に region_start が進むので確定中のリージョン範囲には入らない"
+          "footnote entries are pushed when the region is finalized and region_start advances right after, so they never fall in the region being finalized"
         )
       },
     }
@@ -170,7 +170,7 @@ impl PageDraft {
   pub(super) fn place_block(&mut self, block: PlacedBlock, anchor_x: Length, anchor_y: Length) {
     match &block {
       PlacedBlock::Line { .. } | PlacedBlock::Table { .. } => {
-        unreachable!("行と表は帰属データの導出が要るので place_line / place_table_fragment が着地させる")
+        unreachable!("lines and tables need attribution data derived, so place_line / place_table_fragment lands them")
       },
       PlacedBlock::Image { .. } | PlacedBlock::MathBlock { .. } | PlacedBlock::Rule { .. } => {},
     }
@@ -290,11 +290,11 @@ impl PageDraft {
         return Ok(Some(best.map_or(bottom, |best| return best.max(bottom))));
       })?
     else {
-      unreachable!("直前の rposition がこのリージョンに Block が在ると保証している");
+      unreachable!("the preceding rposition guarantees that a Block exists in this region");
     };
     let deficit = target_bottom.try_sub(region_bottom)?;
     let Entry::Block { stretch_before, .. } = &region[last_block] else {
-      unreachable!("last_block は直前の rposition が Block と判定した index");
+      unreachable!("last_block is the index that the preceding rposition identified as a Block");
     };
     let effective = *stretch_before;
     if deficit <= FLUSH_EPSILON || !effective.is_positive() {
@@ -475,7 +475,7 @@ pub(super) fn placed_block_bottom(block: &PlacedBlock) -> Result<Length, LengthO
           let bottom = bottom?;
           return Ok(Some(best.map_or(bottom, |best| return best.max(bottom))));
         })?
-        .expect("表は 1 行以上を持つ（place_table_fragment が行の無い断片を積まない）"),
+        .expect("a table has at least one row (place_table_fragment never pushes a fragment without rows)"),
     ),
   };
 }

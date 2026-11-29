@@ -504,7 +504,7 @@ impl Measurer<'_> {
       (Some(sup), None) => (constants.superscript_shift(base.ink_height, sup.ink_depth, cramped)?, Length::ZERO),
       (None, Some(sub)) => (Length::ZERO, constants.subscript_shift(base.ink_depth, sub.ink_height)?),
       (None, None) => unreachable!(
-        "MathScripts を作るのは spacing::attach だけで、attach は片側を必ず埋めるので少なくとも一方は Some"
+        "only spacing::attach builds MathScripts, and attach always fills at least one side, so at least one is Some"
       ),
     };
 
@@ -615,7 +615,7 @@ impl Measurer<'_> {
         }
       },
       ArrangedNode::Prose(..) => {
-        unreachable!("数式内の文章は place_arranged_child が端の約物アキと一緒に置く");
+        unreachable!("text inside math is placed by place_arranged_child together with the edge punctuation spacing");
       },
       ArrangedNode::Kern { length } => {
         *dx = dx.try_add(length)?;

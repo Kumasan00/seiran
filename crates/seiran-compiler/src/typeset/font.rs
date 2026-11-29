@@ -90,7 +90,7 @@ fn parse_fonts<'a>(
     // `Arc<[u8]>` を 1 段包むと harfrust の `Font` が受け取る Sized な `AsRef<[u8]>` になり、複製しない
     let blob: Arc<dyn AsRef<[u8]> + Send + Sync> = Arc::new(font_data.shared_bytes(face));
     let font = Font::new(blob, index).expect(
-      "直前の FontRef::from_index が同じバイト列・同じ index で成功しており、Font::new も同じ解析で sfnt と認める",
+      "the preceding FontRef::from_index succeeded on the same bytes and index, and Font::new accepts the same parse as sfnt",
     );
     return Ok((font_ref, shaper::at_configured_location(font, font_config)));
   })?;

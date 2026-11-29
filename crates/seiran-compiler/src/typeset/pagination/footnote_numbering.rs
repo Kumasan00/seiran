@@ -62,14 +62,14 @@ fn per_page_footnote_numbers(pages: &[Page]) -> Vec<u32> {
     // 数えると (a) 自分自身が本体を置いた前ページの番号を上書きし、(b) このページの本当の
     // 1 個目を 2 番へずらす。
     for (position, footnote) in page.footnotes.iter().filter(|footnote| return !footnote.continued).enumerate() {
-      let index = usize::try_from(footnote.index).expect("脚注の出現 index は usize に収まる前提");
+      let index = usize::try_from(footnote.index).expect("footnote occurrence index is assumed to fit in usize");
       // 目的の index まで通し値で伸ばしてから、配置が分かっている脚注だけを上書きする。
       // 伸ばした途中の穴（未配置の脚注）は通し値のまま残る。
       while numbers.len() <= index {
-        let continuous = u32::try_from(numbers.len() + 1).expect("脚注の個数は u32 に収まる前提");
+        let continuous = u32::try_from(numbers.len() + 1).expect("footnote count is assumed to fit in u32");
         numbers.push(continuous);
       }
-      numbers[index] = u32::try_from(position + 1).expect("1 ページの脚注数は u32 に収まる前提");
+      numbers[index] = u32::try_from(position + 1).expect("footnote count per page is assumed to fit in u32");
     }
   }
   return numbers;

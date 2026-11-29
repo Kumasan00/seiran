@@ -312,7 +312,7 @@ impl<'a> LoweringState<'a> {
   /// `LabelId` しか到達しないため、通常は起こりません）。
   pub(super) fn ref_display(&self, style: &ReadStyle, target: &LabelId) -> String {
     let Some(value) = self.document.counter_value_of_label(target) else {
-      unreachable!("参照先の存在は semantics::analyze が保証している: {target:?}")
+      unreachable!("semantics::analyze guarantees that the reference target exists: {target:?}")
     };
     return counter::format_ref_display(style, value);
   }
@@ -328,7 +328,7 @@ impl<'a> LoweringState<'a> {
     let document = self.document;
     return counter::format_ref_group(style, document.ref_group(site), |label| {
       let Some(value) = document.counter_value_of_label(label) else {
-        unreachable!("参照先の存在は semantics::analyze が保証している: {label:?}")
+        unreachable!("semantics::analyze guarantees that the reference target exists: {label:?}")
       };
       return value;
     });
@@ -363,7 +363,7 @@ impl<'a> LoweringState<'a> {
   /// 走査で記録していない見出しノードを渡した場合にパニックします。
   pub(super) fn heading_record(&self, node: NodeId) -> &HeadingRecord {
     let Some(record) = self.heading_records.get(node) else {
-      unreachable!("見出しの記録は HIR の走査で必ず残る: {node:?}")
+      unreachable!("a heading record is always left by the HIR walk: {node:?}")
     };
     return record;
   }
@@ -806,7 +806,7 @@ mod tests {
         _ => return None,
       })
       .collect();
-    assert_eq!(indices, vec![0, 1], "脚注の出現 index はソースを跨いで通し番号: {layout:?}");
+    assert_eq!(indices, vec![0, 1], "footnote occurrence index is assumed to fit in usize");
   }
 
   #[test]

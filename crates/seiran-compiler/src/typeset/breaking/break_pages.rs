@@ -245,7 +245,7 @@ impl PageComposer {
     )
     .map_err(page_level)?
     else {
-      unreachable!("繰越の詰め込みは先頭に最低 1 行を強制するので None にならない");
+      unreachable!("packing carried-over lines forces at least one line at the start, so the result is never None");
     };
     if packing.overflowed {
       self.record(OverflowKind::FootnoteSingleLine {
@@ -702,9 +702,11 @@ fn plan_atomic(block: &Block, cursor: RegionCursor, geom: &PageGeometry) -> Resu
         cursor_after: cursor.below(total).map_err(at)?,
       });
     },
-    Block::Paragraph { .. } => unreachable!("段落は keep_group_orphaned が plan_paragraph_lines で扱う"),
+    Block::Paragraph { .. } => {
+      unreachable!("paragraphs are handled by keep_group_orphaned through plan_paragraph_lines")
+    },
     Block::Glue { .. } | Block::PageBreak | Block::KeepWithNext | Block::Anchor(_) => {
-      unreachable!("内容ブロック以外は呼び出し側の is_content_block ガードが弾く")
+      unreachable!("non-content blocks are rejected by the is_content_block guard in the caller")
     },
   }
 }

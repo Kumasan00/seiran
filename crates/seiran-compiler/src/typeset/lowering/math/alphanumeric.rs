@@ -13,8 +13,7 @@ use crate::document::MathVariant;
 fn math_alphanumeric(base: u32, offset: u32) -> char {
   let Some(ch) = char::from_u32(base + offset) else {
     unreachable!(
-      "base（0x1D400〜0x1D7F6 のブロック先頭リテラル）と offset（57 以下）の和はサロゲート域にも \
-       0x10FFFF 超にも届かない: base={base:#x} offset={offset}"
+      "base (a literal at the start of the 0x1D400..0x1D7F6 block) plus offset (at most 57) reaches neither the surrogate range nor beyond 0x10FFFF: base={base:#x} offset={offset}"
     )
   };
   return ch;
@@ -237,7 +236,7 @@ const MATH_GREEK: [char; 58] = [
 /// Greek 文字 1 文字の Mathematical Greek block 内オフセットを返す
 fn greek_math_offset(ch: char) -> Option<u32> {
   return MATH_GREEK.iter().position(|&greek| return greek == ch).map(|offset| {
-    return u32::try_from(offset).expect("MATH_GREEK は 58 字なので添字は u32 に収まる");
+    return u32::try_from(offset).expect("MATH_GREEK has 58 characters, so the index fits in u32");
   });
 }
 
@@ -250,7 +249,7 @@ pub(super) fn plain_math_char(ch: char) -> char {
   let code = u32::from(ch);
   let offset_char = |base: char, offset: u32| -> char {
     return char::from_u32(u32::from(base) + offset)
-      .expect("ASCII の英字・数字の先頭からの周期内オフセットは ASCII に収まる");
+      .expect("the period offset from the start of ASCII letters or digits fits in ASCII");
   };
   return match code {
     0x1d400..=0x1d6a3 => match (code - 0x1d400) % 52 {
@@ -259,7 +258,7 @@ pub(super) fn plain_math_char(ch: char) -> char {
     },
     0x1d6a4 => '\u{0131}',
     0x1d6a5 => '\u{0237}',
-    0x1d6a8..=0x1d7c9 => MATH_GREEK[usize::try_from((code - 0x1d6a8) % 58).expect("58 未満の値は usize に収まる")],
+    0x1d6a8..=0x1d7c9 => MATH_GREEK[usize::try_from((code - 0x1d6a8) % 58).expect("values below 58 fit in usize")],
     0x1d7ca => '\u{03DC}',
     0x1d7cb => '\u{03DD}',
     0x1d7ce..=0x1d7ff => offset_char('0', (code - 0x1d7ce) % 10),

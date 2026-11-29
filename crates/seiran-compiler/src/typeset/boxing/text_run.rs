@@ -233,7 +233,7 @@ pub(super) fn place_prose(
       | HItem::LinkEnd
       | HItem::Footnote(_)
       | HItem::IndexMark(_) => {
-        unreachable!("push_text_items が積むのは箱・glue・分割制御だけ")
+        unreachable!("push_text_items only pushes boxes, glue and break controls")
       },
     }
   }

@@ -144,10 +144,9 @@ fn displayed_size(page: &Page<'_>) -> Option<NaturalSize> {
     return None;
   }
   let (width, height) = page.render_dimensions();
-  return Some(
-    NaturalSize::new(width, height)
-      .expect("render_dimensions はほぼ 0 でない辺を 1pt 以上の有限値にするので自然寸法の検証を通る"),
-  );
+  return Some(NaturalSize::new(width, height).expect(
+    "render_dimensions turns a nearly-zero side into a finite value of at least 1pt, so the natural size check passes",
+  ));
 }
 
 /// ページ辞書の `/Annots` が空でない配列か。

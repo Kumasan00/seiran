@@ -54,7 +54,7 @@ pub(super) struct IndexGroup<'a> {
 /// 実運用では発生しない。
 pub(super) fn sort_index_entries(entries: &mut [IndexEntry]) {
   let collator = Collator::try_new(locale!("ja").into(), CollatorOptions::default())
-    .expect("ja ロケールの照合データは compiled_data で常に利用可能なはず");
+    .expect("the ja locale collation data is always available through compiled_data");
   entries.sort_by(|a, b| return collator.compare(sort_key(a), sort_key(b)));
 }
 
@@ -72,7 +72,7 @@ fn primary_collator() -> CollatorBorrowed<'static> {
   let mut options = CollatorOptions::default();
   options.strength = Some(Strength::Primary);
   return Collator::try_new(locale!("ja").into(), options)
-    .expect("ja ロケールの照合データは compiled_data で常に利用可能なはず");
+    .expect("the ja locale collation data is always available through compiled_data");
 }
 
 /// 照合キーが属する [`GROUP_LABELS`] の添字を返す。受け皿へ入るなら `None`

@@ -115,7 +115,7 @@ impl FootnoteDemand {
   pub(super) fn line_count(&self) -> usize { return self.prefix.len() - 1; }
 
   /// 全行を置くのに要する本体高さ
-  fn full_height(&self) -> Length { return *self.prefix.last().expect("prefix は必ず prefix[0] を持つ"); }
+  fn full_height(&self) -> Length { return *self.prefix.last().expect("prefix always has prefix[0]"); }
 
   /// 先頭 1 行だけを置くのに要する本体高さ。行が無ければ 0
   fn first_line_height(&self) -> Length { return self.prefix.get(1).copied().unwrap_or(Length::ZERO); }

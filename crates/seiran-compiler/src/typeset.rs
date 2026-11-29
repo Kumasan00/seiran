@@ -207,7 +207,7 @@ fn lay_out(
       .chain(superscripts.into_iter().map(TextGlyphError::SuperscriptMetrics))
       .collect();
     let Some(failures) = Failures::from_vec(errors) else {
-      unreachable!("上付きの指標の検査が失敗したので、少なくとも 1 件ある")
+      unreachable!("the superscript metrics check failed, so it reported at least one error")
     };
     return (Err(ComposeError::Glyphs(failures)), into_variation_warnings(math_warnings));
   }

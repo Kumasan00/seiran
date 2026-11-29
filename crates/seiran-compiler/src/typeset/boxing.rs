@@ -674,8 +674,10 @@ fn max_font_size_in_content(content: &HBoxContent) -> Option<Length> {
 ///
 /// em に対する約物・アキの比のように 1 未満の倍率は、値域内の長さを縮めるだけなので溢れない。
 fn fraction_of(length: Length, ratio: f32) -> Length {
-  debug_assert!(ratio.abs() < 1.0, "1 以上の倍率 {ratio} は溢れうるので try_scale で検査する");
-  return length.try_scale(f64::from(ratio)).expect("倍率の絶対値が 1 未満なので、値域内の長さの積は値域内");
+  debug_assert!(ratio.abs() < 1.0, "a ratio {ratio} of 1 or more can overflow, so it is checked with try_scale");
+  return length
+    .try_scale(f64::from(ratio))
+    .expect("the ratio's magnitude is below 1, so the product with an in-range length stays in range");
 }
 
 /// 伸縮アキの値（`HItem::Glue` になる前の形）

@@ -354,7 +354,9 @@ fn space_between(
     // rule 5 が「先頭・または右端が Bin/Op/Rel/Open/Punct のアイテムの直後の Bin」を Ord へ落とすので Bin の列は
     // 左が Ord / Close のときしか残らず、rule 6 が「左端が Rel/Close/Punct のアイテムの直前の Bin」を Ord へ落とすので
     // Bin の行は右が Ord / Op / Open のときしか残らない（`resolve_bin_classes` が両方を保証する）。
-    Cell::Impossible => unreachable!("Bin→Ord 変換の後に残らない組み合わせ: {left:?} と {right:?}"),
+    Cell::Impossible => {
+      unreachable!("combination that cannot remain after the Bin to Ord conversion: {left:?} and {right:?}")
+    },
   };
   return mu(space.mu_count(), font_size);
 }
@@ -515,7 +517,7 @@ fn space_items(
         continue;
       },
     };
-    let (left, right) = classes.next().expect("クラスはアトム 1 個につき 1 組を集めたので、アトムの数だけある");
+    let (left, right) = classes.next().expect("one class is collected per atom, so there are as many classes as atoms");
     let gap = prev
       .map(|prev_right| {
         return Ok(Gap {
@@ -549,7 +551,11 @@ pub(super) fn assemble(
   font_size: Length,
   in_script: bool,
 ) -> Result<Vec<ArrangedNode>, LengthOverflow> {
-  return Ok(assemble_divided(vec![items], font_size, in_script)?.pop().expect("区画 1 個を渡したので 1 個返る"));
+  return Ok(
+    assemble_divided(vec![items], font_size, in_script)?
+      .pop()
+      .expect("one section was passed in, so one is returned"),
+  );
 }
 
 /// 中間の区切りで分けた区画のアイテム列 `segments` を、区画の間に Rel の区切りを挟んだ 1 本の列としてクラス変換とアキを
@@ -576,7 +582,7 @@ pub(super) fn assemble_divided(
   let mut out: Vec<Vec<ArrangedNode>> = vec![Vec::new()];
   let mut dividers = dividers.into_iter().peekable();
   for (index, spaced) in atoms.into_iter().enumerate() {
-    let current = out.last_mut().expect("区画の列は 1 個から始め、減らさない");
+    let current = out.last_mut().expect("the section list starts with one entry and never shrinks");
     push_space(current, spaced.space_before()?);
     if dividers.next_if_eq(&index).is_some() {
       out.push(Vec::new());
@@ -584,7 +590,7 @@ pub(super) fn assemble_divided(
     }
     current.extend(spaced.nodes);
   }
-  push_space(out.last_mut().expect("区画の列は 1 個から始め、減らさない"), trailing);
+  push_space(out.last_mut().expect("the section list starts with one entry and never shrinks"), trailing);
   return Ok(out.into_iter().map(merge_adjacent_arranged_text).collect());
 }
 

@@ -73,11 +73,12 @@ impl BlockBuilder<'_> {
       let (width, height) = self.resolve_image(&image, frame)?;
       let caption = match caption {
         Some(paragraph) => {
-          let caption_origin =
-            paragraph.origin.expect("lowering は副キャプションの段落の起点に subfigure 環境を入れる");
+          let caption_origin = paragraph
+            .origin
+            .expect("lowering puts the subfigure environment at the start of the subcaption paragraph");
           match self.build_paragraph(paragraph, Length::ZERO, caption_right_indent, TextAlignment::Center)? {
             Some(Block::Paragraph { lines, leading, .. }) => Some((caption_origin, lines, leading)),
-            Some(other) => unreachable!("build_paragraph は段落ブロックだけを返す: {other:?}"),
+            Some(other) => unreachable!("build_paragraph returns only paragraph blocks: {other:?}"),
             None => None,
           }
         },
@@ -139,7 +140,7 @@ impl BlockBuilder<'_> {
 /// 行分割した副キャプション（行 `lines`・行送り `leading`）の縦の寸法
 fn caption_extent(lines: &[Line], leading: Length) -> Result<CaptionExtent, LengthOverflow> {
   let (Some(first), Some(last)) = (lines.first(), lines.last()) else {
-    unreachable!("build_paragraph は空の段落からブロックを作らない");
+    unreachable!("build_paragraph never builds a block from an empty paragraph");
   };
   let feeds = Length::try_sum(iter::repeat_n(leading, lines.len() - 1))?;
   return Ok(CaptionExtent {
@@ -184,7 +185,7 @@ fn arrange(
   cells: &[CellSize],
 ) -> Result<(Vec<CellPlacement>, Length), LengthOverflow> {
   let Ok(per_row) = usize::try_from(grid.per_row.get()) else {
-    unreachable!("u32 は usize に収まる（対応するターゲットは 32 ビット以上）");
+    unreachable!("u32 fits in usize (supported targets are 32-bit or wider)");
   };
   let pitch = frame.try_add(grid.column_gap)?;
   let mut placements = Vec::with_capacity(cells.len());

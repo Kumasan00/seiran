@@ -110,7 +110,9 @@ pub(super) fn place_running_content(
       continue;
     }
     let Some((page_label, pages_label)) = spec.page_numbers.get(index) else {
-      unreachable!("ページ番号ラベル列は pagination::paginate がページ列から作るので、長さはページ数と一致する")
+      unreachable!(
+        "the page number label list is built by pagination::paginate from the page list, so its length equals the page count"
+      )
     };
     let values = RunningValues {
       page: page_label,
@@ -144,7 +146,9 @@ fn build_running_spec(
   page_labels: PageLabels,
 ) -> RunningContentSpec {
   let Ok(footer_baseline_y) = page_height.try_sub(style.footer.baseline_offset) else {
-    unreachable!("用紙高は正（config の garde）で baseline_offset は非負（style の garde）なので、差は値域に収まる");
+    unreachable!(
+      "the paper height is positive (config garde) and baseline_offset is non-negative (style garde), so the difference is in range"
+    );
   };
   return RunningContentSpec {
     header: running_slots(&style.header, style.header.baseline_offset, true, |record| return &record.header_title),

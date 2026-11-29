@@ -86,7 +86,9 @@ fn lower_decimal_cell(
         ..
       },
     ] => split_quantity_pieces(numeral, unit, &ctx.style.quantity),
-    _ => unreachable!("decimal 列の値のセルの中身は frontend（TableDecimalCell）が数値要素の形に限る"),
+    _ => unreachable!(
+      "the frontend (TableDecimalCell) limits the content of a decimal-column value cell to a numeric element"
+    ),
   };
   let integer = quantity_node(ctx, left, style);
   let mut rest = Vec::new();

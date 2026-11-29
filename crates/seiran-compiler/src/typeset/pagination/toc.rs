@@ -99,8 +99,7 @@ fn collect_toc_entries(headings: &[HeadingRecord], page_values: &BodyPageValues,
   let heading_pages = page_values.heading_pages();
   if headings.len() != heading_pages.len() {
     unreachable!(
-      "lowering は見出し記録 1 件につき Heading アンカーを 1 個だけ出し、break_pages は全アンカーを \
-       いずれかの本文ページへ載せるので数が一致する: headings={} pages={}",
+      "lowering emits exactly one Heading anchor per heading record and break_pages places every anchor on some body page, so the counts match: headings={} pages={}",
       headings.len(),
       heading_pages.len()
     )
