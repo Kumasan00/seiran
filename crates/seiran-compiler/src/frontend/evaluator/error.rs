@@ -197,7 +197,7 @@ pub(crate) enum EvalError {
     help("block elements such as headings and environments can only be written directly in the body text")
   )]
   BlockInInline {
-    /// 出現した要素の説明（例: `\section`、`環境 itemize`）
+    /// 出現した要素の説明（例: ``` `\section` ```、``environment `itemize` ``）
     what: String,
     /// 要素のソース位置
     #[label("not allowed in an inline context")]
@@ -275,7 +275,7 @@ pub(crate) enum EvalError {
     )
   )]
   UnsupportedInMath {
-    /// 出現した要素の説明（例: `\\（強制改行）`、`環境 itemize`）
+    /// 出現した要素の説明（例: ``` `\\` (row separator) ```、``environment `itemize` ``）
     what: String,
     /// 要素のソース位置
     #[label("not allowed in math")]
@@ -291,7 +291,7 @@ pub(crate) enum EvalError {
     )
   )]
   UnsupportedInMathText {
-    /// 出現した要素の説明（例: `\bold`、`\\（強制改行）`、`環境 itemize`、`インライン数式 $...$`）
+    /// 出現した要素の説明（例: ``` `\bold` ```、``` `\\` (forced line break) ```、``environment `itemize` ``、``inline math `$...$` ``）
     what: String,
     /// 要素のソース位置
     #[label("not allowed inside `\\text`")]
@@ -305,9 +305,9 @@ pub(crate) enum EvalError {
     help("a string may contain only characters, spaces and escaped special characters (such as `\\_` or `\\$`)")
   )]
   UnsupportedInString {
-    /// 文字列として読む位置（例: `\ref の引数`、``equation の任意引数 `label` の値``、`section の任意引数のキー`）
+    /// 文字列として読む位置（例: ``the argument of `\ref` ``、``the value of `label` in the optional argument of `equation` ``、``the key in the optional argument of `section` ``）
     target: String,
-    /// 出現した要素の説明（例: `\bold`、`インライン数式 $...$`、`\\（強制改行）`、`下付き _`）
+    /// 出現した要素の説明（例: ``` `\bold` ```、``inline math `$...$` ``、``` `\\` (forced line break) ```、``a subscript `_` ``）
     what: String,
     /// 要素のソース位置
     #[label("not allowed in a string")]

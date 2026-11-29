@@ -19,12 +19,12 @@ semantics::duplicate_label
 
 Error: semantics::unknown_citation_key
 
-  × undefined citation keys
+  × undefined citation key
    ╭─[tests/text/diagnostics/mixed_semantics.sei:5:47]
  4 │ 
  5 │ 存在しない文献キーを引用します \cite{totally-unknown-key}。
    ·                                ─────────────┬────────────
-   ·                                             ╰── undefined citation keys: `totally-unknown-key`
+   ·                                             ╰── undefined citation key: `totally-unknown-key`
  6 │ 
    ╰────
   help: check that the keys of `\cite` match the reference IDs in references.toml / .json

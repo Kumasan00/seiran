@@ -9,10 +9,10 @@ semantics::unknown_citation_key
  2 │ 
  3 │ 存在しない文献キーを引用します \cite{totally-unknown-key}。
    ·                                ─────────────┬────────────
-   ·                                             ╰── undefined citation keys: `totally-unknown-key`
+   ·                                             ╰── undefined citation key: `totally-unknown-key`
  4 │ 
  5 │ こちらも存在しない文献キーです \cite{another-unknown-key}。
    ·                                ─────────────┬────────────
-   ·                                             ╰── undefined citation keys: `another-unknown-key`
+   ·                                             ╰── undefined citation key: `another-unknown-key`
    ╰────
   help: check that the keys of `\cite` match the reference IDs in references.toml / .json

@@ -47,16 +47,17 @@ pub(super) type SemanticFailures = Failures<SemanticError>;
 pub(super) fn group_unknown_citations(sites: &[UnknownCitationSite]) -> Vec<(NodeId, SemanticError)> {
   // ソースごとの（最初の引用箇所, ラベル列, 未定義キーに `,` を含むものがあったか）。
   // `BTreeMap` の反復順が `SourceId` の順序（宣言順）そのもの。
-  let mut per_source: BTreeMap<SourceId, (NodeId, Vec<LabeledSpan>, bool)> = BTreeMap::new();
+  let mut per_source: BTreeMap<SourceId, (NodeId, Vec<LabeledSpan>, bool, usize)> = BTreeMap::new();
   for site in sites {
-    let (_, labels, has_comma_key) =
-      per_source.entry(site.source_id).or_insert_with(|| return (site.site, Vec::new(), false));
+    let (_, labels, has_comma_key, key_count) =
+      per_source.entry(site.source_id).or_insert_with(|| return (site.site, Vec::new(), false, 0));
     labels.push(LabeledSpan::new_with_span(Some(unknown_keys_label(&site.keys)), site.span));
     *has_comma_key |= site.keys.iter().any(|key| return key.contains(','));
+    *key_count += site.keys.len();
   }
   return per_source
     .into_iter()
-    .map(|(source_id, (first_site, labels, has_comma_key))| {
+    .map(|(source_id, (first_site, labels, has_comma_key, key_count))| {
       let comma_hint = if has_comma_key {
         ESCAPED_COMMA_HINT
       } else {
@@ -68,6 +69,7 @@ pub(super) fn group_unknown_citations(sites: &[UnknownCitationSite]) -> Vec<(Nod
           source_id,
           labels,
           comma_hint,
+          key_count,
         },
       );
     })
@@ -85,8 +87,15 @@ const ESCAPED_COMMA_HINT: &str = "; `\\,` is the character `,` inside a key; to 
 /// キーは `\,` で書いた `,` を含みうるので、区切りの `, ` だけでは `,` を含む 1 キーと
 /// 複数キーの境目が読めない。各キーをバッククォートで括り、境目を字面から一意にする。
 fn unknown_keys_label(keys: &[String]) -> String {
-  return format!("undefined citation keys: {}", keys.iter().map(|key| return format!("`{key}`")).join(", "));
+  return format!(
+    "undefined citation {}: {}",
+    citation_key_noun(keys.len()),
+    keys.iter().map(|key| return format!("`{key}`")).join(", ")
+  );
 }
+
+/// 未定義キーの個数に単複を合わせた名詞
+fn citation_key_noun(count: usize) -> &'static str { return if count == 1 { "key" } else { "keys" }; }
 
 /// 未定義キーを含む引用箇所 1 件
 #[derive(Debug, Clone)]
@@ -105,7 +114,7 @@ pub(super) struct UnknownCitationSite {
 #[derive(Debug, Error, Diagnostic)]
 pub(crate) enum SemanticError {
   /// `\cite{...}` のキーが参照定義に存在しない場合（1 ソース分をまとめて 1 度に報告する）
-  #[error("undefined citation keys")]
+  #[error("undefined citation {}", citation_key_noun(*.key_count))]
   #[diagnostic(
     code(semantics::unknown_citation_key),
     help("check that the keys of `\\cite` match the reference IDs in references.toml / .json{comma_hint}")
@@ -118,6 +127,8 @@ pub(crate) enum SemanticError {
     labels: Vec<LabeledSpan>,
     /// help の末尾に足す `\,` の案内（このソースの未定義キーに `,` を含むものが無ければ空文字列）
     comma_hint: &'static str,
+    /// このソースの未定義キーの延べ個数（本文の名詞の単複を決める。1 以上）
+    key_count: usize,
   },
 
   /// `\ref{label}` / `\hyperref{label}{...}` / `proof` の `[of=...]` が参照するラベルが未定義の場合
@@ -349,6 +360,21 @@ mod tests {
       span: Span::new(local, local + 1),
       keys: vec![key.to_string()],
     };
+  }
+
+  #[test]
+  fn one_undefined_key_reads_in_the_singular() {
+    let grouped = group_unknown_citations(&[site(0, 3, "a")]);
+
+    assert_eq!(grouped[0].1.to_string(), "undefined citation key");
+    assert_eq!(unknown_keys_label(&["a".to_string()]), "undefined citation key: `a`");
+  }
+
+  #[test]
+  fn undefined_keys_across_sites_of_one_source_read_in_the_plural() {
+    let grouped = group_unknown_citations(&[site(0, 3, "a"), site(0, 7, "b")]);
+
+    assert_eq!(grouped[0].1.to_string(), "undefined citation keys");
   }
 
   #[test]

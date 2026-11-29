@@ -239,7 +239,7 @@ fn script_lines(
   let subtable = match script_record.script(scripts.offset_data()) {
     Ok(subtable) => subtable,
     Err(source) => {
-      lines.push(format!("    (Script サブテーブルの読み取りに失敗しました: {source})"));
+      lines.push(format!("    (failed to read the Script subtable: {source})"));
       return Ok(lines);
     },
   };
@@ -253,7 +253,7 @@ fn script_lines(
         lines.push(format!("    Default Language System: {feature_tags:?}"));
       },
       Err(source) => {
-        lines.push(format!("    (既定 Language System の読み取りに失敗しました: {source})"));
+        lines.push(format!("    (failed to read the default Language System: {source})"));
       },
     }
   }
@@ -268,7 +268,7 @@ fn script_lines(
         lines.push(format!("    {lang_tag}: {feature_tags:?}"));
       },
       Err(source) => {
-        lines.push(format!("    {lang_tag}: (Language System の読み取りに失敗しました: {source})"));
+        lines.push(format!("    {lang_tag}: (failed to read the Language System: {source})"));
       },
     }
   }
@@ -451,7 +451,7 @@ mod tests {
     assert_eq!(lines.len(), 2, "script タグの行と失敗を伝えるマーカー行の 2 行が出るはず");
     assert_eq!(lines[0], "  Script: latn");
     assert!(
-      lines[1].starts_with("    (Script サブテーブルの読み取りに失敗しました:"),
+      lines[1].starts_with("    (failed to read the Script subtable:"),
       "黙って飛ばさず読み取り失敗を出力に残すはず: {}",
       lines[1]
     );
@@ -468,7 +468,7 @@ mod tests {
 
     assert_eq!(lines.len(), 2, "既定 Language System の失敗も 1 行として残るはず");
     assert!(
-      lines[1].starts_with("    (既定 Language System の読み取りに失敗しました:"),
+      lines[1].starts_with("    (failed to read the default Language System:"),
       "打ち切らずマーカー行にするはず: {}",
       lines[1]
     );
@@ -484,7 +484,7 @@ mod tests {
     assert_eq!(lines.len(), 3, "script タグの行と言語 2 件の行が出るはず");
     assert_eq!(lines[1], "    JAN : [\"liga\"]", "読めた言語は一覧に出る");
     assert!(
-      lines[2].starts_with("    TRK : (Language System の読み取りに失敗しました:"),
+      lines[2].starts_with("    TRK : (failed to read the Language System:"),
       "読めなかった言語はタグ付きのマーカー行になるはず: {}",
       lines[2]
     );

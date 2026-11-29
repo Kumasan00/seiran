@@ -1324,7 +1324,7 @@ mod tests {
     };
     assert_eq!(*source_id, SourceId::new(0));
     assert_eq!(labels.len(), 1);
-    assert_eq!(labels[0].label(), Some("undefined citation keys: `missing-key`"));
+    assert_eq!(labels[0].label(), Some("undefined citation key: `missing-key`"));
     let start = labels[0].offset();
     let end = start + labels[0].len();
     assert!(

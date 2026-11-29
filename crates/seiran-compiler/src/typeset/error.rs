@@ -253,11 +253,8 @@ pub(crate) enum TypesetError {
   },
 
   /// `page` が PDF のページ数を超えています。
-  #[error("`{path}` has no page {page} (the PDF has {page_count} pages)")]
-  #[diagnostic(
-    code(typeset::image::pdf_page_out_of_range),
-    help("set `page` to a value between 1 and {page_count}")
-  )]
+  #[error("`{path}` has no page {page} (the PDF has {})", page_count_phrase(*.page_count))]
+  #[diagnostic(code(typeset::image::pdf_page_out_of_range), help("set `page` to at most {page_count}"))]
   PdfPageOutOfRange {
     /// 画像ファイルのパス。
     path: String,
@@ -329,11 +326,18 @@ impl TypesetError {
   }
 }
 
+/// ページ数を単複を合わせて `1 page` / `2 pages` の形にする
+fn page_count_phrase(page_count: usize) -> String {
+  let noun = if page_count == 1 { "page" } else { "pages" };
+  return format!("{page_count} {noun}");
+}
+
 #[cfg(test)]
 mod tests {
   use miette::Diagnostic;
 
-  use super::DimensionOverflow;
+  use super::{DimensionOverflow, TypesetError};
+  use crate::source::SourceId;
 
   #[test]
   fn dimension_overflow_without_origin_has_no_label() {
@@ -342,5 +346,31 @@ mod tests {
     assert_eq!(error.source_id(), None);
     assert!(error.labels().is_none_or(|mut labels| return labels.next().is_none()));
     assert_eq!(error.code().map(|code| return code.to_string()), Some("typeset::length::out_of_range".to_string()));
+  }
+
+  /// `page_count` ページの PDF に `page` を指定した範囲外の誤り
+  fn out_of_range(page: u32, page_count: usize) -> TypesetError {
+    return TypesetError::PdfPageOutOfRange {
+      path: "x.pdf".to_string(),
+      page,
+      page_count,
+      source_id: SourceId::new(0),
+      span: (0, 1).into(),
+    };
+  }
+
+  #[test]
+  fn page_out_of_range_reads_in_the_singular_for_a_one_page_pdf() {
+    let error = out_of_range(2, 1);
+
+    assert_eq!(error.to_string(), "`x.pdf` has no page 2 (the PDF has 1 page)");
+    assert_eq!(error.help().map(|help| return help.to_string()), Some("set `page` to at most 1".to_string()));
+  }
+
+  #[test]
+  fn page_out_of_range_reads_in_the_plural_for_a_longer_pdf() {
+    let error = out_of_range(5, 2);
+
+    assert_eq!(error.to_string(), "`x.pdf` has no page 5 (the PDF has 2 pages)");
   }
 }

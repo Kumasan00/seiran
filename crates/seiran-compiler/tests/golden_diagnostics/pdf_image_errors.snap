@@ -73,7 +73,7 @@ Error: typeset::image::pdf_page_out_of_range
     · ╰── this image
  41 │ \end{figure}
     ╰────
-  help: set `page` to a value between 1 and 2
+  help: set `page` to at most 2
 
 Error: typeset::image::empty_pdf_page
 

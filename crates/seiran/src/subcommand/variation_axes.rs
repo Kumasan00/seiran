@@ -244,7 +244,7 @@ fn subfamily_name(name: &Name<'_>, name_id: NameId) -> String {
   };
   return match record.string(name.string_data()) {
     Ok(text) => text.to_string(),
-    Err(source) => format!("NameID({name_id}) (name 文字列の読み取りに失敗しました: {source})"),
+    Err(source) => format!("NameID({name_id}) (failed to read the name string: {source})"),
   };
 }
 
@@ -424,7 +424,7 @@ mod tests {
     let shown = subfamily_name(&name, NameId::new(256));
 
     assert!(
-      shown.starts_with(&format!("NameID({}) (name 文字列の読み取りに失敗しました:", NameId::new(256))),
+      shown.starts_with(&format!("NameID({}) (failed to read the name string:", NameId::new(256))),
       "「レコードが無い」と同じ表示に畳まない: {shown}"
     );
   }
