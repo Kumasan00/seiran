@@ -19,18 +19,18 @@ use crate::{
 #[derive(Debug, Error, Diagnostic)]
 pub(crate) enum ReadCitationStyleError {
   /// 引用（`\cite`）があるのに CSL スタイルが設定されていない場合。
-  #[error("引用がありますが CSL スタイルが設定されていません。")]
+  #[error("the document has citations but no CSL style is set")]
   #[diagnostic(
     code(semantics::citation::style::missing_csl_path),
-    help("style.toml の [reference].csl_path に CSL スタイル（.csl）ファイルのパスを設定してください。")
+    help("set the path of a CSL style file (.csl) in `[reference].csl_path` in style.toml")
   )]
   MissingCslPath,
 
   /// CSL スタイル（`.csl`）ファイルの読み込みに失敗した場合。
-  #[error("CSL スタイルファイルの読み込みに失敗しました: {path}")]
+  #[error("failed to read CSL style file `{path}`")]
   #[diagnostic(
     code(semantics::citation::style::read_style_file),
-    help("style.toml の [reference].csl_path が指す .csl ファイルのパスと読み取り権限を確認してください。")
+    help("check the path and read permission of the .csl file named by `[reference].csl_path` in style.toml")
   )]
   ReadStyleFile {
     /// スタイルファイルのパス
@@ -41,10 +41,10 @@ pub(crate) enum ReadCitationStyleError {
   },
 
   /// CSL スタイル（`.csl`）の解析に失敗した場合。
-  #[error("CSL スタイルファイルの解析に失敗しました: {path}")]
+  #[error("failed to parse CSL style file `{path}`")]
   #[diagnostic(
     code(semantics::citation::style::parse_style),
-    help(".csl が有効な独立 CSL スタイル（independent style）であることを確認してください。")
+    help("check that the .csl file is a valid independent CSL style")
   )]
   ParseStyle {
     /// スタイルファイルのパス
@@ -55,10 +55,10 @@ pub(crate) enum ReadCitationStyleError {
   },
 
   /// CSL ロケール（`.xml`）ファイルの読み込みに失敗した場合。
-  #[error("CSL ロケールファイルの読み込みに失敗しました: {path}")]
+  #[error("failed to read CSL locale file `{path}`")]
   #[diagnostic(
     code(semantics::citation::style::read_locale_file),
-    help("style.toml の [reference].locale_path が指す CSL ロケール XML のパスと読み取り権限を確認してください。")
+    help("check the path and read permission of the CSL locale XML named by `[reference].locale_path` in style.toml")
   )]
   ReadLocaleFile {
     /// ロケールファイルのパス
@@ -69,10 +69,10 @@ pub(crate) enum ReadCitationStyleError {
   },
 
   /// CSL ロケール（`.xml`）の解析に失敗した場合。
-  #[error("CSL ロケールファイルの解析に失敗しました: {path}")]
+  #[error("failed to parse CSL locale file `{path}`")]
   #[diagnostic(
     code(semantics::citation::style::parse_locale),
-    help("ファイルが有効な CSL ロケール（locales-xx-YY.xml 形式）であることを確認してください。")
+    help("check that the file is a valid CSL locale (of the form `locales-xx-YY.xml`)")
   )]
   ParseLocale {
     /// ロケールファイルのパス

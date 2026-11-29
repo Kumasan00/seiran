@@ -118,7 +118,8 @@ impl<'de> Deserialize<'de> for Season {
       type Value = Season;
 
       fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        return formatter.write_str("`season` には季節番号の整数 1〜4（1: 春 / 2: 夏 / 3: 秋 / 4: 冬）");
+        return formatter
+          .write_str("an integer season number from 1 to 4 for `season` (1: spring, 2: summer, 3: autumn, 4: winter)");
       }
 
       fn visit_u64<E>(self, value: u64) -> Result<Self::Value, E>
@@ -172,7 +173,7 @@ impl<'de> Deserialize<'de> for Circa {
       type Value = Circa;
 
       fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        return formatter.write_str("`circa` には真偽値（true / false）");
+        return formatter.write_str("a boolean (`true` / `false`) for `circa`");
       }
 
       fn visit_bool<E>(self, value: bool) -> Result<Self::Value, E>
@@ -198,15 +199,13 @@ impl<'de> Deserialize<'de> for Circa {
 /// 年が i16 の範囲の整数でない・月が整数 1〜12 でない・日が整数 1〜31 でない場合。
 fn single_date(mut dates: Vec<Vec<DatePart>>) -> Result<Vec<i16>, String> {
   if dates.len() > 1 {
-    return Err(String::from(
-      "日付範囲はサポートされていません。`date-parts` には単一の日付（内側配列 1 つ）のみ指定してください",
-    ));
+    return Err(String::from("date ranges are not supported; give a single date (one inner array) in `date-parts`"));
   }
   let Some(parts) = dates.pop() else {
-    return Err(String::from("`date-parts` が空です。単一の日付（例: `[[2024, 1, 15]]`）を指定してください"));
+    return Err(String::from("`date-parts` is empty; give a single date such as `[[2024, 1, 15]]`"));
   };
   if !(1..=3).contains(&parts.len()) {
-    return Err(String::from("`date-parts` の日付は年・月・日の 1〜3 要素で指定してください"));
+    return Err(String::from("a date in `date-parts` must have 1 to 3 elements (year, month, day)"));
   }
   // 要素数は 1〜3 に確定済みなので、範囲表（年・月・日）との zip で全要素を照合できる
   return parts
@@ -220,12 +219,15 @@ fn single_date(mut dates: Vec<Vec<DatePart>>) -> Result<Vec<i16>, String> {
 ///
 /// 年は整形器の担体（citationberg の `VecDate(Vec<i16>)`）が持てる i16 全域（負数は紀元前）。月・日は
 /// 整形器が `(値 - 1) as u8` で 0 始まりへ変換するので、範囲外は折り返すかそのまま書誌に出る。
-const DATE_PART_RANGES: [(&str, RangeInclusive<i16>); 3] =
-  [("年", i16::MIN..=i16::MAX), ("月", 1..=12), ("日", 1..=31)];
+const DATE_PART_RANGES: [(&str, RangeInclusive<i16>); 3] = [
+  ("year", i16::MIN..=i16::MAX),
+  ("month", 1..=12),
+  ("day", 1..=31),
+];
 
 /// `date-parts` の要素 1 つが範囲内の整数であることを検査し、`i16` に確定させる。
 ///
-/// 文字列は数値として読める値でも拒否する。`label` は診断に出す要素名（「年」/「月」/「日」）。
+/// 文字列は数値として読める値でも拒否する。`label` は診断に出す要素名（`year` / `month` / `day`）。
 ///
 /// # Errors
 ///
@@ -237,11 +239,11 @@ fn check_part(part: &DatePart, label: &str, range: &RangeInclusive<i16>) -> Resu
       Ok(narrowed) if range.contains(&narrowed) => Ok(narrowed),
       // i16 に収まらない値と、収まるが範囲外の値は同じ「範囲外」として報告する
       Ok(_) | Err(_) => Err(format!(
-        "`date-parts` の{label} `{value}` は範囲外です。{label}は {start}〜{end} の整数で指定してください"
+        "the {label} `{value}` in `date-parts` is out of range; the {label} must be an integer between {start} and {end}"
       )),
     },
     DatePart::String(text) => Err(format!(
-      "`date-parts` の{label}に文字列 `\"{text}\"` は指定できません。{label}は {start}〜{end} の整数で指定してください"
+      "the {label} in `date-parts` must not be the string `\"{text}\"`; the {label} must be an integer between {start} and {end}"
     )),
   };
 }
@@ -258,7 +260,7 @@ impl<'de> Deserialize<'de> for Date {
       type Value = Date;
 
       fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        return formatter.write_str("CSL の構造化日付オブジェクト");
+        return formatter.write_str("a CSL structured date object");
       }
 
       fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error>
@@ -292,7 +294,7 @@ impl<'de> Deserialize<'de> for Date {
             },
             "raw" | "literal" => {
               return Err(<A::Error as serde::de::Error>::custom(format!(
-                "日付の `{key}` は受理しません。日付は `date-parts` で指定してください（例: `[[2024, 1, 15]]`）"
+                "`{key}` is not accepted in a date; write the date with `date-parts` (e.g. `[[2024, 1, 15]]`)"
               )));
             },
             unknown => {
@@ -301,15 +303,13 @@ impl<'de> Deserialize<'de> for Date {
           }
         }
         let Some(parts) = parts else {
-          return Err(<A::Error as serde::de::Error>::custom(
-            "日付には `date-parts` が必要です（例: `[[2024, 1, 15]]`）",
-          ));
+          return Err(<A::Error as serde::de::Error>::custom("a date requires `date-parts` (e.g. `[[2024, 1, 15]]`)"));
         };
         // 季節は月の代わりに描画されるので、月を持つ日付の季節は整形器に黙って捨てられる。
         // キー順に依らず判定するため、全キーを読み終えてから検査する
         if season.is_some() && parts.len() > 1 {
           return Err(<A::Error as serde::de::Error>::custom(
-            "`season` は月の無い日付（`date-parts` が年だけ）にだけ指定できます。月があると季節は表示されません",
+            "`season` can only be set on a date without a month (`date-parts` with only a year); with a month, the season is not shown",
           ));
         }
         return Ok(Date {

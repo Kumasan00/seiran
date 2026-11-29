@@ -4,38 +4,38 @@ expression: rendered
 ---
 semantics::duplicate_label
 
-  × ラベルが重複しています: dup
+  × duplicate label `dup`
    ╭─[tests/text/diagnostics/mixed_semantics.sei:3:1]
  1 │ \section[label=dup]{最初の見出し}
    · ────────────────┬────────────────
-   ·                 ╰── 最初の定義はここです
+   ·                 ╰── first defined here
  2 │ 
  3 │ \section[label=dup]{同じラベルを付けた 2 つ目の見出し}
    · ───────────────────────────┬──────────────────────────
-   ·                            ╰── このラベルは既に定義されています
+   ·                            ╰── this label is already defined
  4 │ 
    ╰────
-  help: label=... の値はドキュメント全体で一意にしてください
+  help: make each `label=...` value unique in the whole document
 
 Error: semantics::unknown_citation_key
 
-  × 未定義の引用キーがあります
+  × undefined citation keys
    ╭─[tests/text/diagnostics/mixed_semantics.sei:5:47]
  4 │ 
  5 │ 存在しない文献キーを引用します \cite{totally-unknown-key}。
    ·                                ─────────────┬────────────
-   ·                                             ╰── 未定義の引用キー: `totally-unknown-key`
+   ·                                             ╰── undefined citation keys: `totally-unknown-key`
  6 │ 
    ╰────
-  help: \cite のキーが references.toml / .json の参照 ID と一致しているか確認してください
+  help: check that the keys of `\cite` match the reference IDs in references.toml / .json
 
 Error: semantics::unresolved_ref
 
-  × 未解決の参照です: ラベル `undefined-label`
+  × unresolved reference to label `undefined-label`
    ╭─[tests/text/diagnostics/mixed_semantics.sei:7:38]
  6 │ 
  7 │ 定義されていないラベルを \ref{undefined-label} で参照します。
    ·                          ──────────┬──────────
-   ·                                    ╰── この参照が未解決です
+   ·                                    ╰── unresolved reference
    ╰────
-  help: 対応する label が定義されているか確認してください。
+  help: check that a matching label is defined

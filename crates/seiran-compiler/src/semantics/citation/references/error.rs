@@ -9,11 +9,8 @@ use crate::project::ProjectSourceError;
 #[derive(Debug, Error, Diagnostic)]
 pub(crate) enum ReadReferencesError {
   /// 参照定義ファイルの読み込みに失敗した場合
-  #[error("参照定義ファイルの読み込みに失敗しました: {path}")]
-  #[diagnostic(
-    code(semantics::citation::references::read_file),
-    help("ファイルのパスと読み取り権限を確認してください。")
-  )]
+  #[error("failed to read references file `{path}`")]
+  #[diagnostic(code(semantics::citation::references::read_file), help("check the file path and read permission"))]
   ReadFile {
     /// ファイルパス
     path: String,
@@ -22,8 +19,8 @@ pub(crate) enum ReadReferencesError {
     source: ProjectSourceError,
   },
   /// TOML 解析に失敗した場合
-  #[error("参照定義ファイルの TOML 解析に失敗しました: {path}")]
-  #[diagnostic(code(semantics::citation::references::parse_toml), help("TOML の構文を確認してください。"))]
+  #[error("failed to parse references file `{path}` as TOML")]
+  #[diagnostic(code(semantics::citation::references::parse_toml), help("check the TOML syntax"))]
   ParseToml {
     /// ファイルパス
     path: String,
@@ -32,8 +29,8 @@ pub(crate) enum ReadReferencesError {
     source: toml::de::Error,
   },
   /// JSON 解析に失敗した場合
-  #[error("参照定義ファイルの JSON 解析に失敗しました: {path}")]
-  #[diagnostic(code(semantics::citation::references::parse_json), help("JSON の構文を確認してください。"))]
+  #[error("failed to parse references file `{path}` as JSON")]
+  #[diagnostic(code(semantics::citation::references::parse_json), help("check the JSON syntax"))]
   ParseJson {
     /// ファイルパス
     path: String,
@@ -42,10 +39,10 @@ pub(crate) enum ReadReferencesError {
     source: serde_json::Error,
   },
   /// サポートされていない拡張子
-  #[error("参照定義ファイルの拡張子がサポートされていません: {path}")]
+  #[error("unsupported references file extension: `{path}`")]
   #[diagnostic(
     code(semantics::citation::references::unsupported_extension),
-    help("拡張子を `.toml` または `.json` のいずれかに変更してください。")
+    help("change the extension to `.toml` or `.json`")
   )]
   UnsupportedExtension {
     /// ファイルパス

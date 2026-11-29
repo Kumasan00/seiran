@@ -165,7 +165,7 @@ mod tests {
     let Err(ReadReferencesError::ParseToml { source, .. }) = result else {
       panic!("expected ParseToml, got {result:?}");
     };
-    assert!(source.to_string().contains("空文字列"));
+    assert!(source.to_string().contains("must not be empty"));
   }
 
   #[test]
@@ -180,7 +180,7 @@ mod tests {
     let Err(ReadReferencesError::ParseToml { source, .. }) = result else {
       panic!("expected ParseToml, got {result:?}");
     };
-    assert!(source.to_string().contains("空白のみ"));
+    assert!(source.to_string().contains("only whitespace"));
   }
 
   #[test]
@@ -254,7 +254,7 @@ mod tests {
     let Err(ReadReferencesError::ParseToml { source, .. }) = result else {
       panic!("expected ParseToml, got {result:?}");
     };
-    assert!(source.to_string().contains("両方"));
+    assert!(source.to_string().contains("cannot both be set"));
   }
 
   #[test]
@@ -322,7 +322,7 @@ mod tests {
     let Err(ReadReferencesError::ParseToml { source, .. }) = result else {
       panic!("expected ParseToml, got {result:?}");
     };
-    assert!(source.to_string().contains("日付範囲"));
+    assert!(source.to_string().contains("date ranges are not supported"));
   }
 
   #[test]
@@ -358,10 +358,10 @@ mod tests {
     for body in ["season = 1", "circa = true"] {
       let message = issued_toml_error(body);
 
-      assert!(message.contains("`date-parts` が必要"), "{body}: {message}");
+      assert!(message.contains("requires `date-parts`"), "{body}: {message}");
     }
     let message = issued_json_error("{}");
-    assert!(message.contains("`date-parts` が必要"), "{message}");
+    assert!(message.contains("requires `date-parts`"), "{message}");
   }
 
   #[test]
@@ -384,7 +384,7 @@ mod tests {
   fn parse_references_rejects_empty_date_parts() {
     let message = issued_toml_error("date-parts = []");
 
-    assert!(message.contains("`date-parts` が空"), "{message}");
+    assert!(message.contains("`date-parts` is empty"), "{message}");
   }
 
   #[test]
@@ -393,7 +393,7 @@ mod tests {
     for body in ["date-parts = [[]]", "date-parts = [[2024, 1, 15, 3]]"] {
       let message = issued_toml_error(body);
 
-      assert!(message.contains("1〜3 要素"), "{body}: {message}");
+      assert!(message.contains("1 to 3 elements"), "{body}: {message}");
     }
   }
 
@@ -401,12 +401,12 @@ mod tests {
   fn parse_references_rejects_out_of_range_month_and_day_in_toml() {
     // 整形器は月・日を `(v - 1) as u8` で変換するので、0 は 255 に折り返し 13 以上もそのまま書誌に出る
     for (body, label, range, value) in [
-      ("date-parts = [[2014, 0]]", "月", "1〜12", "0"),
-      ("date-parts = [[2014, 13]]", "月", "1〜12", "13"),
-      ("date-parts = [[2014, -1]]", "月", "1〜12", "-1"),
-      ("date-parts = [[2014, 5, 0]]", "日", "1〜31", "0"),
-      ("date-parts = [[2014, 5, 32]]", "日", "1〜31", "32"),
-      ("date-parts = [[2014, 5, -1]]", "日", "1〜31", "-1"),
+      ("date-parts = [[2014, 0]]", "month", "between 1 and 12", "0"),
+      ("date-parts = [[2014, 13]]", "month", "between 1 and 12", "13"),
+      ("date-parts = [[2014, -1]]", "month", "between 1 and 12", "-1"),
+      ("date-parts = [[2014, 5, 0]]", "day", "between 1 and 31", "0"),
+      ("date-parts = [[2014, 5, 32]]", "day", "between 1 and 31", "32"),
+      ("date-parts = [[2014, 5, -1]]", "day", "between 1 and 31", "-1"),
     ] {
       let message = issued_toml_error(body);
 
@@ -449,8 +449,8 @@ mod tests {
       let message = issued_toml_error(body);
 
       assert!(message.contains("`date-parts`"), "{body}: {message}");
-      assert!(message.contains("年"), "{body}: {message}");
-      assert!(message.contains("-32768〜32767"), "{body}: {message}");
+      assert!(message.contains("year"), "{body}: {message}");
+      assert!(message.contains("between -32768 and 32767"), "{body}: {message}");
       assert!(message.contains(&format!("`{value}`")), "{body}: {message}");
     }
   }
@@ -466,8 +466,8 @@ mod tests {
       let message = issued_toml_error(body);
 
       assert!(message.contains("`date-parts`"), "{body}: {message}");
-      assert!(message.contains("年"), "{body}: {message}");
-      assert!(message.contains("整数"), "{body}: {message}");
+      assert!(message.contains("year"), "{body}: {message}");
+      assert!(message.contains("integer"), "{body}: {message}");
     }
   }
 
@@ -521,7 +521,7 @@ mod tests {
       let message = issued_toml_error(&format!("date-parts = [[2014]]\nseason = {value}"));
 
       assert!(message.contains("`season`"), "{value}: {message}");
-      assert!(message.contains("1〜4"), "{value}: {message}");
+      assert!(message.contains("from 1 to 4"), "{value}: {message}");
     }
   }
 
@@ -537,7 +537,7 @@ mod tests {
       let message = issued_toml_error(body);
 
       assert!(message.contains("`season`"), "{body}: {message}");
-      assert!(message.contains("月の無い日付"), "{body}: {message}");
+      assert!(message.contains("date without a month"), "{body}: {message}");
     }
   }
 
@@ -560,7 +560,7 @@ mod tests {
       let message = issued_toml_error(&format!("date-parts = [[2014]]\ncirca = {value}"));
 
       assert!(message.contains("`circa`"), "{value}: {message}");
-      assert!(message.contains("真偽値"), "{value}: {message}");
+      assert!(message.contains("a boolean"), "{value}: {message}");
     }
   }
 
@@ -638,7 +638,7 @@ mod tests {
         let message = source.to_string();
         assert!(message.contains(&format!("{key} = {value}")), "{key} = {value}: {message}");
         assert!(message.contains(&format!("`{shown}`")), "{key} = {value}: {message}");
-        assert!(message.contains("整数・有限の数・文字列"), "{key} = {value}: {message}");
+        assert!(message.contains("an integer, a finite number or a string"), "{key} = {value}: {message}");
       }
     }
   }
@@ -679,7 +679,7 @@ mod tests {
         panic!("volume = {value}: expected ParseToml, got {result:?}");
       };
       let message = source.to_string();
-      assert!(message.contains("整数・有限の数・文字列"), "volume = {value}: {message}");
+      assert!(message.contains("an integer, a finite number or a string"), "volume = {value}: {message}");
       assert!(!message.contains("untagged"), "volume = {value}: {message}");
     }
     let json = json_doc("{\"ref1\": {\"type\": \"book\", \"volume\": true}}");
@@ -689,7 +689,7 @@ mod tests {
     };
     let message = source.to_string();
     // JSON はスニペットを持たないので、受理集合の文言と行・列位置で示す
-    assert!(message.contains("整数・有限の数・文字列"), "{message}");
+    assert!(message.contains("an integer, a finite number or a string"), "{message}");
     assert!(message.contains("line"), "{message}");
   }
 

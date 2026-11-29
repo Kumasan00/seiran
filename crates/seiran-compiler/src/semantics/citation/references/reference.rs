@@ -45,7 +45,7 @@ where
     type Value = HashMap<String, Reference>;
 
     fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-      return formatter.write_str("参照 ID をキーとするテーブル");
+      return formatter.write_str("a table keyed by reference ID");
     }
 
     fn visit_map<A>(self, mut access: A) -> Result<Self::Value, A::Error>
@@ -55,13 +55,13 @@ where
       let mut map: HashMap<String, Reference> = HashMap::with_capacity(access.size_hint().unwrap_or(0));
       while let Some((id, reference)) = access.next_entry::<String, Reference>()? {
         if id.is_empty() {
-          return Err(A::Error::custom("参照 ID（テーブルキー）に空文字列は使用できません"));
+          return Err(A::Error::custom("a reference ID (table key) must not be empty"));
         }
         if id.trim().is_empty() {
-          return Err(A::Error::custom(format!("参照 ID（テーブルキー）に空白のみの文字列は使用できません: {id:?}")));
+          return Err(A::Error::custom(format!("a reference ID (table key) must not be only whitespace: {id:?}")));
         }
         if map.contains_key(&id) {
-          return Err(A::Error::custom(format!("参照 ID が重複しています: {id}")));
+          return Err(A::Error::custom(format!("duplicate reference ID `{id}`")));
         }
         map.insert(id, reference);
       }
@@ -534,7 +534,7 @@ impl<'de> Deserialize<'de> for NumberOrString {
       type Value = NumberOrString;
 
       fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        return formatter.write_str("数値変数には整数・有限の数・文字列");
+        return formatter.write_str("an integer, a finite number or a string for a numeric variable");
       }
 
       fn visit_i64<E>(self, value: i64) -> Result<Self::Value, E>
@@ -562,7 +562,7 @@ impl<'de> Deserialize<'de> for NumberOrString {
       {
         return FiniteFloat::new(value).map(NumberOrString::Float).ok_or_else(|| {
           return E::custom(format!(
-            "数値変数に有限でない数 `{value}` は指定できません。整数・有限の数・文字列で指定してください"
+            "a numeric variable must not be the non-finite number `{value}`; use an integer, a finite number or a string"
           ));
         });
       }

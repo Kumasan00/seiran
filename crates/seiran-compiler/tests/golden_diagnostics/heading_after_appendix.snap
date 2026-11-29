@@ -4,16 +4,16 @@ expression: rendered
 ---
 semantics::heading_after_appendix
 
-  × 付録の後ろに \chapter は置けません
+  × `\chapter` cannot be placed after the appendix
    ╭─[tests/text/diagnostics/heading_after_appendix.sei:5:1]
  2 │ 
  3 │ \appendix{証明}
    · ───────┬───────
-   ·        ╰── 最初の付録はここです
+   ·        ╰── first appendix here
  4 │ 
  5 │ \chapter{結論}
    · ───────┬──────
-   ·        ╰── この見出しは最初の付録より後ろにあります
+   ·        ╰── this heading comes after the first appendix
    ╰────
-  help: 付録（\appendix）は本文の部・章をすべて書いた後ろに置いてください。付録の中の区分は
-        \section 以下で書きます
+  help: place the appendix (`\appendix`) after all parts and chapters of the main text; divide the
+        appendix with `\section` and below

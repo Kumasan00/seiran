@@ -4,12 +4,12 @@ expression: rendered
 ---
 semantics::invalid_ref_range
 
-  × 範囲参照が不正です: 始点 `tab:a` から終点 `tab:b` までの間で番号がリセットされています
+  × invalid range reference: numbering restarts between start `tab:a` and end `tab:b`
     ╭─[tests/text/diagnostics/ref_range_invalid.sei:15:23]
  14 │ 
  15 │ 章をまたぐ範囲 \refrange{tab:a}{tab:b} は拒否される。
     ·                ───────────┬───────────
-    ·                           ╰── この範囲は成り立ちません
+    ·                           ╰── this range is invalid
     ╰────
-  help: \refrange の 2 つのラベルには、同じ種類で番号が途切れずに続く項目の始点と終点を、始点を先
-        にして指定してください
+  help: give the two labels of `\refrange` as the start and end of consecutively numbered items of
+        the same kind, with the start first

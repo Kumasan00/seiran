@@ -4,19 +4,19 @@ expression: rendered
 ---
 semantics::duplicate_label
 
-  × ラベルが重複しています: shared
+  × duplicate label `shared`
    ╭─[tests/text/diagnostics/duplicate_label_b.sei:3:1]
  2 │ 
  3 │ \section[label=shared]{ソース B で同じラベルを付けた見出し}
    · ─────────────────────────────┬─────────────────────────────
-   ·                              ╰── このラベルは既に定義されています
+   ·                              ╰── this label is already defined
    ╰────
-  help: label=... の値はドキュメント全体で一意にしてください
+  help: make each `label=...` value unique in the whole document
 
 Advice: 
-  ☞ ラベル `shared` の最初の定義
+  ☞ first definition of label `shared`
    ╭─[tests/text/diagnostics/duplicate_label_a.sei:1:1]
  1 │ \section[label=shared]{ソース A の見出し}
    · ────────────────────┬────────────────────
-   ·                     ╰── 最初の定義はここです
+   ·                     ╰── first defined here
    ╰────
