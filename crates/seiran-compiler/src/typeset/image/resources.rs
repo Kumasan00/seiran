@@ -60,7 +60,9 @@ impl ImageResources {
       .into_keys()
       .map(|(path, page_index)| {
         let Some(asset) = assets.get(&path) else {
-          unreachable!("自然寸法を登録した図の単位は、同じ読込で資源も登録している: {path}");
+          unreachable!(
+            "a figure whose natural size is registered has its resource registered in the same load: {path}"
+          );
         };
         let asset = asset.clone();
         return (path, page_index, asset);
@@ -182,7 +184,7 @@ pub(crate) fn load_image_resources(
   if let Some(failures) = Failures::from_vec(errors) {
     return Err(failures);
   }
-  debug!(image_count = natural_sizes.len(), "画像の自然寸法を確定");
+  debug!(image_count = natural_sizes.len(), "fixed the natural image sizes");
   return Ok((
     ImageResources {
       natural_sizes,
@@ -217,7 +219,7 @@ pub(in crate::typeset) fn resolve_image_size(
 ) -> Result<(Length, Length), LengthOverflow> {
   let Some(natural) = images.natural_size(path, page_index) else {
     unreachable!(
-      "描画対象の画像は collect_image_requests が同じ HIR の Figure から全件集め load_image_resources が読み込む: {path} {page_index:?}"
+      "every image to draw is collected by collect_image_requests from the Figure nodes of the same HIR and loaded by load_image_resources: {path} {page_index:?}"
     );
   };
   let (width, height) = fit_image_size(width.map(Length::to_pt), height.map(Length::to_pt), natural, available.to_pt());
@@ -435,7 +437,9 @@ mod tests {
   }
 
   #[test]
-  #[should_panic(expected = "描画対象の画像は collect_image_requests が同じ HIR の Figure から全件集め")]
+  #[should_panic(
+    expected = "every image to draw is collected by collect_image_requests from the Figure nodes of the same HIR"
+  )]
   fn resolve_image_size_panics_when_path_is_absent_from_resources() {
     // `collect_image_requests` が `Figure` を取りこぼしたのと同じ状態を作る
     let (resources, _) =

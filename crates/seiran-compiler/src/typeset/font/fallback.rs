@@ -132,7 +132,7 @@ pub(super) fn shape(
   point_size: f32,
   script_level: Option<ScriptLevel>,
 ) -> ShapedText {
-  let primary = shapers.first().expect("FaceMap の不変条件で本文の枠は 1 候補以上");
+  let primary = shapers.first().expect("FaceMap guarantees at least one candidate for a body slot");
   primary.shape(buffer, text, point_size, script_level);
   let direction = buffer.direction();
   let glyphs = shaped_glyphs(buffer, text);
@@ -185,7 +185,7 @@ pub(super) fn shape(
   // どの候補でも描けないクラスタは、先頭の候補の字形（.notdef）のまま組む
   if !pending.is_empty() {
     let rest = selection.settle_primary(primary, &glyphs, pending, |_| return true);
-    assert!(rest.is_empty(), "すべてのクラスタを受け入れたので残りは無い");
+    assert!(rest.is_empty(), "every cluster was accepted, so nothing remains");
   }
   return selection.finish();
 }

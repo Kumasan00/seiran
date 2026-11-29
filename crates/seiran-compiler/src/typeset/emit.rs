@@ -121,7 +121,9 @@ fn build_publication(
   };
 
   let Some(publication) = Publication::new(publication_pages, outline, metadata, resources) else {
-    unreachable!("内部リンクとしおりの到達先は build_destination_index が実ページの anchor から作る");
+    unreachable!(
+      "internal link and bookmark destinations are built by build_destination_index from the anchors of actual pages"
+    );
   };
   return Ok(publication);
 }
@@ -173,9 +175,7 @@ fn build_page(
 
   let Some(publication_page) = PublicationPage::new(page_box, ops, links) else {
     unreachable!(
-      "ページ矩形は config.pdf.width / height（garde の positive）、画像の描画矩形は \\image の \
-       width / height（frontend の正値検査）と、正の利用幅か（字下げが使い切ったときの）段幅を基準にした自然寸法からの推論が\
-       正を保証する"
+      "page rectangles are positive by config.pdf.width / height (garde positive), and image draw rectangles by \\image's width / height (frontend positive-value check) or by inference from the natural size relative to a positive available width or, when indentation uses it up, the column width"
     );
   };
   return Ok(publication_page);
@@ -191,9 +191,7 @@ fn build_page(
 fn rect(x: f32, y: f32, width: f32, height: f32) -> PublicationRect {
   let Some(rect) = PublicationRect::new(x, y, width, height) else {
     unreachable!(
-      "描画矩形の幅・高さは style の garde（non_negative）・PreparedGeometry::prepare・罫線の is_positive ゲート・\
-       リンクの x1 <= x0 スキップ・数式の罫の幅の 0 止めと font::validation の罫の太さの検査が非負を保証する: \
-       x={x} y={y} width={width} height={height}"
+      "draw rectangle width and height are guaranteed non-negative by the style garde (non_negative), PreparedGeometry::prepare, the is_positive gate on rules, skipping links with x1 <= x0, clamping math rule widths at 0 and the rule thickness check in font::validation: x={x} y={y} width={width} height={height}"
     );
   };
   return rect;
@@ -278,7 +276,7 @@ fn push_placed_block_ops(
       let path = path.to_string();
       let Some(image) = resources.image_ref(&path, page_index) else {
         unreachable!(
-          "描画対象の画像は typeset::image::collect_image_requests が全件集め PublicationResources へ載せる: {path} {page_index:?}"
+          "every image to draw is collected by typeset::image::collect_image_requests and put into PublicationResources: {path} {page_index:?}"
         );
       };
       ops.push(PaintOp::DrawImage {

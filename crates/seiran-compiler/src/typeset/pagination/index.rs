@@ -336,7 +336,7 @@ enum IndexPageItem<'a> {
 fn group_page_items(pages: &[IndexPageRef], collapse: bool) -> Vec<IndexPageItem<'_>> {
   debug_assert!(
     pages.windows(2).all(|pair| return pair[0].link_key < pair[1].link_key),
-    "索引エントリのページは昇順・重複なしで渡されるはず"
+    "index entry pages are expected to be passed in ascending order without duplicates"
   );
   let mut items = Vec::new();
   let mut start = 0;

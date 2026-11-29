@@ -324,7 +324,9 @@ fn node_text(node: &HirMath, quantity_style: &QuantityStyle) -> Linear {
     },
     HirMathKind::Cases { rows } => format!("\u{24B8}({})", array(rows)),
     HirMathKind::Space(_) | HirMathKind::Superscript(_) | HirMathKind::Subscript(_) | HirMathKind::Styled { .. } => {
-      unreachable!("明示アキ・スクリプトは list_text が先に処理し、字体指定は flatten が展開済み")
+      unreachable!(
+        "explicit spacing and scripts are handled earlier by list_text, and font style specifiers are already expanded by flatten"
+      )
     },
   };
   return Linear::closed(text);

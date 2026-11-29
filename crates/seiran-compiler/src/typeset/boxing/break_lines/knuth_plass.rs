@@ -280,7 +280,10 @@ fn break_subparagraph(
     let refs: Vec<&HItem> = items[start..brk.at].iter().collect();
     let refs = strip_leading_glue(&refs);
     let end = if reach.hanging {
-      LineEnd::Hang(trailing_comma(refs).expect("ぶら下げ案は行末が句読点の候補行にだけ作る"))
+      LineEnd::Hang(
+        trailing_comma(refs)
+          .expect("a hanging-punctuation alternative is only built for candidate lines ending in punctuation"),
+      )
     } else {
       match items.get(brk.at) {
         Some(HItem::Discretionary { hyphen }) => LineEnd::Hyphen(hyphen),
@@ -311,7 +314,7 @@ fn break_subparagraph(
       fitness = ?reach.fitness,
       width_pt = %width.to_pt(),
       text = observe::summarize_line(&line),
-      "行を確定"
+      "committed a line"
     );
     lines.push(line);
     start = brk.at + 1;
@@ -476,7 +479,7 @@ fn choose_path(
       break;
     };
     node = from;
-    reach = best[from][state_slot(fitness)].expect("採用した到達の直前の状態は到達済み");
+    reach = best[from][state_slot(fitness)].expect("the state preceding an adopted arrival has itself been reached");
   }
   chain.reverse();
   return Ok(Some(chain));
@@ -544,7 +547,7 @@ fn edge_cost(
     badness = ?badness,
     ratio = ?ratio,
     fitness = ?fitness,
-    "行分割の候補を評価"
+    "evaluated a line-break candidate"
   );
   return Ok(edge);
 }
@@ -711,7 +714,7 @@ fn last_line_demerits(items: &[HItem], line_start: usize, end: usize, floor: Len
     extent_pt = %extent.to_pt(),
     floor_pt = %floor.to_pt(),
     demerits,
-    "段落末尾の行の短さを評価"
+    "evaluated the shortness of the last line"
   );
   return Ok(demerits);
 }

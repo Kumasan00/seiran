@@ -133,7 +133,7 @@ fn load_independent_inputs(
   let stage_start = Instant::now();
   let font_data = FontData::load(source, &config.font_configs).map_err(lift);
   if font_data.is_ok() {
-    debug!(elapsed = ?stage_start.elapsed(), "フォントファイルを読込");
+    debug!(elapsed = ?stage_start.elapsed(), "loaded the font files");
   }
 
   let sources = load_sources(source, &config.sources);
@@ -144,7 +144,7 @@ fn load_independent_inputs(
       let errors: Vec<InputError> =
         [references.err(), font_data.err(), sources.err()].into_iter().flatten().flatten().collect();
       let Some(failures) = Failures::from_vec(errors) else {
-        unreachable!("この arm は 3 つの読込のうち少なくとも 1 つが Err のときにだけ入る")
+        unreachable!("this arm is entered only when at least one of the three loads is an Err")
       };
       Err(failures)
     },

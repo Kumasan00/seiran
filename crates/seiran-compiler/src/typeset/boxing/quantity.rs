@@ -103,7 +103,7 @@ impl Measurer<'_> {
     }
     let face = FontFace::primary(quantity_font_type(style.typeface));
     let metrics = self.shaper.superscript_metrics(face).expect(
-      "lay_out は quantity_check で、本文用の枠で上付きを組む数値・単位があればその枠の上付きの指標を確かめてから組版に進む",
+      "lay_out checks the superscript metrics of the body frame with quantity_check before typesetting any number or unit that sets superscripts in that frame",
     );
     let superscript = TextStyle {
       font_size: style.font_size.try_scale(metrics.size)?,

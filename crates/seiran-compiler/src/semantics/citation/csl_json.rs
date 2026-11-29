@@ -26,15 +26,18 @@ use crate::semantics::citation::Reference;
 /// 読込の受理集合と `Item` の受理集合が食い違ったとき（読込検査の漏れ。上の対応が保証する）。
 pub(super) fn to_item(id: &str, reference: &Reference) -> Item {
   let value = serde_json::to_value(reference).expect(
-    "`Reference` の Serialize は文字列キーのマップと有限値（数値変数の非整数は `FiniteFloat`）だけを出すので JSON 化は失敗しない",
+    "`Reference`'s Serialize emits only string-keyed maps and finite values (a non-integer numeric \
+     variable goes through `FiniteFloat`), so JSON conversion cannot fail",
   );
   let Value::Object(map) = value else {
-    unreachable!("`Reference` は struct なので serde は必ず JSON object へ変換する")
+    unreachable!("`Reference` is a struct, so serde always converts it to a JSON object")
   };
   let mut object = sanitize_object(map);
   object.insert("id".to_string(), Value::String(id.to_string()));
-  return serde_json::from_value(Value::Object(object))
-    .expect("読込が受理した値は Item の Value に嵌る（references の Deserialize と sanitize_value が保証する）");
+  return serde_json::from_value(Value::Object(object)).expect(
+    "a value accepted by loading fits the Value of an Item (guaranteed by the Deserialize of \
+             references and sanitize_value)",
+  );
 }
 
 /// CSL-JSON オブジェクトを `Item` 化できる形に整える（再帰）。

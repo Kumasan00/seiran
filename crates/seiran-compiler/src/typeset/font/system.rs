@@ -89,13 +89,13 @@ impl FontSystem {
     if let Err(failures) = validated {
       return (Err(failures.map(Into::into)), warnings);
     }
-    debug!(warning_count = warnings.len(), elapsed = ?stage_start.elapsed(), "全実体のフォントを検証");
+    debug!(warning_count = warnings.len(), elapsed = ?stage_start.elapsed(), "validated the fonts of all faces");
 
     let shapers = match shaper::build_harfrust_shapers(configs, shaping_fonts) {
       Ok(shapers) => shapers,
       Err(failures) => return (Err(failures.map(Into::into)), warnings),
     };
-    debug!("シェーパーを初期化");
+    debug!("initialized the shapers");
 
     return (
       Ok(Self {
@@ -192,14 +192,14 @@ impl FontSystem {
   #[must_use]
   pub(in crate::typeset) fn math_constants(&self) -> MathConstants<'_> {
     return self.shapers[FontFace::MATH].font().tables().math().and_then(|math| return math.math_constants()).expect(
-      "load の検証（validation::check_math_table）が、このシェイピング用フォントのテーブルから MATH と MathConstants を読めることを確認済み",
+      "load validation (validation::check_math_table) confirmed that MATH and MathConstants can be read from the shaping font's tables",
     );
   }
 
   /// 数式フォントの MATH テーブルの、グリフごとの情報（イタリック補正・math kern 等。値はフォント単位）。
   fn math_glyph_info(&self) -> MathGlyphInfo<'_> {
     return self.shapers[FontFace::MATH].font().tables().math().and_then(|math| return math.math_glyph_info()).expect(
-      "load の検証（validation::check_math_table）が、このシェイピング用フォントのテーブルから MATH と MathGlyphInfo を読めることを確認済み",
+      "load validation (validation::check_math_table) confirmed that MATH and MathGlyphInfo can be read from the shaping font's tables",
     );
   }
 
@@ -209,7 +209,7 @@ impl FontSystem {
   pub(in crate::typeset) fn math_italics_correction(&self, gid: u32) -> i32 {
     return self.math_glyph_info().math_italics_correction_info().map_or(0, |italics| {
       let italics = italics.expect(
-        "load の検証（validation::check_math_table）が MathItalicsCorrectionInfo を Coverage まで読めることを確認済み",
+        "load validation (validation::check_math_table) confirmed that MathItalicsCorrectionInfo can be read down to Coverage",
       );
       return italics.correction(GlyphId::new(gid)).unwrap_or(0);
     });
@@ -221,7 +221,7 @@ impl FontSystem {
   pub(in crate::typeset) fn math_kern(&self, gid: u32, corner: MathKernCorner, height: i32) -> i32 {
     return self.math_glyph_info().math_kern_info().map_or(0, |kern_info| {
       let kern_info = kern_info.expect(
-        "load の検証（validation::check_math_table）が MathKernInfo を Coverage と全 MathKern まで読めることを確認済み",
+        "load validation (validation::check_math_table) confirmed that MathKernInfo can be read down to Coverage and every MathKern",
       );
       return kern_info.kern(GlyphId::new(gid), corner).and_then(|kern| return kern.kerning(height)).unwrap_or(0);
     });
@@ -233,7 +233,7 @@ impl FontSystem {
   pub(in crate::typeset) fn math_top_accent_attachment(&self, gid: u32) -> Option<i32> {
     return self.math_glyph_info().math_top_accent_attachment().and_then(|attachment| {
       let attachment = attachment.expect(
-        "load の検証（validation::check_math_table）が MathTopAccentAttachment を Coverage まで読めることを確認済み",
+        "load validation (validation::check_math_table) confirmed that MathTopAccentAttachment can be read down to Coverage",
       );
       return attachment.attachment(GlyphId::new(gid));
     });
@@ -275,14 +275,14 @@ impl FontSystem {
   #[must_use]
   pub(in crate::typeset) fn stretch_math_glyph(&self, gid: u32, axis: StretchAxis, target: i64) -> Stretch {
     let variants = self.shapers[FontFace::MATH].font().tables().math().and_then(|math| return math.math_variants()).expect(
-      "load の検証（validation::check_math_table）が、このシェイピング用フォントのテーブルから MATH と MathVariants を読めることを確認済み",
+      "load validation (validation::check_math_table) confirmed that MATH and MathVariants can be read from the shaping font's tables",
     );
     let base_size = self.math_glyph_ink_size(gid, axis);
     let construction = variants.glyph_construction(GlyphId::new(gid), axis);
     let assembly = construction.as_ref().and_then(|construction| {
       return construction.glyph_assembly().map(|assembly| {
         return assembly.expect(
-          "load の検証（validation::check_math_table）が、Coverage に載る全グリフの GlyphAssembly を配列の長さまで読めることを確認済み",
+          "load validation (validation::check_math_table) confirmed that the GlyphAssembly of every glyph in Coverage can be read up to the array length",
         );
       });
     });

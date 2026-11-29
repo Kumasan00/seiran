@@ -223,7 +223,7 @@ impl PreparedGeometry {
       Ok(horizontal) if horizontal < config.pdf.width => {
         let Ok(text_width) = config.pdf.width.try_sub(horizontal) else {
           unreachable!(
-            "余白は非負で和が用紙幅未満なので、用紙幅との差は値域に収まる（config / style の検証が保証する）"
+            "margins are non-negative and sum to less than the paper width, so the difference from the paper width is in range (guaranteed by config / style validation)"
           );
         };
         Some((
@@ -267,7 +267,7 @@ impl PreparedGeometry {
     }
     let Some((text_width, Ok(body_column_width), Ok(back_column_width))) = widths else {
       unreachable!(
-        "左右余白の合計が用紙幅に収まらないか、本文・索引の段の幅が正でなければ、上で違反を積んで返している"
+        "if the left and right margins do not fit in the paper width or the body or index column width is not positive, violations were pushed and returned above"
       );
     };
 
@@ -298,7 +298,7 @@ impl PreparedGeometry {
       .body_geometry
       .page_limit
       .try_sub(self.body_geometry.margin_top)
-      .expect("prepare が上下余白の和 < 用紙高を検証したので、本文下限 − 上余白は正で値域に収まる");
+      .expect("prepare verified that the sum of top and bottom margins is below the paper height, so body bottom minus top margin is positive and in range");
   }
 
   /// 本文のページジオメトリを返す。
@@ -328,7 +328,7 @@ fn build_page_geometries(
 ) -> (PageGeometry, PageGeometry, PageGeometry) {
   let Ok(page_limit) = config.pdf.height.try_sub(style.page.margin_bottom) else {
     unreachable!(
-      "下余白は非負で、上下余白の合計が用紙高未満なので、用紙高との差は値域に収まる（config / style の検証が保証する）"
+      "the bottom margin is non-negative and the margins sum to less than the paper height, so the difference from the paper height is in range (guaranteed by config / style validation)"
     );
   };
   let body_geometry = PageGeometry {

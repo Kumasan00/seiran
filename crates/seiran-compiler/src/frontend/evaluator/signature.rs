@@ -124,7 +124,10 @@ impl Signature<0> {
     let opts = match self.options {
       Options::Keys(keys) => opt_args::collect_opt_args(view.source(), view.name(), view.opt_arg(), keys)?,
       Options::MathIndex => {
-        unreachable!("根指数の署名は `Signature<1>::math_index` でしか作れず、必須引数 0 個の環境の署名には現れない")
+        unreachable!(
+          "the root-index signature is built only by `Signature<1>::math_index` and never appears in the \
+                      signature of an environment with 0 required arguments"
+        )
       },
     };
     if view.has_args() {

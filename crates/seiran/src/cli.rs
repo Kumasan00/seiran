@@ -5,9 +5,9 @@ use std::{fmt, path::PathBuf};
 use clap::{Args, CommandFactory, Parser, Subcommand, error::ErrorKind};
 use tracing_subscriber::EnvFilter;
 
-/// Seiran - PDFテキスト生成ツール
+/// Generate PDF documents from Seiran source files
 #[derive(Parser, Debug)]
-#[command(version, about = "PDFテキスト生成ツール")]
+#[command(version)]
 pub(super) struct Cli {
   /// 端末表示とログファイルの設定
   #[command(flatten)]
@@ -21,19 +21,19 @@ pub(super) struct Cli {
 /// 全サブコマンドで共通のログ設定。
 #[derive(Args, Debug)]
 pub(super) struct LogOptions {
-  /// ログの詳細度を上げる（-v は進捗、-vv は工程の成否・所要時間と内部詳細、-vvv は行・グリフ単位まで）。有効な `RUST_LOG` が優先される
+  /// Increase log verbosity (`-v` shows progress, `-vv` adds stage outcomes, timings and internal details, `-vvv` goes down to lines and glyphs); a valid `RUST_LOG` takes precedence
   #[arg(short, long, global = true, action = clap::ArgAction::Count)]
   pub(super) verbose: u8,
 
-  /// 端末への warning・ログ・成功サマリを抑止する（エラー診断と標準出力の一覧は表示、`RUST_LOG` より優先）。`--log-file` の内容は減らさない
+  /// Suppress warnings, logs and the success summary on the terminal (error diagnostics and stdout listings are still shown); takes precedence over `RUST_LOG` but does not reduce what `--log-file` records
   #[arg(short, long, global = true)]
   pub(super) quiet: bool,
 
-  /// 工程・診断・実行結果を新規ファイルへ記録する。既存パスや記録失敗はエラー
+  /// Record stages, diagnostics and the run result to a new file; an existing path or a write failure is an error
   #[arg(long, global = true, value_name = "PATH")]
   pub(super) log_file: Option<PathBuf>,
 
-  /// --log-file に記録するイベントを選ぶ（例: `seiran_compiler::typeset=trace`）。ファイルでは `RUST_LOG` と -v より優先する
+  /// Select the events recorded by `--log-file` (for example `seiran_compiler::typeset=trace`); in the file this takes precedence over `RUST_LOG` and `-v`
   #[arg(long, global = true, value_parser = str::parse::<EnvFilter>, value_name = "DIRECTIVES")]
   pub(super) log_filter: Option<EnvFilter>,
 }
@@ -41,33 +41,33 @@ pub(super) struct LogOptions {
 /// アプリケーションがサポートするサブコマンド
 #[derive(Subcommand, Debug)]
 pub(super) enum Command {
-  /// 設定ファイルの `sources` 配列に列挙されたファイルから PDF を生成する
+  /// Generate a PDF from the files listed in the `sources` array of the config file
   Build {
-    /// 設定ファイルのパス（省略時は `./config/config.toml`。相対パスはカレントディレクトリ基準）
+    /// Path to the config file (defaults to `./config/config.toml`; a relative path is resolved against the current directory)
     #[arg(short, long, value_name = "CONFIG", default_value = "./config/config.toml")]
     config_path: PathBuf,
   },
-  /// フォントファイルのバリアブルフォント軸情報を表示する
+  /// Show the variation axes of a font file
   VariationAxes {
-    /// フォントファイルのパス
+    /// Path to the font file
     #[arg(value_name = "FILE")]
     font_path: PathBuf,
-    /// フォントのインデックス（TTC ファイルで複数フォントが含まれる場合に指定）
+    /// Index of the font within the file (for a TTC file that contains several fonts)
     #[arg(short, long, default_value_t = 0)]
     font_index: u32,
   },
-  /// TrueType Collection（TTC）ファイルに含まれるフォント名一覧を表示する
+  /// List the font names in a TrueType Collection (TTC) file
   TtcNames {
-    /// TTC ファイルのパス
+    /// Path to the TTC file
     #[arg(value_name = "FILE")]
     ttc_file_path: PathBuf,
   },
-  /// フォントでサポートされているスクリプトと言語の組み合わせを表示する
+  /// Show the script and language combinations a font supports
   ScriptLangs {
-    /// フォントファイルのパス
+    /// Path to the font file
     #[arg(value_name = "FILE")]
     font_path: PathBuf,
-    /// フォントのインデックス（TTC ファイルで複数フォントが含まれる場合に指定）
+    /// Index of the font within the file (for a TTC file that contains several fonts)
     #[arg(short, long, default_value_t = 0)]
     font_index: u32,
   },

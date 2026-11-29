@@ -186,7 +186,9 @@ impl HList {
       let Some(HItem::Glue { breakable, .. }) =
         self.opaque_end.checked_sub(1).and_then(|last| return self.items.get_mut(last))
       else {
-        unreachable!("右端が Edge::Space の列は、最後の不透明アイテムが空白の glue（text_run が端の性質と同時に積む）");
+        unreachable!(
+          "a run whose right edge is Edge::Space ends in a whitespace glue as its last opaque item (text_run pushes it together with the edge property)"
+        );
       };
       *breakable = false;
     }
@@ -239,7 +241,9 @@ pub(super) fn aki_between(left: Edge, right: Edge) -> Option<HItem> {
     }
     let class = yakumono::classify(ch);
     if class == YakumonoClass::Normal {
-      unreachable!("Edge::Punct は Edge::glyph が約物クラスの字にだけ作る（in_math も字を変えない）");
+      unreachable!(
+        "Edge::Punct is only built by Edge::glyph for glyphs of a punctuation class (in_math does not change the glyph)"
+      );
     }
     return class;
   };
@@ -276,7 +280,7 @@ fn ja_latin_between(
     natural_pt = %glue.natural.to_pt(),
     stretch_pt = %glue.stretch.to_pt(),
     shrink_pt = %glue.shrink.to_pt(),
-    "和欧文間アキを挿入"
+    "inserted Japanese-Latin spacing"
   );
   return Some(glue.into_item());
 }

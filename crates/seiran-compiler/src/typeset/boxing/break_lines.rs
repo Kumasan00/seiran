@@ -263,7 +263,9 @@ fn fill_ranks(need: Length, capacities: [Length; ADJUSTMENT_RANKS]) -> [f64; ADJ
       remaining = Length::ZERO;
       return ratio;
     }
-    remaining = remaining.try_sub(capacity).expect("残りは能力より大きい正の値なので、差は値域内");
+    remaining = remaining
+      .try_sub(capacity)
+      .expect("the remainder is a positive value larger than the capacity, so the difference stays in range");
     return 1.0;
   });
 }

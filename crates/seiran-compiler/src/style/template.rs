@@ -124,8 +124,10 @@ impl<P: Placeholder> Analyzed<P> {
 
     push_literal(&mut parts, literal_start..source.len());
     for &required in P::REQUIRED {
-      let required_placeholder = P::from_name(required)
-        .expect("REQUIRED に挙げた名前は同じ Placeholder の from_name が解釈できる（実装側の対応表が揃える）");
+      let required_placeholder = P::from_name(required).expect(
+        "names listed in REQUIRED are understood by from_name of the same Placeholder (the mapping on the \
+                 implementation side keeps them aligned)",
+      );
       let present = parts
         .iter()
         .any(|part| return matches!(part, Part::Placeholder(found) if *found == required_placeholder));
@@ -163,7 +165,7 @@ impl<P> Analyzed<P> {
   fn ensure_validated(&self) {
     if !self.problems.is_empty() {
       unreachable!(
-        "検証を通ったテンプレートだけが展開へ届く（style::parse / validate_values が保証する）: {}",
+        "only validated templates reach expansion (style::parse / validate_values guarantee this): {}",
         self.source
       );
     }
@@ -1043,7 +1045,7 @@ mod tests {
   }
 
   #[test]
-  #[should_panic(expected = "検証を通ったテンプレートだけが展開へ届く")]
+  #[should_panic(expected = "only validated templates reach expansion")]
   fn expanding_an_unvalidated_template_panics() {
     let template = NumberTemplate::parse("{nope}");
 

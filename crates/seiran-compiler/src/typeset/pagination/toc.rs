@@ -86,7 +86,7 @@ pub(super) fn build_toc_blocks(
   let toc_entry_count = entries.len();
   let blocks = compose_blocks(&spec, entries, ctx.fonts, &ctx.glyph_issues)?;
   if !blocks.is_empty() {
-    debug!(toc_entry_count, "目次を生成");
+    debug!(toc_entry_count, "generated the table of contents");
   }
   galley.extend(blocks);
   return Ok(());
@@ -99,8 +99,7 @@ fn collect_toc_entries(headings: &[HeadingRecord], page_values: &BodyPageValues,
   let heading_pages = page_values.heading_pages();
   if headings.len() != heading_pages.len() {
     unreachable!(
-      "lowering は見出し記録 1 件につき Heading アンカーを 1 個だけ出し、break_pages は全アンカーを \
-       いずれかの本文ページへ載せるので数が一致する: headings={} pages={}",
+      "lowering emits exactly one Heading anchor per heading record and break_pages places every anchor on some body page, so the counts match: headings={} pages={}",
       headings.len(),
       heading_pages.len()
     )

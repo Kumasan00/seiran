@@ -82,14 +82,15 @@ import は「名前を持ち込む」行為であり、**持ち込んだ名前�
 
 ### 4. ドキュメントコメント
 
-すべてのモジュール・型（struct / enum / trait）・関数に**日本語**で記述する。`missing_docs_in_private_items`
+すべてのモジュール・型（struct / enum / trait）・関数に**日本語**で記述する（clap の引数・サブコマンド・`Parser` 型の `///` は `--help` の
+文言そのものなので英語で書く。文体は `docs/error-handling.md`「診断の文言」。ただし先頭は clap 自身の項目に合わせて大文字）。`missing_docs_in_private_items`
 と rustc の `missing_docs` の 2 枚で全項目の**有無だけ**が検査される。担当範囲は前者が非公開項目と
 `pub(crate)`、後者が公開項目と **crate root**（`//!`）で、2 枚に穴はない（rustdoc の
 `missing_crate_level_docs` は後者と完全に重複するので採らない。#482）。日本語で書かれているかは検査され
 ないので人が見る。
 
 全項目に求めるのは、doc がそのまま正典を兼ねる箇所があるから — module の `//!`（責務と目録）、style /
-config の struct の field doc（キー一覧と既定値）、CLI の clap 引数の `///`（`--help` の文言）。この 3 つを
+config の struct の field doc（キー一覧と既定値）、CLI の clap 引数の `///`（`--help` の文言。英語）。この 3 つを
 lint 1 枚で守る代価として、名前を日本語にしただけの 1 行 doc は許容する。名前・型に無い情報（単位・由来・
 値域・`None` の意味・既定値）があれば、その 1 行に載せる（`/// ディセンダ（hhea 由来、フォントユニット、
 通常は負値）`）。2 行目以降は「簡潔さ」節の基準で書く。
@@ -107,16 +108,16 @@ module の `//!` の有無を保証する lint が他に無く、代わりの検
 `_ => {}` / `Default::default()` / 黙って `Ok` を返す等でごまかさず `unreachable!` で落とす（不変条件の
 破れを最寄りで顕在化させる）。ただし入力（ソース・設定ファイル）由来で到達しうる状態は panic ではなく
 miette 診断エラーにする（`docs/error-handling.md`）。本体コードでは「なぜ到達しないか」＝上流のどの検証が
-保証しているかをメッセージに書く（例: `unreachable!("インラインを積む前に必ず reserve を呼んでいる")`。
+保証しているかを英語でメッセージに書く（実行時に出る文言は英語。例: `unreachable!("reserve is always called before pushing inline items")`。
 テストの let-else 分解など自明な箇所は省略可）。
 
 ### 6. panic は根拠を書いてから落とす
 
 - **`.unwrap()` → `.expect("...")`**: 本体コードで `.unwrap()` を使わず `.expect("...")` に移し、メッセージには
-  条件の言い換えではなく「なぜ落ちないか」＝上流のどの検証・型設計が保証するかを日本語で書く
+  条件の言い換えではなく「なぜ落ちないか」＝上流のどの検証・型設計が保証するかを英語で書く
   （`unwrap_used`。`unreachable!` / assert メッセージと同じ書き方）。同じ根拠が何箇所にも並ぶなら、根拠ごと
   ヘルパ関数へ畳んで 1 箇所にする（`frontend::syntax::parser` の `take_peeked` / `peeked`）。
-- **assert にもメッセージ**: `assert!` / `debug_assert!` 系にもメッセージが必須（`missing_assert_message`。
+- **assert にもメッセージ**: `assert!` / `debug_assert!` 系にもメッセージが必須（`missing_assert_message`。本体ではメッセージは英語。
   テストコードでは発火しないので素の `assert_eq!` でよい）。
 - **`-> Result` の中では panic しない**（`panic_in_result_fn`）: 入力由来で到達しうる状態は miette 診断
   エラーにして `Err` で返す。この lint が見るのは `panic!` / `todo!` / `unimplemented!` と `assert!` 系で、
@@ -294,8 +295,8 @@ unsafe は既定で書かない（`unsafe_code`）。本当に要る箇所だけ
   そのまま置いている」という合図なので、どちらも含まない文字列に付けると読み手へ嘘の合図を送る
   （`\section{…}` のようなコマンド列は raw のまま残す）。ハッシュの要否は `needless_raw_string_hashes` が
   見るので、2 つで「raw にするか」「`#` を付けるか」の両方が固定される。
-- 識別子は ASCII で書く（`non_ascii_idents`）。テスト名も同じで、日本語は doc コメント・assert・panic の
-  文言に置き、名前には持ち込まない（診断の文言は英語。`docs/error-handling.md`「診断の文言」）。
+- 識別子は ASCII で書く（`non_ascii_idents`）。テスト名も同じで、日本語は doc コメントとテストの assert・expect の
+  文言に置き、名前には持ち込まない（実行時に出る文言は英語。`docs/error-handling.md`「診断の文言」）。
 
 ### enum match の wildcard 判定（lint ではなく人が守る）
 

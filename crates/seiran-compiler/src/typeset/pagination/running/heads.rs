@@ -32,7 +32,9 @@ pub(super) fn page_heads<'h>(body_pages: &[Page], headings: &'h [HeadingRecord])
     };
     result.push(basis.map_or((None, None), |index| {
       let Some(&heads) = after.get(index) else {
-        unreachable!("見出しアンカーのキーは lowering が見出し記録と同じ文書順で振る: {index}")
+        unreachable!(
+          "heading anchor keys are assigned by lowering in the same document order as heading records: {index}"
+        )
       };
       return heads;
     }));

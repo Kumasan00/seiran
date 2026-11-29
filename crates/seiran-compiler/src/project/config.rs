@@ -93,7 +93,7 @@ pub(crate) fn load(
       output_name = config.output.name,
       output_path = %config.output.pdf_path().display(),
       warning_count = warnings.len(),
-      "設定ファイルを読込"
+      "loaded the config file"
     );
   }
   return (config, warnings);
@@ -161,8 +161,9 @@ fn build_config(
       errors.extend(path_errors);
       let Some(failures) = Failures::from_vec(errors) else {
         unreachable!(
-          "この分岐は検証エラーかパスエラーが 1 件以上あるときにだけ入る（font_paths が None なら resolve_paths がパスの違反を\
-           積んでいるか、本文用の種別の候補が空で値検証の garde が違反を積んでいる）"
+          "this branch is entered only when there is at least one validation or path error (if font_paths \
+           is None, resolve_paths has pushed a path violation, or the candidates of a body kind are empty \
+           and garde's value validation has pushed a violation)"
         )
       };
       return Err(failures);
@@ -248,10 +249,10 @@ fn validate_and_convert(raw: &RawConfig) -> Result<FaceMap<FontValues>, Vec<Conf
   if !errors.is_empty() {
     return Err(errors);
   }
-  return Ok(
-    FaceMap::from_slots(font_values)
-      .expect("garde の non_empty_candidates が本文用の種別の候補を 1 つ以上、math の単一テーブルが 1 つを保証する"),
-  );
+  return Ok(FaceMap::from_slots(font_values).expect(
+    "garde's non_empty_candidates guarantees at least one candidate for each body kind, and the \
+               single math table guarantees one",
+  ));
 }
 
 /// 読み取り I/O フェーズ: フォント・ソース・スタイル・参照のパスを `resolver` で解決し、

@@ -30,12 +30,12 @@ struct PageValue(u32);
 impl PageValue {
   /// 0 始まりの物理序数から 1 始まりの論理値を作る。
   fn from_ordinal(ordinal: PageOrdinal) -> Self {
-    return PageValue(u32::try_from(ordinal.get()).expect("ページ数は u32 に収まる前提") + 1);
+    return PageValue(u32::try_from(ordinal.get()).expect("page count is assumed to fit in u32") + 1);
   }
 
   /// 総ページ数をそのまま論理値にする。
   fn from_count(count: usize) -> Self {
-    return PageValue(u32::try_from(count).expect("ページ数は u32 に収まる前提"));
+    return PageValue(u32::try_from(count).expect("page count is assumed to fit in u32"));
   }
 
   /// 内側の `u32` を返す。

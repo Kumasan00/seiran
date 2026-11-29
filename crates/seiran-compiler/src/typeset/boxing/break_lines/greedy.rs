@@ -167,7 +167,7 @@ fn push_line(lines: &mut Vec<Line>, line: Line, is_last: bool, hyphen: bool) -> 
     is_hyphenated = hyphen,
     width_pt = %width.to_pt(),
     text = observe::summarize_line(&line),
-    "貪欲法で行を確定"
+    "committed a line greedily"
   );
   lines.push(line);
   return Ok(());

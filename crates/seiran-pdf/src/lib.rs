@@ -31,6 +31,6 @@ pub fn render(publication: &Publication) -> Result<Vec<u8>, PdfRenderError> {
   document.set_metadata(build_metadata(publication.metadata()));
   render_pages(&mut document, publication, &fonts)?;
   let pdf_bytes = document.finish().map_err(|source| return PdfRenderError::FinalizeDocument { source })?;
-  debug!(page_count = publication.pages().len(), byte_count = pdf_bytes.len(), "PDF を描画");
+  debug!(page_count = publication.pages().len(), byte_count = pdf_bytes.len(), "rendered the PDF");
   return Ok(pdf_bytes);
 }

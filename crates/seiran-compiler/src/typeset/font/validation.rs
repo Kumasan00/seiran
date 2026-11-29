@@ -315,7 +315,7 @@ pub(super) fn validate_fonts(
         .into_iter()
         .map(|kind| return FontValidationError { face, kind }),
     );
-    debug!(face = %face, font_path = %config.font_path, "フォントを検証");
+    debug!(face = %face, font_path = %config.font_path, "validated a font");
   }
   let result = match Failures::from_vec(all_errors) {
     Some(failures) => Err(failures),

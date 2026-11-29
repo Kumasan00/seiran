@@ -91,7 +91,7 @@ fn is_reached(leaf: &HirInline) -> bool {
     | HirInlineKind::LineBreak
     | HirInlineKind::NoIndent
     | HirInlineKind::Index { .. } => {
-      unreachable!("push_leaves は `\\color` とリンクを開き、字を持たない要素を葉に集めない")
+      unreachable!("push_leaves opens `\\color` and links and does not collect elements without glyphs as leaves")
     },
   };
 }
@@ -202,7 +202,7 @@ fn is_math_reached(leaf: &HirMath) -> bool {
     | HirMathKind::Matrix { .. }
     | HirMathKind::Cases { .. } => false,
     HirMathKind::Space(_) | HirMathKind::Group(_) | HirMathKind::Superscript(_) | HirMathKind::Subscript(_) => {
-      unreachable!("push_math_leaves は構造を開き、字を持たない要素を葉に集めない")
+      unreachable!("push_math_leaves opens structures and does not collect elements without glyphs as leaves")
     },
   };
 }

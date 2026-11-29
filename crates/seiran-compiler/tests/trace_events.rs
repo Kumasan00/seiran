@@ -146,10 +146,10 @@ fn compile_and_capture_log(filter: &str) -> String {
 fn trace_reports_each_line_and_each_glyph() {
   let log = compile_and_capture_log(TRACE_FILTER);
 
-  assert!(log.contains("行分割の候補を評価"), "breakpoint 候補ごとの TRACE が出るはず");
-  assert!(log.contains("行を確定"), "確定した行ごとの TRACE が出るはず");
-  assert!(log.contains("テキスト run をシェーピング"), "シェーピング run ごとの TRACE が出るはず");
-  assert!(log.contains("グリフをシェーピング"), "グリフ 1 個ごとの TRACE が出るはず");
+  assert!(log.contains("evaluated a line-break candidate"), "breakpoint 候補ごとの TRACE が出るはず");
+  assert!(log.contains("committed a line"), "確定した行ごとの TRACE が出るはず");
+  assert!(log.contains("shaped a text run"), "シェーピング run ごとの TRACE が出るはず");
+  assert!(log.contains("shaped a glyph"), "グリフ 1 個ごとの TRACE が出るはず");
   assert!(log.contains("badness="), "確定した行に badness が載るはず");
   assert!(log.contains("x_advance_units="), "グリフに advance が載るはず");
 }
@@ -160,10 +160,10 @@ fn trace_target_filter_selects_a_single_area() {
   let shaping_only =
     compile_and_capture_log("seiran_compiler::typeset::boxing=trace,seiran_compiler::typeset::boxing::break_lines=off");
 
-  assert!(line_breaking_only.contains("行を確定"));
-  assert!(!line_breaking_only.contains("グリフをシェーピング"), "行分割だけに絞れるはず");
-  assert!(shaping_only.contains("グリフをシェーピング"));
-  assert!(!shaping_only.contains("行を確定"), "シェーピングだけに絞れるはず");
+  assert!(line_breaking_only.contains("committed a line"));
+  assert!(!line_breaking_only.contains("shaped a glyph"), "行分割だけに絞れるはず");
+  assert!(shaping_only.contains("shaped a glyph"));
+  assert!(!shaping_only.contains("committed a line"), "シェーピングだけに絞れるはず");
 }
 
 #[test]
@@ -179,13 +179,13 @@ fn debug_level_emits_no_trace_event() {
   let log = compile_and_capture_log(DEBUG_FILTER);
 
   for message in [
-    "行分割の候補を評価",
-    "行を確定",
-    "テキスト run をシェーピング",
-    "グリフをシェーピング",
-    "約物の内蔵アキを切り詰め",
-    "約物境界のアキを挿入",
-    "和欧文間アキを挿入",
+    "evaluated a line-break candidate",
+    "committed a line",
+    "shaped a text run",
+    "shaped a glyph",
+    "trimmed built-in punctuation spacing",
+    "inserted spacing at a punctuation boundary",
+    "inserted Japanese-Latin spacing",
   ] {
     assert!(!log.contains(message), "DEBUG では TRACE イベント {message:?} を出さないはず");
   }
@@ -195,9 +195,9 @@ fn debug_level_emits_no_trace_event() {
 fn trace_reports_spacing_adjustments_seiran_applies() {
   let log = compile_and_capture_log(TRACE_FILTER);
 
-  assert!(log.contains("約物の内蔵アキを切り詰め"), "約物の正規化が TRACE に出るはず");
-  assert!(log.contains("約物境界のアキを挿入"), "約物境界のアキが TRACE に出るはず");
-  assert!(log.contains("和欧文間アキを挿入"), "和欧文間アキが TRACE に出るはず");
+  assert!(log.contains("trimmed built-in punctuation spacing"), "約物の正規化が TRACE に出るはず");
+  assert!(log.contains("inserted spacing at a punctuation boundary"), "約物境界のアキが TRACE に出るはず");
+  assert!(log.contains("inserted Japanese-Latin spacing"), "和欧文間アキが TRACE に出るはず");
 }
 
 /// 行 `line` が span の prefix `prefix`（`compile:input:` 等）を持つか。
@@ -205,6 +205,16 @@ fn trace_reports_spacing_adjustments_seiran_applies() {
 /// compact 形式は prefix の直後に空白を置くので、`compile:` と `compile:input:` を取り違えない
 /// （`seiran_compiler::compiler:` のような target は `compile:` の直後が空白にならない）。
 fn has_span_prefix(line: &str, prefix: &str) -> bool { return line.contains(&format!("{prefix} ")); }
+
+/// 工程の開始 event のメッセージ（compiler の 6 工程）。
+const START_MESSAGES: [&str; 6] = [
+  "compiling the document",
+  "loading the config and input files",
+  "parsing the sources",
+  "resolving references and citations",
+  "preparing fonts for typesetting",
+  "typesetting the document",
+];
 
 /// INFO の 1 行の期待値（span の prefix・メッセージ・行の種類）。
 #[derive(Debug, Clone, Copy)]
@@ -223,12 +233,12 @@ fn assert_info_lines(log: &str, expected: &[Expected]) {
     match *expected {
       Expected::Start(prefix) => {
         assert!(has_span_prefix(line, prefix), "{line:?} は prefix {prefix:?} を持つはず");
-        assert!(line.ends_with('中'), "{line:?} は開始 event のはず");
+        assert!(START_MESSAGES.iter().any(|message| return line.ends_with(message)), "{line:?} は開始 event のはず");
         assert!(!line.contains("elapsed="), "開始 event は所要時間を持たない: {line:?}");
       },
       Expected::End(prefix, status) => {
         assert!(has_span_prefix(line, prefix), "{line:?} は prefix {prefix:?} を持つはず");
-        assert!(line.contains("工程を終了"), "{line:?} は終了 event のはず");
+        assert!(line.contains("phase finished"), "{line:?} は終了 event のはず");
         assert!(line.contains(&format!("status={status}")), "{line:?} は status={status} のはず");
         assert!(line.contains("elapsed="), "終了 event は所要時間を持つ: {line:?}");
       },
@@ -288,7 +298,9 @@ fn typeset_warning_count_includes_glyph_fallback() {
     return warning.code().is_some_and(|code| return code.to_string() == "typeset::font::variation_sequence");
   }));
   assert!(
-    log.lines().any(|line| return line.contains("文書を組版") && line.ends_with("warning_count=1")),
+    log
+      .lines()
+      .any(|line| return line.contains("typeset the document") && line.ends_with("warning_count=1")),
     "{log}"
   );
 }
@@ -297,20 +309,22 @@ fn typeset_warning_count_includes_glyph_fallback() {
 fn debug_reports_each_step_once_under_its_matter_span() {
   let log = compile_and_capture_log(DEBUG_ALL_FILTER);
   assert!(
-    log.lines().any(|line| return line.contains("文書をコンパイル") && line.contains("page_count=1")),
+    log
+      .lines()
+      .any(|line| return line.contains("compiled the document") && line.contains("page_count=1")),
     "compile の完了 event は確定ページ数を持つはず:\n{log}"
   );
 
   assert!(
     log
       .lines()
-      .any(|line| return line.contains("CST を構築") && line.contains("source_path=/project/text.sei")),
+      .any(|line| return line.contains("built the CST") && line.contains("source_path=/project/text.sei")),
     "構文解析の詳細をソースのパスで追えるはず:\n{log}"
   );
   for line in log.lines() {
     assert!(line.contains("compile:"), "全行が所属する phase を span の prefix で示すはず: {line:?}");
   }
-  let page_break_lines: Vec<&str> = log.lines().filter(|line| return line.contains("ページを分割")).collect();
+  let page_break_lines: Vec<&str> = log.lines().filter(|line| return line.contains("broke the pages")).collect();
   assert!(!page_break_lines.is_empty(), "本文の `break_pages` が 1 回は報告されるはず:\n{log}");
   for line in &page_break_lines {
     assert!(
@@ -320,14 +334,18 @@ fn debug_reports_each_step_once_under_its_matter_span() {
     assert!(line.contains("matter=\""), "span のフィールドで前付け / 本文 / 後付けを区別できるはず: {line:?}");
   }
   assert!(page_break_lines.iter().any(|line| return line.contains("matter=\"body\"")));
-  assert_eq!(log.matches("前付け・本文・後付けのページを連結").count(), 1, "連結は 1 回の別事象のはず:\n{log}");
+  assert_eq!(
+    log.matches("joined the front matter, body, and back matter pages").count(),
+    1,
+    "連結は 1 回の別事象のはず:\n{log}"
+  );
   for message in [
-    "意味解析の成果物",
-    "本文ブロックを構築",
-    "本文のページを分割",
-    "前付けのページを分割",
-    "後付けのページを分割",
-    "走り文を配置",
+    "analyzed the semantic document",
+    "built the body blocks",
+    "broke the body pages",
+    "broke the front matter pages",
+    "broke the back matter pages",
+    "placed the running heads",
   ] {
     assert!(!log.contains(message), "orchestrator 側の重複報告 {message:?} は出ないはず:\n{log}");
   }

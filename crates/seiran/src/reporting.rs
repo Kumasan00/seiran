@@ -153,7 +153,8 @@ fn summary_line(pdf_path: &Path, page_count: usize, elapsed_ms: u64, ansi: bool)
     "\u{2713}"
   };
   let path = pdf_path.display();
-  return format!("{mark} {path} · {page_count} ページ · {elapsed_ms} ms");
+  let unit = if page_count == 1 { "page" } else { "pages" };
+  return format!("{mark} {path} · {page_count} {unit} · {elapsed_ms} ms");
 }
 
 /// 診断を描けなかったときの簡略表示の 1 行目。
@@ -244,11 +245,11 @@ pub(super) struct RunHeader<'a> {
 fn run_header_text(started_at: &str, header: &RunHeader<'_>, directive: &str) -> String {
   let base_dir = match header.base_dir {
     Some(dir) => dir.display().to_string(),
-    None => String::from("（取得できませんでした）"),
+    None => String::from("(unavailable)"),
   };
   return format!(
-    "# seiran 実行記録\n開始時刻: {started_at}\nバージョン: {}\nサブコマンド: {}\n基準ディレクトリ: \
-     {base_dir}\n実効フィルタ: {directive}",
+    "# seiran run\nstarted: {started_at}\nversion: {}\nsubcommand: {}\nbase directory: \
+     {base_dir}\neffective filter: {directive}",
     env!("CARGO_PKG_VERSION"),
     header.subcommand,
   );
@@ -259,8 +260,8 @@ fn run_header_text(started_at: &str, header: &RunHeader<'_>, directive: &str) ->
 /// 終了状態は本処理の成否。ログの記録そのものの失敗（終了コード 1 になる）は、記録できない出力先へ
 /// 書けないので含まない。
 fn run_footer_text(ended_at: &str, succeeded: bool) -> String {
-  let status = if succeeded { "成功" } else { "失敗" };
-  return format!("# seiran 実行終了\n終了時刻: {ended_at}\n終了状態: {status}");
+  let status = if succeeded { "succeeded" } else { "failed" };
+  return format!("# seiran run finished\nended: {ended_at}\nstatus: {status}");
 }
 
 #[cfg(test)]
@@ -277,8 +278,8 @@ mod tests {
   use tracing_subscriber::fmt::time::OffsetTime;
 
   use super::{
-    FALLBACK_HEADER, RunHeader, ansi_enabled, now_text, render_diagnostic, render_diagnostic_plain, run_header_text,
-    summary_line,
+    FALLBACK_HEADER, RunHeader, ansi_enabled, now_text, render_diagnostic, render_diagnostic_plain, run_footer_text,
+    run_header_text, summary_line,
   };
   use crate::cli::Command;
 
@@ -434,8 +435,19 @@ mod tests {
   fn summary_line_is_undecorated_without_ansi() {
     let line = summary_line(Path::new("out/main.pdf"), 12, 843, false);
 
-    assert_eq!(line, "\u{2713} out/main.pdf · 12 ページ · 843 ms");
+    assert_eq!(line, "\u{2713} out/main.pdf · 12 pages · 843 ms");
     assert!(!line.contains('\u{1b}'), "装飾なしでは ESC を含まない");
+  }
+
+  #[test]
+  fn summary_line_counts_a_single_page_in_the_singular() {
+    assert_eq!(summary_line(Path::new("a.pdf"), 1, 5, false), "\u{2713} a.pdf · 1 page · 5 ms");
+  }
+
+  #[test]
+  fn run_footer_reports_the_status_in_english() {
+    assert_eq!(run_footer_text("t", true), "# seiran run finished\nended: t\nstatus: succeeded");
+    assert_eq!(run_footer_text("t", false), "# seiran run finished\nended: t\nstatus: failed");
   }
 
   #[test]
@@ -443,7 +455,7 @@ mod tests {
     let line = summary_line(Path::new("out/main.pdf"), 12, 843, true);
 
     assert!(line.contains('\u{1b}'), "装飾ありでは完了記号を着色する");
-    assert!(line.ends_with("out/main.pdf · 12 ページ · 843 ms"));
+    assert!(line.ends_with("out/main.pdf · 12 pages · 843 ms"));
   }
 
   #[test]
@@ -474,7 +486,7 @@ mod tests {
 
     let text = run_header_text("t", &header, "warn");
 
-    assert!(text.contains("基準ディレクトリ: （取得できませんでした）"), "{text}");
+    assert!(text.contains("base directory: (unavailable)"), "{text}");
   }
 
   #[test]

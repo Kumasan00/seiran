@@ -19,10 +19,7 @@ const SLOTS: usize = CounterName::VARIANTS.len();
 const _: () = {
   let mut index = 0;
   while index < SLOTS {
-    assert!(
-      CounterName::VARIANTS[index] as usize == index,
-      "CounterName::VARIANTS は宣言順に並んでいなければならない"
-    );
+    assert!(CounterName::VARIANTS[index] as usize == index, "CounterName::VARIANTS must be in declaration order");
     index += 1;
   }
 };

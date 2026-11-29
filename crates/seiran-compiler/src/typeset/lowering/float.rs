@@ -136,7 +136,9 @@ pub(super) fn lower_numbered_float(
   build_body: impl FnOnce(&mut LoweringState<'_>) -> Result<Vec<LayoutNode>, ElementOverflow>,
 ) -> Result<Vec<LayoutNode>, ElementOverflow> {
   let Some(counter_value) = state.counter_value(id) else {
-    unreachable!("図表は必ず採番される（analyze の Figure / Table 分岐が counters へ登録している）: {id:?}")
+    unreachable!(
+      "floats are always numbered (the Figure / Table branches of analyze register them in counters): {id:?}"
+    )
   };
   let number = counter::format_counter_value(ctx.style, counter_value);
   let label = state.declared_label(id);

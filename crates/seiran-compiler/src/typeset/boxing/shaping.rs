@@ -62,7 +62,7 @@ fn length_to_units(length: Length, font_size: Length, upem: f32) -> i64 {
 /// フォント単位の量を [`Glyph`] の送り幅・オフセットの型にする。
 fn glyph_units(units: i64) -> i32 {
   return i32::try_from(units).expect(
-    "伸縮グリフの送り幅と組み上がりの位置は、縦は表示数式ブロックの高さ、横は広幅アクセントの基底の幅に比例する。約 200 万 em（upem 1000 で i32 の上限）を超えるブロック・基底は扱えない",
+    "advance and assembled positions of stretch glyphs scale with the display math block height (vertical) or the base width of a wide accent (horizontal); blocks or bases beyond about 2 million em (the i32 limit at upem 1000) are unsupported",
   );
 }
 
@@ -110,7 +110,7 @@ fn add_italic_corrections_to(glyphs: &mut [Glyph], correction: impl Fn(u32) -> i
   for (index, cluster) in glyphs.chunk_by_mut(same_cluster).enumerate() {
     let next_is_slanted = corrections.get(index + 1).is_some_and(|&next| return next != 0);
     if !next_is_slanted {
-      cluster.last_mut().expect("chunk_by_mut は空の塊を返さない").x_advance += corrections[index];
+      cluster.last_mut().expect("chunk_by_mut never yields an empty chunk").x_advance += corrections[index];
     }
   }
 }
@@ -145,7 +145,7 @@ impl ShapedRun {
     metrics: Vec<FontMetrics>,
   ) -> Result<Self, LengthOverflow> {
     if candidates.len() != run.glyphs.len() {
-      unreachable!("字形ごとに候補を 1 つ持つ: シェーパーが字形と候補を同じ長さで出す");
+      unreachable!("each glyph has one candidate: the shaper emits glyphs and candidates with the same length");
     }
     let mut shaped = ShapedRun {
       run,
@@ -328,10 +328,10 @@ impl ShapedRun {
           .iter()
           .map(|glyph| return glyph.range.start)
           .min()
-          .expect("連続は 1 字形以上");
+          .expect("a run has at least one glyph");
       })
       .collect();
-    let first_start = *starts.iter().min().expect("連続は 2 つ以上");
+    let first_start = *starts.iter().min().expect("a run has at least two glyphs");
     let mut placed = Vec::with_capacity(chunks.len());
     let mut dx = Length::ZERO;
     for ((candidate, range), &start) in chunks.into_iter().zip(&starts) {
@@ -540,7 +540,7 @@ impl<'a> Shaper<'a> {
         y_advance_units = glyph.y_advance,
         x_offset_units = glyph.x_offset,
         y_offset_units = glyph.y_offset,
-        "グリフをシェーピング"
+        "shaped a glyph"
       );
     }
     let shaped = ShapedRun::measure(
@@ -560,7 +560,7 @@ impl<'a> Shaper<'a> {
       glyph_count = shaped.glyphs().len(),
       width_pt = %shaped.width().to_pt(),
       text = observe::summarize_text(text),
-      "テキスト run をシェーピング"
+      "shaped a text run"
     );
     return Ok(shaped);
   }
@@ -866,7 +866,7 @@ impl<'a> Shaper<'a> {
       Stretch::Glyph(gid) => vec![glyph(gid, advance(gid), 0)],
       // 縦の assembly の位置はパーツのインクの下端を置く高さで、組み上がりの大きさは使わない（幅はパーツの最大）
       Stretch::Assembly { parts, .. } => {
-        let width = parts.iter().map(|&(gid, _)| return advance(gid)).max().expect("Stretch::Assembly は空にならない");
+        let width = parts.iter().map(|&(gid, _)| return advance(gid)).max().expect("Stretch::Assembly is never empty");
         let last = parts.len() - 1;
         parts
           .iter()

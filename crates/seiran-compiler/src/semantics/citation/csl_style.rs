@@ -222,13 +222,19 @@ fn load_builtin_locales(wanted: &[LocaleCode], out: &mut Vec<Locale>) {
       break;
     }
     let Ok(peek) = ciborium::de::from_reader::<LocaleLang, _>(*bytes) else {
-      unreachable!("内蔵ロケールは hayagriva が archive::LOCALES へ埋め込む CBOR 定数なので復号は失敗しない")
+      unreachable!(
+        "the built-in locale is a CBOR constant that hayagriva embeds in archive::LOCALES, so decoding \
+                    cannot fail"
+      )
     };
     if !peek.lang.is_some_and(|lang| return wanted.contains(&lang)) {
       continue;
     }
     let Ok(locale) = ciborium::de::from_reader::<Locale, _>(*bytes) else {
-      unreachable!("内蔵ロケールは hayagriva が archive::LOCALES へ埋め込む CBOR 定数なので復号は失敗しない")
+      unreachable!(
+        "the built-in locale is a CBOR constant that hayagriva embeds in archive::LOCALES, so decoding \
+                    cannot fail"
+      )
     };
     out.push(locale);
     remaining -= 1;

@@ -1070,7 +1070,7 @@ CLI エントリーポイント（package 名・binary 名とも `seiran`）。`
   DEBUG の span で区別する（区画ごとの改ページ等）。span のレベルはその中の event の最上位レベルと同じに
   する。工程の開始と結果付きの終了は `Phase` が INFO event として出す。工程の span と両 event は同じ
   `seiran_compiler::phase` または `seiran::phase` を target とし、target を絞っても工程名を読めるようにする。
-  開始 event の名前は両 crate 共通の `seiran.progress`。メッセージはそれだけで作業が分かる日本語にし、
+  開始 event の名前は両 crate 共通の `seiran.progress`。メッセージはそれだけで作業が分かる英語の `-ing` 形（`loading the config and input files`）にし、
   CLI はこの名前で開始 event を選び、`-v` の端末に作業名を 1 行で表示する。ファイルには既定で工程の span と終了 event も記録する。
   `render` / `write` の件数を持つ DEBUG event は callee（`seiran_pdf::render` / `pdf_output`）が
   出し、CLI は同じ工程の完了 event を重ねない（1 事象 1 行。compiler 側は span を開いた側が出す — `compiler`
@@ -1105,7 +1105,7 @@ CLI エントリーポイント（package 名・binary 名とも `seiran`）。`
   | 浮動小数 | f32 は `%`（Display。sigil なしだと f64 へ昇格し `1.0499999523162842` のような表示になる）。f64 は sigil なし |
   | enum / `Option` / `Duration` | `?`（Debug） |
   | フィールド順 | 識別（パス・種別・添字）→ 事実（件数・寸法・真偽）→ 末尾に `elapsed` |
-  | メッセージ | 事象名の名詞止め（「行を確定」）で site 間一意 — `-vv` 以下では target が出ないため、同文だと発行元を区別できない。工程の開始は作業を表す現在進行形、終了は共通の「工程を終了」とし、span の prefix で区別する |
+  | メッセージ | 英語。完了した事象は過去形（`built the CST`）で site 間一意 — `-vv` 以下では target が出ないため、同文だと発行元を区別できない。工程の開始は作業を表す `-ing` 形、終了は共通の `phase finished` とし、span の prefix で区別する |
 
 - **event / span を rayon の並列 closure の中に置かない**。発行順が完了順に依存して非決定に
   なり、thread-local subscriber では worker thread の発行が捕捉されない（`tests/trace_events.rs` の捕捉はこれに

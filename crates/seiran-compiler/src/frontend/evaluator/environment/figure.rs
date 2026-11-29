@@ -168,11 +168,13 @@ pub(super) fn figure(view: &EnvironmentView<'_>, ctx: &EvalContext<'_>, opts: &O
     },
     (None, false) => {
       let Ok(count) = u32::try_from(subfigures.len()) else {
-        unreachable!("副図の個数はソースの長さ（u32 の span で表される）を超えない");
+        unreachable!("the subfigure count does not exceed the source length (represented by a u32 span)");
       };
       FigureBody::Subfigures {
-        per_row: NonZeroU32::new(per_row.unwrap_or(count))
-          .expect("per_row は positive_int が 1 以上だけを通し、省略時の副図の個数も 1 以上"),
+        per_row: NonZeroU32::new(per_row.unwrap_or(count)).expect(
+          "per_row accepts only positive_int values of 1 or more, and the default subfigure count is also 1 \
+                   or more",
+        ),
         caption_position: subcaption_position.unwrap_or(CaptionPosition::Bottom),
         items: subfigures,
       }
@@ -184,7 +186,7 @@ pub(super) fn figure(view: &EnvironmentView<'_>, ctx: &EvalContext<'_>, opts: &O
         span: view.span().into(),
       });
     },
-    (Some(_), false) => unreachable!("\\image と subfigure の混在は本体の走査で拒否済み"),
+    (Some(_), false) => unreachable!("mixing \\image and subfigure was already rejected by the body scan"),
   };
 
   return Ok(HirNode::new(

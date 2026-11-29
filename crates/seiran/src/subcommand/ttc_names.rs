@@ -65,7 +65,7 @@ enum TtcNamesError {
 pub(crate) fn ttc_names(file_path: &Path, out: &mut impl Write) -> miette::Result<()> {
   let phase = Phase::enter(
     info_span!(target: Phase::TARGET, "ttc_names", font_path = %file_path.display()),
-    "フォント名を調査中",
+    "inspecting font names",
   );
   let data = font_file::read(file_path)?;
 

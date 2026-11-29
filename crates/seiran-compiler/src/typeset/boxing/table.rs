@@ -274,7 +274,9 @@ fn arrange(
       .into_iter()
       .map(|group| {
         if rows[group.clone()].iter().skip(1).any(|row| return row.separator.is_some()) {
-          unreachable!("行結合の内側の境界の separator は frontend（TableSeparatorInsideRowSpan）が拒否する");
+          unreachable!(
+            "a separator on an inner boundary of a row span is rejected by the frontend (TableSeparatorInsideRowSpan)"
+          );
         }
         return merge_row_group(parts.by_ref().take(group.len()).collect()).map_err(table_overflow);
       })
@@ -331,7 +333,9 @@ fn boundary_above(
   }
   return Ok(match (bands.is_empty(), rows[index].separator) {
     (false, Some(_)) => {
-      unreachable!("rule_below の行の次の行の separator は frontend（TableRuleBelowWithSeparator）が拒否する")
+      unreachable!(
+        "a separator on the row after a rule_below row is rejected by the frontend (TableRuleBelowWithSeparator)"
+      )
     },
     (false, None) => TableBoundary::partial_rules(
       frame.rule_gap,
@@ -354,7 +358,9 @@ fn boundary_above(
 ///
 /// `parts == 0` は呼び出し側が避ける（配り先の列が無いときは呼ばない）。
 fn split_evenly(total: Length, parts: usize) -> Vec<Length> {
-  let parts = i64::try_from(parts).expect("等分の数は列数（Vec の長さで isize::MAX 以下）以下なので i64 に収まる");
+  let parts = i64::try_from(parts).expect(
+    "the number of equal shares is at most the column count (a Vec length, at most isize::MAX), so it fits in i64",
+  );
   let base = total.sp().div_euclid(parts);
   let remainder = total.sp().rem_euclid(parts);
   return (0..parts).map(|k| return Length::from_sp(base + i64::from(k < remainder))).collect();
@@ -393,7 +399,7 @@ fn decimal_blocks(
         let (left, right) = cell.items.split_at(split);
         let block = blocks[column_index]
           .as_mut()
-          .expect("decimal_split は decimal 列の値のセルだけが持つ（lowering が decimal 列で始まる span 1 の本体セルにだけ付ける）");
+          .expect("only value cells of a decimal column carry decimal_split (lowering attaches it only to span-1 body cells that start in a decimal column)");
         block.0 = block.0.max(measure_items_width(left)?);
         block.1 = block.1.max(measure_items_width(right)?);
       }
@@ -577,8 +583,9 @@ fn layout_row_cells(
     let spanned_columns = &frame.columns[spanned];
     let align = spanned_columns.first().map_or(ColumnAlign::Left, |column| return column.align);
     let lines = if let Some(split) = cell.decimal_split {
-      let (max_left, max_right) = decimal[first_column]
-        .expect("decimal_split は decimal 列の値のセルだけが持ち、decimal_blocks はその列に Some を置く");
+      let (max_left, max_right) = decimal[first_column].expect(
+        "only value cells of a decimal column carry decimal_split, and decimal_blocks holds Some for that column",
+      );
       let block_width = max_left.try_add(max_right)?;
       let content_width = band_width.try_sub(double_padding)?;
       overrun = overrun.max(block_width.try_sub(content_width)?);
@@ -777,7 +784,10 @@ fn merge_row_group(mut parts: Vec<(TableRowFragment, Vec<(u32, Length)>)>) -> Re
   if parts.len() == 1 && parts[0].1.is_empty() {
     return Ok(parts.swap_remove(0).0);
   }
-  let last = parts.len().checked_sub(1).expect("row_groups の範囲は空でないので、行の集まりは 1 行以上");
+  let last = parts
+    .len()
+    .checked_sub(1)
+    .expect("row_groups ranges are non-empty, so a group has at least one row");
   let mut heights: Vec<Length> = parts.iter().map(|(fragment, _)| return fragment.height()).collect();
   let aboves: Vec<Length> = parts.iter().skip(1).map(|(fragment, _)| return fragment.above.height).collect();
   let top = |heights: &[Length], k: usize| -> Result<Length, LengthOverflow> {
@@ -801,7 +811,7 @@ fn merge_row_group(mut parts: Vec<(TableRowFragment, Vec<(u32, Length)>)>) -> Re
   }
 
   let mut parts = parts.into_iter().enumerate();
-  let (_, (mut merged, _)) = parts.next().expect("row_groups の範囲は空でないので、行の集まりは 1 行以上");
+  let (_, (mut merged, _)) = parts.next().expect("row_groups ranges are non-empty, so a group has at least one row");
   let baseline = merged.row.baseline_y;
   for (k, (fragment, _)) in parts {
     let top_k = top(&heights, k)?;

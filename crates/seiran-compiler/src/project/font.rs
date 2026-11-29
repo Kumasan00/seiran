@@ -83,7 +83,7 @@ impl FontData {
           let face = font_configs
             .faces()
             .find(|&face| return &font_configs[face].font_path == path)
-            .expect("unique_paths は font_configs から集めた値のはず");
+            .expect("unique_paths is collected from font_configs");
           return ReadFontError {
             face,
             path: path.to_string(),
@@ -96,7 +96,7 @@ impl FontData {
     let loaded: HashMap<ProjectPath, Arc<[u8]>> = failures::collect_in_input_order(results)?.into_iter().collect();
 
     return Ok(FontData(font_configs.map(|_, font_config| {
-      return Arc::clone(loaded.get(&font_config.font_path).expect("上のループで全パスを読み込み済みのはず"));
+      return Arc::clone(loaded.get(&font_config.font_path).expect("every path was loaded by the loop above"));
     })));
   }
 

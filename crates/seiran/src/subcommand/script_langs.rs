@@ -120,7 +120,7 @@ enum ScriptLangsError {
 pub(crate) fn script_langs(file_path: &Path, font_index: u32, out: &mut impl Write) -> miette::Result<()> {
   let phase = Phase::enter(
     info_span!(target: Phase::TARGET, "script_langs", font_path = %file_path.display(), font_index),
-    "スクリプトと言語を調査中",
+    "inspecting scripts and languages",
   );
   let font_data = font_file::read(file_path)?;
 

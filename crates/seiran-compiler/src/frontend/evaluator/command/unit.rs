@@ -112,7 +112,7 @@ fn command_item<'a>(source: &str, node: &'a CstNode<'a>) -> Result<Item<'a>, Eva
   let view = CommandView::new(node, source);
   if let Some(ch) = command::symbol_char(&view)? {
     let Some(CstElement::Token(name)) = node.children.first() else {
-      unreachable!("コマンド呼び出しノードの先頭の子はコマンド名のトークン（parser の parse_command_call）")
+      unreachable!("the first child of a command-call node is the command-name token (parser's parse_command_call)")
     };
     return Ok(Item::Char(ch, name.span));
   }
@@ -177,7 +177,10 @@ fn read_factors(source: &str, items: &[Item<'_>]) -> Result<Vec<(UnitFactor, Spa
     }
   }
   let Some(range) = symbol_span else {
-    let at = last_separator.expect("要素の列は空でなく、区切り以外の要素はどれも記号を足すか呼び元へ誤りを返す");
+    let at = last_separator.expect(
+      "the element list is non-empty, and every non-separator element either adds a symbol or returns \
+                                    an error to the caller",
+    );
     return Err(syntax(at, "no unit after `.`"));
   };
   factors.push((UnitFactor { symbol, exponent }, range));
@@ -200,7 +203,7 @@ fn read_exponent(source: &str, node: &CstNode<'_>) -> Result<String, EvalError> 
       CstElement::Node(inner) => group = Some(*inner),
     }
   }
-  let group = group.expect("parser の parse_math_script は上付きの中身を `{...}` のグループ 1 個に限る");
+  let group = group.expect("parser's parse_math_script restricts a superscript body to exactly one `{...}` group");
   let invalid = || {
     return EvalError::InvalidUnitExponent {
       span: group.span.into(),
@@ -230,7 +233,7 @@ fn read_exponent(source: &str, node: &CstNode<'_>) -> Result<String, EvalError> 
 
 /// 位置 `start` から始まる 1 字 `ch` のソース上の範囲
 fn char_span(start: u32, ch: char) -> Span {
-  let len = u32::try_from(ch.len_utf8()).expect("1 字の UTF-8 長は 4 以下");
+  let len = u32::try_from(ch.len_utf8()).expect("the UTF-8 length of one char is at most 4");
   return Span::new(start, start + len);
 }
 

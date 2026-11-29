@@ -196,12 +196,12 @@ pub(super) fn plain_text(pieces: &[QuantityPiece]) -> String {
       QuantityPiece::Space(MathSpace::Thick) => out.push('\u{2004}'),
       QuantityPiece::Space(MathSpace::Quad | MathSpace::NegativeThin) => {
         unreachable!(
-          "部品列のアキは細アキ（桁区切り・単位の積）・中アキ（積の記号の前後）と、数値と単位の間の細・中・太アキだけ"
+          "spacing between parts is only thin (digit grouping, unit products), medium (around the product symbol), or thin, medium and thick between number and unit"
         )
       },
       QuantityPiece::Superscript(text) => out.extend(text.chars().map(|ch| {
         return math::superscript_char(ch).expect(
-          "指数の字は frontend の数値・単位の文法を通った ASCII 数字と、push_after_integer / push_unit が負号にした U+2212 だけで、どれも上付き字の表にある",
+          "an exponent character is either an ASCII digit that passed the frontend number and unit grammar or the U+2212 that push_after_integer / push_unit made of a minus sign, and both are in the superscript table",
         );
       })),
     }

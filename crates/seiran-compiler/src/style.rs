@@ -161,7 +161,7 @@ pub(crate) fn load(
   resolver: &PathResolver,
 ) -> Result<Style, Failures<ReadStyleError>> {
   let Some(path) = path else {
-    debug!("スタイル設定ファイル未指定のため既定のスタイルを使用");
+    debug!("no style file is set; using the default style");
     return Ok(Style::default());
   };
   let path_str = path.to_string();
@@ -185,7 +185,7 @@ pub(crate) fn load(
     style_path = %path_str,
     font_size_pt = %style.text.font_size.to_pt(),
     line_height_factor = %style.text.line_height_factor,
-    "スタイル設定ファイルを読込"
+    "loaded the style file"
   );
   return Ok(style);
 }

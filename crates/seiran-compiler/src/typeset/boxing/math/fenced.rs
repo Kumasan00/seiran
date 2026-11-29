@@ -69,7 +69,8 @@ impl Measurer<'_> {
     let mut dividers = dividers.into_iter();
     for (index, segment) in segments.into_iter().enumerate() {
       if index > 0 {
-        let (divider, divider_ink) = dividers.next().expect("縦棒は 2 番目以降の区画の数だけ組んだ");
+        let (divider, divider_ink) =
+          dividers.next().expect("a vertical bar was laid out for each section from the second on");
         let divider_width = divider.width;
         children.push(PlacedHBox {
           hbox: divider,

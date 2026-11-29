@@ -60,7 +60,7 @@ pub(super) fn opt_arg_entries(
   debug_assert_eq!(
     opt_arg.kind,
     SyntaxKind::OptArg,
-    "key=value に分ける対象は OptArg ノードだけ（呼び出し元が OptArg を選んで渡す）"
+    "only OptArg nodes are split into key=value (the caller selects an OptArg before passing it)"
   );
   let key_target = format!("the key in the optional argument of `{name}`");
   let mut entries = Vec::new();
@@ -71,7 +71,7 @@ pub(super) fn opt_arg_entries(
         let (key_part, rest) = entry.split_at(eq);
         // `rest` の先頭は position が見つけた区切りの `=` そのもの（split_at(eq) の後半なので必ず 1 要素以上ある）
         let [_, value_part @ ..] = rest else {
-          unreachable!("rest の先頭要素は position(Equals) が見つけたトークンなので必ず存在する")
+          unreachable!("the first element of rest is the token found by position(Equals), so it exists")
         };
         (key_part, Some(value_part))
       },
@@ -129,15 +129,18 @@ fn flatten(source: &str, elements: &[CstElement<'_>], target: &str) -> Result<St
         },
         TokenKind::Command | TokenKind::Dollar => {
           unreachable!(
-            "parse_element は `\\name` を CommandCall / Environment ノードに、本文の `$` を InlineMath ノードに包み、\
-             数式内の `$` は構文エラーにするので、引数の直下に裸で残らない"
+            "parse_element wraps `\\name` into a CommandCall / Environment node and a `$` in the body into an \
+             InlineMath node, and a `$` inside math is a syntax error, so none remains bare directly under an \
+             argument"
           )
         },
         TokenKind::VerbatimText => {
-          unreachable!("文字列として読む引数は verbatim 宣言されていない（verbatim は view::verbatim_text で読む）")
+          unreachable!(
+            "an argument read as a string is not declared verbatim (verbatim is read by view::verbatim_text)"
+          )
         },
         TokenKind::CombiningMarkOnSyntaxChar | TokenKind::Unknown => {
-          unreachable!("parse_element / parse_math_script が構文エラーにするので CST に残らない")
+          unreachable!("parse_element / parse_math_script report a syntax error for it, so it never remains in the CST")
         },
       },
       CstElement::Node(node) => {
@@ -155,8 +158,8 @@ fn flatten(source: &str, elements: &[CstElement<'_>], target: &str) -> Result<St
           | SyntaxKind::OptArg
           | SyntaxKind::MandatoryArg => {
             unreachable!(
-              "引数の直下に parser が置くノードは、コマンド呼び出し・環境・インライン数式と、数式として読んだ引数の\
-               グループ・上付き・下付きだけ"
+              "the only nodes the parser places directly under an argument are command calls, environments, \
+               inline math, and the group, superscript and subscript of an argument read as math"
             )
           },
         };

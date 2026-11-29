@@ -66,7 +66,10 @@ fn lower_subfigures(
       .as_deref()
       .map(|inlines| {
         let Some(value) = state.counter_value(subfigure.id) else {
-          unreachable!("副図は必ず採番される（analyze の Figure 分岐が counters へ登録している）: {:?}", subfigure.id)
+          unreachable!(
+            "subfigures are always numbered (the Figure branch of analyze registers them in counters): {:?}",
+            subfigure.id
+          )
         };
         let number = counter::format_own_number(ctx.style, value);
         return build_caption(ctx, &style.caption, inlines, &number, state).map(|content| {

@@ -41,7 +41,9 @@ pub(super) fn format_own_number(style: &Style, value: &CounterValue) -> String {
   return match *value {
     CounterValue::Counter { name, counters } => style.counters[name].number_style.render(counters[name]),
     CounterValue::Theorem { class, .. } => {
-      unreachable!("自身の値だけを表記するのは副図だけで、副図は固定のカウンタ subfigure で採番される: {class:?}")
+      unreachable!(
+        "only subfigures display their own value alone, and they are numbered with the fixed counter subfigure: {class:?}"
+      )
     },
   };
 }
@@ -92,7 +94,7 @@ pub(super) fn format_ref_group<'a>(
   let first = group
     .labels()
     .next()
-    .expect("RefGroup は参照先を持つ（List は frontend が 2 個以上を保証し、Range は両端を持つ）");
+    .expect("a RefGroup has targets (the frontend guarantees at least 2 for List, and Range has both ends)");
   return match *value_of(first) {
     CounterValue::Counter { name, .. } => {
       let def = &style.counters[name];

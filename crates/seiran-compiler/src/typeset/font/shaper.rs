@@ -317,9 +317,7 @@ impl HarfRustShaper {
     buffer.guess_segment_properties();
     let options = ShapeOptions::new().plan(plan).point_size(Some(point_size)).features(features);
     harfrust::shape(&ShaperFont::new(&self.font), buffer, options).expect(
-      "冒頭の clear で未シェイプ、guess_segment_properties で書字方向は決まり、プランは書字方向とスクリプトを両方明示した \
-       ときだけ作られ同じ値を buffer に設定済み（区間を組み直す shape_span の書字方向は、明示した書字方向と等しいことを呼び元が \
-       確かめている）なので、ShapeError のどの場合にも当たらない",
+      "clear at the start leaves the buffer unshaped, guess_segment_properties fixes the direction, and a plan is only built when direction and script are both explicit and already set on the buffer with the same value (the caller checks that the direction shape_span uses when reshaping a span equals the explicit direction), so no ShapeError case applies",
     );
   }
 

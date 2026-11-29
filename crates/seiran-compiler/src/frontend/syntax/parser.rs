@@ -162,7 +162,7 @@ impl<'a> Parser<'a> {
   fn take_peeked(&mut self) -> Token {
     return self
       .next_token()
-      .expect("先読みが `Some` を返した位置でだけ呼ぶので、消費できるトークンが必ず残っている");
+      .expect("called only where lookahead returned `Some`, so a consumable token remains");
   }
 
   /// 先読みで存在を確認済みのトークンを消費せずに読む
@@ -171,9 +171,7 @@ impl<'a> Parser<'a> {
   ///
   /// 直前の [`Self::peek_token`] / [`Self::peek_kind`] が `Some` を返していない位置で呼ぶと落ちる。
   fn peeked(&mut self) -> Token {
-    return *self
-      .peek_token()
-      .expect("先読みが `Some` を返した位置でだけ呼ぶので、読めるトークンが必ず残っている");
+    return *self.peek_token().expect("called only where lookahead returned `Some`, so a readable token remains");
   }
 
   /// raw 走査の直前に呼び、先読み済みトークンをレキサーへ返却する
@@ -238,8 +236,9 @@ impl<'a> Parser<'a> {
   ) -> Result<(), SyntaxError> {
     let Some(kind) = self.peek_kind() else {
       unreachable!(
-        "各ループ（parse_root / parse_tokenized_body / parse_delimited / parse_inline_math / parse_math_group）は \
-         先読みが None なら break か Unclosed* の診断で抜けてから呼ぶので、ここには必ずトークンがある"
+        "every loop (parse_root / parse_tokenized_body / parse_delimited / parse_inline_math / \
+         parse_math_group) exits with break or an Unclosed* diagnostic when lookahead is None before \
+         calling this, so a token is always present here"
       )
     };
     if self.depth == MAX_NESTING_DEPTH {
@@ -354,11 +353,12 @@ impl<'a> Parser<'a> {
         children.push(CstElement::Token(token));
       },
       TokenKind::Whitespace | TokenKind::Newline | TokenKind::Comment => {
-        unreachable!("各ループは skip_trivia でトリビアを積み終えてから呼ぶので、先読みがトリビアであることはない")
+        unreachable!("every loop calls this after skip_trivia has pushed all trivia, so lookahead is never trivia")
       },
       TokenKind::VerbatimText => {
         unreachable!(
-          "VerbatimText は raw 走査（parse_verbatim_body / parse_verbatim_arg）だけが生成し、Lexer::next は返さない"
+          "VerbatimText is produced only by raw scanning (parse_verbatim_body / parse_verbatim_arg) and \
+           Lexer::next never returns it"
         )
       },
     }
@@ -439,9 +439,10 @@ impl<'a> Parser<'a> {
     let end_token = self.take_peeked();
     if end_token.command_name(self.source) != "end" {
       unreachable!(
-        "本体ループは \\end でのみ break する（他のコマンドは parse_element が本体へ積み、トークンが \
-         尽きた場合は直前の UnclosedEnvironment で返している）。verbatim 本体は \\end{{<環境名>}} の \
-         バイト列一致でだけ走査を止めるので、同じくここには \\end しか来ない"
+        "the body loop breaks only at \\end (other commands are pushed into the body by parse_element, \
+         and running out of tokens already returned the preceding UnclosedEnvironment); a verbatim body \
+         stops scanning only at an exact byte match of \\end{{<environment name>}}, so only \\end can \
+         arrive here as well"
       )
     }
 
@@ -684,8 +685,8 @@ impl<'a> Parser<'a> {
     let open = self.expect(TokenKind::LBrace)?;
     debug_assert!(
       self.peeked_token.is_none(),
-      "直前の `self.expect(TokenKind::LBrace)` が先読みトークンを消費するので、この時点でバッファは空 \
-       ＝レキサーのカーソルが開き `{{` の直後にある"
+      "the preceding `self.expect(TokenKind::LBrace)` consumes the peeked token, so the buffer is empty \
+       here, which means the lexer cursor is right after the opening `{{`"
     );
     let mut children = bumpalo::collections::Vec::new_in(self.arena);
     children.push(CstElement::Token(open));
@@ -856,7 +857,7 @@ impl<'a> Parser<'a> {
   /// [`SyntaxError::InvalidEnvironmentName`] を返します。
   fn environment_name(&self, arg_node: &CstNode<'a>) -> Result<&'a str, SyntaxError> {
     let [_open, inner @ .., _close] = arg_node.children else {
-      unreachable!("parse_mandatory_arg は `{{` と `}}` を両端の子として必ず積む")
+      unreachable!("parse_mandatory_arg always pushes `{{` and `}}` as the first and last children")
     };
     return match inner {
       [] => Ok(""),
@@ -896,7 +897,7 @@ pub(in crate::frontend) fn parse_cst<'a>(
   let lexer = Lexer::new(source);
   let mut parser = Parser::new(source, lexer, arena, modes);
   let root = parser.parse_root()?;
-  debug!(source_byte_count = source.len(), "CST を構築");
+  debug!(source_byte_count = source.len(), "built the CST");
   return Ok(root);
 }
 
@@ -1229,7 +1230,7 @@ mod tests {
   }
 
   #[test]
-  #[should_panic(expected = "トリビアを積み終えてから")]
+  #[should_panic(expected = "has pushed all trivia")]
   fn parse_element_does_not_skip_leading_trivia() {
     let arena = Bump::new();
     let source = " x";
@@ -1239,7 +1240,7 @@ mod tests {
   }
 
   #[test]
-  #[should_panic(expected = "先読みが None なら")]
+  #[should_panic(expected = "when lookahead is None")]
   fn parse_element_does_not_accept_eof() {
     let arena = Bump::new();
     let source = "";

@@ -93,8 +93,7 @@ pub(super) fn paginate(
   let mut pages = concat_pages(front_pages, body_pages, back_pages);
   if page_labels.len() != pages.len() {
     unreachable!(
-      "ページラベル列は前付け・本文・後付けの各ページ列そのものから作るので物理ページ総数と一致する: \
-       labels={} pages={}",
+      "the page label list is built from the front matter, body and back matter page lists themselves, so it matches the total physical page count: labels={} pages={}",
       page_labels.len(),
       pages.len()
     )
@@ -160,13 +159,12 @@ fn overflow_warnings(
             footnotes.iter().map(|&(_, origin)| return source_map.location(origin)).collect();
           let Some(first) = locations.first() else {
             unreachable!(
-              "脚注群のはみ出しは脚注を持つ行でだけ記録される（plan_paragraph_lines は行の脚注の需要が空でないときだけ \
-               overflowed を立てる）"
+              "footnote group overflow is only recorded on lines carrying footnotes (plan_paragraph_lines sets overflowed only when the line's footnote demand is non-empty)"
             )
           };
           let source_id = first.source_id;
           if locations.iter().any(|location| return location.source_id != source_id) {
-            unreachable!("1 行の脚注は同じ段落にあり、段落は 1 ソースの HIR に閉じる")
+            unreachable!("the footnotes of one line belong to the same paragraph, and a paragraph stays within one source's HIR")
           }
           TypesetWarning::FootnoteOverflow {
             page,
@@ -275,6 +273,6 @@ fn concat_pages(front_pages: Vec<Page>, body_pages: Vec<Page>, back_pages: Vec<P
   let mut pages = front_pages;
   pages.extend(body_pages);
   pages.extend(back_pages);
-  debug!(page_count = pages.len(), "前付け・本文・後付けのページを連結");
+  debug!(page_count = pages.len(), "joined the front matter, body, and back matter pages");
   return pages;
 }

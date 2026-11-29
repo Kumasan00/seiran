@@ -81,7 +81,7 @@ impl SemanticPolicy {
   #[must_use]
   pub(super) fn counter(&self, name: CounterName) -> &CounterPolicy {
     let Some(policy) = self.counters.get(&name) else {
-      unreachable!("from_style が CounterName::VARIANTS をすべて埋めている: {name:?}")
+      unreachable!("from_style fills every entry of CounterName::VARIANTS: {name:?}")
     };
     return policy;
   }
@@ -90,7 +90,7 @@ impl SemanticPolicy {
   #[must_use]
   pub(super) fn theorem(&self, class: TheoremClass) -> &TheoremPolicy {
     let Some(policy) = self.theorems.get(&class) else {
-      unreachable!("from_style が全定理クラスを埋めている: {class:?}")
+      unreachable!("from_style fills every theorem class: {class:?}")
     };
     return policy;
   }

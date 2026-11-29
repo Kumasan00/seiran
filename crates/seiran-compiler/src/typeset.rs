@@ -101,7 +101,7 @@ pub(crate) fn compose(
     Err(failures) => return (Err(ComposeError::Typeset(failures)), warnings),
   };
 
-  let phase = Phase::enter(info_span!(target: Phase::TARGET, "typeset"), "文書を組版中");
+  let phase = Phase::enter(info_span!(target: Phase::TARGET, "typeset"), "typesetting the document");
   let fonts = emit::publication_fonts(font_data, &font_resources);
   let font_warning_count = warnings.len();
   let (laid_out, content_warnings) = lay_out(source, config, style, geometry, &font_resources, &fonts, document);
@@ -120,7 +120,7 @@ pub(crate) fn compose(
   debug!(
     page_count = publication.pages().len(),
     warning_count = warnings.len() - font_warning_count,
-    "文書を組版"
+    "typeset the document"
   );
   phase.succeed();
 
@@ -145,11 +145,11 @@ fn load_fonts(
   config: &ProjectConfig,
   font_data: &FontData,
 ) -> (Result<FontSystem, Failures<TypesetError>>, Vec<FontWarning>) {
-  let phase = Phase::enter(info_span!(target: Phase::TARGET, "font"), "組版用フォントを準備中");
+  let phase = Phase::enter(info_span!(target: Phase::TARGET, "font"), "preparing fonts for typesetting");
   let (font_resources, font_warnings) = FontSystem::load(&config.font_configs, font_data);
   let font_resources = font_resources.map_err(|failures| return failures.map(TypesetError::from));
   if font_resources.is_ok() {
-    debug!(warning_count = font_warnings.len(), "フォント資源を構築");
+    debug!(warning_count = font_warnings.len(), "built the font resources");
     phase.succeed();
   }
   return (font_resources, font_warnings);
@@ -207,7 +207,7 @@ fn lay_out(
       .chain(superscripts.into_iter().map(TextGlyphError::SuperscriptMetrics))
       .collect();
     let Some(failures) = Failures::from_vec(errors) else {
-      unreachable!("上付きの指標の検査が失敗したので、少なくとも 1 件ある")
+      unreachable!("the superscript metrics check failed, so it reported at least one error")
     };
     return (Err(ComposeError::Glyphs(failures)), into_variation_warnings(math_warnings));
   }

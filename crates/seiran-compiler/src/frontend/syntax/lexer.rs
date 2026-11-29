@@ -273,8 +273,8 @@ impl<'a> Lexer<'a> {
     let offset = offset as usize;
     assert!(
       offset <= self.cursor,
-      "唯一の呼び出し元 `Parser::rewind_peeked` は先読み済みトークンの開始位置しか渡さず、それはこのレキサーが \
-       既に読み終えた位置なので必ずカーソル以前になる"
+      "the only caller `Parser::rewind_peeked` passes only the start offset of an already peeked token, \
+       which this lexer has already read past, so the offset is never after the cursor"
     );
     self.cursor = offset;
   }
@@ -319,8 +319,8 @@ impl<'a> Lexer<'a> {
 
   /// `start` から現在のカーソル位置までの [`Span`] を作る
   fn span_from(&self, start: usize) -> Span {
-    let start = u32::try_from(start).expect("ソースは u32::MAX バイトを超えない前提");
-    let end = u32::try_from(self.cursor).expect("ソースは u32::MAX バイトを超えない前提");
+    let start = u32::try_from(start).expect("the source is assumed not to exceed u32::MAX bytes");
+    let end = u32::try_from(self.cursor).expect("the source is assumed not to exceed u32::MAX bytes");
     return Span::new(start, end);
   }
 }

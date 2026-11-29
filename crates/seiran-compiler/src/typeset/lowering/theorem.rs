@@ -53,7 +53,7 @@ pub(super) fn lower_theorem(
       || matches!(last_emitting.map(|node| return &node.kind), Some(HirNodeKind::Space(_)));
     if joins_body {
       let Some(LayoutNode::Paragraph(paragraph)) = body_nodes.last_mut() else {
-        unreachable!("lower_nodes は末尾の本文段落と水平アキ列を Paragraph として出力する")
+        unreachable!("lower_nodes outputs the trailing body paragraph and horizontal spacing sequence as a Paragraph")
       };
       paragraph.content.push(qed_node);
     } else {
