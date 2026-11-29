@@ -82,14 +82,15 @@ import は「名前を持ち込む」行為であり、**持ち込んだ名前�
 
 ### 4. ドキュメントコメント
 
-すべてのモジュール・型（struct / enum / trait）・関数に**日本語**で記述する。`missing_docs_in_private_items`
+すべてのモジュール・型（struct / enum / trait）・関数に**日本語**で記述する（clap の引数・サブコマンド・`Parser` 型の `///` は `--help` の
+文言そのものなので英語で書く。文体は `docs/error-handling.md`「診断の文言」）。`missing_docs_in_private_items`
 と rustc の `missing_docs` の 2 枚で全項目の**有無だけ**が検査される。担当範囲は前者が非公開項目と
 `pub(crate)`、後者が公開項目と **crate root**（`//!`）で、2 枚に穴はない（rustdoc の
 `missing_crate_level_docs` は後者と完全に重複するので採らない。#482）。日本語で書かれているかは検査され
 ないので人が見る。
 
 全項目に求めるのは、doc がそのまま正典を兼ねる箇所があるから — module の `//!`（責務と目録）、style /
-config の struct の field doc（キー一覧と既定値）、CLI の clap 引数の `///`（`--help` の文言）。この 3 つを
+config の struct の field doc（キー一覧と既定値）、CLI の clap 引数の `///`（`--help` の文言。英語）。この 3 つを
 lint 1 枚で守る代価として、名前を日本語にしただけの 1 行 doc は許容する。名前・型に無い情報（単位・由来・
 値域・`None` の意味・既定値）があれば、その 1 行に載せる（`/// ディセンダ（hhea 由来、フォントユニット、
 通常は負値）`）。2 行目以降は「簡潔さ」節の基準で書く。
