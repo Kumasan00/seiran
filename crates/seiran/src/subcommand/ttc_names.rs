@@ -16,11 +16,8 @@ use crate::{
 #[derive(Debug, Error, Diagnostic)]
 enum TtcNamesError {
   /// ファイルがフォントとしてもフォントコレクションとしても解析できない場合
-  #[error("フォントファイルとして解析できませんでした: {path}")]
-  #[diagnostic(
-    code(cli::ttc_names::file_parse),
-    help("ファイルが有効なフォントファイル (TTF/OTF/TTC/OTC) であることを確認してください。")
-  )]
+  #[error("failed to parse `{path}` as a font file")]
+  #[diagnostic(code(cli::ttc_names::file_parse), help("check that the file is a valid font file (TTF/OTF/TTC/OTC)"))]
   FileParse {
     /// ファイルパス
     path: String,
@@ -30,10 +27,10 @@ enum TtcNamesError {
   },
 
   /// コレクション内のフォントを解析できない場合
-  #[error("インデックス {font_index} のフォント解析に失敗しました: {path}")]
+  #[error("failed to parse the font at index {font_index} in `{path}`")]
   #[diagnostic(
     code(cli::ttc_names::font_parse),
-    help("フォントコレクションのヘッダかテーブルディレクトリが破損している可能性があります。")
+    help("the header or table directory of the font collection may be corrupted")
   )]
   FontParse {
     /// ファイルパス
@@ -46,11 +43,8 @@ enum TtcNamesError {
   },
 
   /// name テーブルを読めない場合
-  #[error("インデックス {font_index} のフォントの name テーブルを読めませんでした: {path}")]
-  #[diagnostic(
-    code(cli::ttc_names::name),
-    help("name テーブルが欠落しているか破損しています。フォントファイルを検証してください。")
-  )]
+  #[error("failed to read the name table of the font at index {font_index} in `{path}`")]
+  #[diagnostic(code(cli::ttc_names::name), help("the name table is missing or corrupted; validate the font file"))]
   Name {
     /// ファイルパス
     path: String,

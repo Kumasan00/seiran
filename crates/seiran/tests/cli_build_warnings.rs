@@ -62,8 +62,23 @@ fn quiet_keeps_warnings_of_a_failed_write_only_in_the_log() {
   assert_eq!(output.status.code(), Some(1));
   assert!(!stderr.contains(WARNING_CODE), "-q では端末に警告を出さない: {stderr}");
   assert!(stderr.contains(WRITE_ERROR_CODE), "主エラーは端末に出る: {stderr}");
+  assert!(stderr.contains("failed to create output directory"), "主エラーは英語のはず: {stderr}");
   let log = fs::read_to_string(dir.path().join("x.log")).expect("ログファイルができているはず");
   assert_appears_before(&log, WARNING_CODE, WRITE_ERROR_CODE);
+}
+
+#[test]
+fn log_file_records_english_diagnostic() {
+  let dir = tempfile::tempdir().expect("一時ディレクトリを作れるはず");
+  write_project(dir.path(), "doc.sei", "日本語の本文。\\unknowncommand{x}", "out");
+
+  let output = seiran(dir.path(), &["build", "-c", "config.toml", "--log-file", "x.log"], None);
+
+  let stderr = stderr_text(&output);
+  let log = fs::read_to_string(dir.path().join("x.log")).expect("ログファイルができているはず");
+  assert!(stderr.contains("unknown command `\\unknowncommand`"), "端末の診断は英語のはず: {stderr}");
+  assert!(log.contains("unknown command `\\unknowncommand`"), "ログの診断も英語のはず: {log}");
+  assert!(log.contains("日本語の本文。"), "原稿は入力どおりに引用されるはず: {log}");
 }
 
 #[test]

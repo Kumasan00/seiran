@@ -26,11 +26,11 @@ pub(super) enum Outcome {
 #[derive(Debug, Error, Diagnostic)]
 pub(super) enum LogWriteError {
   /// 本処理が完了した実行でのログ記録失敗
-  #[error("ログファイルへの記録に失敗しました: {path}")]
+  #[error("failed to write to log file `{path}`")]
   #[diagnostic(
     code(cli::write_log_file),
     help(
-      "処理そのものは完了しています（PDF を保存した実行では、その PDF は残っています）。--log-file の出力先の空き容量と書き込み権限を確認してください。"
+      "the run itself has finished (in a run that saved the PDF, the PDF remains); check the free space and write permission of the `--log-file` destination"
     )
   )]
   AfterSuccess {
@@ -42,10 +42,12 @@ pub(super) enum LogWriteError {
   },
 
   /// 本処理も失敗した実行でのログ記録失敗
-  #[error("ログファイルへの記録にも失敗しました: {path}")]
+  #[error("also failed to write to log file `{path}`")]
   #[diagnostic(
     code(cli::write_log_file),
-    help("この実行の失敗理由は先に出ている診断です。ログには残っていないので、そちらを読んでください。")
+    help(
+      "the reason this run failed is the diagnostic shown earlier; it was not recorded in the log, so read it there"
+    )
   )]
   AfterFailure {
     /// ログファイルのパス
@@ -264,7 +266,10 @@ mod tests {
 
     assert_eq!(code, ExitCode::FAILURE);
     let text = String::from_utf8(stderr).expect("UTF-8 のはず");
-    assert!(text.starts_with("Error: 診断を描けなかったため、本文と code だけを示します"), "{text}");
+    assert!(
+      text.starts_with("Error: could not render the diagnostic; showing only the message and code"),
+      "{text}"
+    );
     assert!(text.contains("[cli::test_first_read_only] 読み直せないソースを持つ診断です"), "{text}");
   }
 }

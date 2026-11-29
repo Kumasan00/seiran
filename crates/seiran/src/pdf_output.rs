@@ -102,7 +102,7 @@ fn resolve_for_compare(path: &Path) -> Result<PathBuf, WriteError> {
   let file_name = path.file_name().ok_or_else(|| {
     return WriteError::ResolveOutputPath {
       path: path.display().to_string(),
-      source: io::Error::new(io::ErrorKind::InvalidInput, "ファイル名を持たないパス"),
+      source: io::Error::new(io::ErrorKind::InvalidInput, "path has no file name"),
     };
   })?;
   let resolved_parent = parent.canonicalize().map_err(|source| {

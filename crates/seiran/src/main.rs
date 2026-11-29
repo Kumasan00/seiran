@@ -22,8 +22,8 @@ use termination::Outcome;
 #[derive(Debug, thiserror::Error, miette::Diagnostic)]
 enum CurrentDirError {
   /// プロセスのカレントディレクトリを取得できない。
-  #[error("カレントディレクトリを取得できませんでした。")]
-  #[diagnostic(code(cli::current_dir), help("プロセスの作業ディレクトリが有効か確認してください。"))]
+  #[error("failed to get the current directory")]
+  #[diagnostic(code(cli::current_dir), help("check that the working directory of the process is valid"))]
   Get {
     /// 元の I/O エラー
     #[source]

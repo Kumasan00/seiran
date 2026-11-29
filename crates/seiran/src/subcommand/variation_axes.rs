@@ -27,11 +27,8 @@ const NOT_VARIABLE: &str = "The font is not a variable font.";
 #[derive(Debug, Error, Diagnostic)]
 enum VariationAxesError {
   /// fvar テーブルがあるのに読めない場合
-  #[error("fvar テーブルを読めませんでした: {path}")]
-  #[diagnostic(
-    code(cli::variation_axes::fvar),
-    help("fvar テーブルが破損しています。フォントファイルを検証してください。")
-  )]
+  #[error("failed to read the fvar table: `{path}`")]
+  #[diagnostic(code(cli::variation_axes::fvar), help("the fvar table is corrupted; validate the font file"))]
   Fvar {
     /// ファイルパス
     path: String,
@@ -41,10 +38,10 @@ enum VariationAxesError {
   },
 
   /// テーブルディレクトリの fvar レコードがファイルの範囲外を指している場合
-  #[error("テーブルディレクトリの fvar レコードがファイルの範囲外を指しています: {path}")]
+  #[error("the fvar record of the table directory points outside the file: `{path}`")]
   #[diagnostic(
     code(cli::variation_axes::fvar_range),
-    help("fvar レコードのオフセットまたは長さが破損しています。フォントファイルを検証してください。")
+    help("the offset or length of the fvar record is corrupted; validate the font file")
   )]
   FvarRange {
     /// ファイルパス
@@ -52,27 +49,27 @@ enum VariationAxesError {
   },
 
   /// 宣言された件数のレコードが fvar に収まっていない場合
-  #[error("宣言された {declared} 件の fvar {records}レコードがテーブルに収まりません: {path}")]
+  #[error("the {declared} fvar {records} records declared do not fit in the table: `{path}`")]
   #[diagnostic(
     code(cli::variation_axes::truncated_records),
     help(
-      "fvar テーブルが途中で切れているか、ヘッダの件数・サイズが破損しています。フォントファイルを検証してください。"
+      "the fvar table is truncated, or the record count or size in its header is corrupted; validate the font file"
     )
   )]
   TruncatedRecords {
     /// ファイルパス
     path: String,
-    /// レコードの種類（「軸」または「インスタンス」）
+    /// レコードの種類（`axis` または `instance`）
     records: &'static str,
     /// ヘッダが宣言する件数
     declared: u16,
   },
 
   /// `InstanceRecord` を読めない場合
-  #[error("fvar のインデックス {instance_index} の InstanceRecord を読めませんでした: {path}")]
+  #[error("failed to read the InstanceRecord at index {instance_index} of fvar: `{path}`")]
   #[diagnostic(
     code(cli::variation_axes::instance),
-    help("fvar テーブルの instanceSize かインスタンス配列が破損しています。フォントファイルを検証してください。")
+    help("`instanceSize` or the instance array of the fvar table is corrupted; validate the font file")
   )]
   Instance {
     /// ファイルパス
@@ -85,10 +82,10 @@ enum VariationAxesError {
   },
 
   /// name テーブルを読めない場合
-  #[error("name テーブルを読めませんでした: {path}")]
+  #[error("failed to read the name table: `{path}`")]
   #[diagnostic(
     code(cli::variation_axes::name),
-    help("name テーブルが欠落しているか破損しています。フォントファイルを検証してください。")
+    help("the name table is missing or corrupted; validate the font file")
   )]
   Name {
     /// ファイルパス
@@ -189,14 +186,14 @@ fn fvar_records<'a>(fvar: &Fvar<'a>, font_path: &Path) -> Result<FvarRecords<'a>
       source,
     };
   })?;
-  ensure_record_count(font_path, "軸", fvar.axis_count(), axes.len())?;
+  ensure_record_count(font_path, "axis", fvar.axis_count(), axes.len())?;
   let instance_array = fvar.instances().map_err(|source| {
     return VariationAxesError::Fvar {
       path: path(),
       source,
     };
   })?;
-  ensure_record_count(font_path, "インスタンス", fvar.instance_count(), instance_array.len())?;
+  ensure_record_count(font_path, "instance", fvar.instance_count(), instance_array.len())?;
 
   // instanceSize が軸数に対して小さいと、要素の範囲が次の要素へ食い込み、最後の要素の読み取りが必ず
   // 配列の外へ出て `Err` になる。`flatten` で落とさず `?` で上げれば、その破損も診断になる
@@ -345,7 +342,7 @@ mod tests {
       matches!(
         error,
         VariationAxesError::TruncatedRecords {
-          records: "軸",
+          records: "axis",
           declared: 2,
           ..
         }
@@ -364,7 +361,7 @@ mod tests {
       matches!(
         error,
         VariationAxesError::TruncatedRecords {
-          records: "インスタンス",
+          records: "instance",
           declared: 3,
           ..
         }

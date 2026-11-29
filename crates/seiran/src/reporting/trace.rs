@@ -28,12 +28,12 @@ use crate::{
 #[derive(Debug, Error, Diagnostic)]
 pub(super) enum FilterWarning {
   /// `RUST_LOG` を解釈できず、`--verbose` の設定へ戻した
-  #[error("環境変数 RUST_LOG を解釈できないため、この環境変数を無視します")]
+  #[error("ignoring environment variable `RUST_LOG` because it cannot be parsed")]
   #[diagnostic(
     code(cli::rust_log::invalid),
     severity(Warning),
     help(
-      "RUST_LOG の書式（例: seiran_compiler::typeset=trace）を確認するか、RUST_LOG を外して -v / -vv / -vvv を使ってください。"
+      "check the syntax of `RUST_LOG` (e.g. `seiran_compiler::typeset=trace`), or unset `RUST_LOG` and use `-v` / `-vv` / `-vvv`"
     )
   )]
   Invalid {
@@ -43,20 +43,16 @@ pub(super) enum FilterWarning {
   },
 
   /// 環境変数の値を Unicode として読めなかった
-  #[error("環境変数 RUST_LOG を文字列として読み取れないため、この環境変数を無視します")]
-  #[diagnostic(
-    code(cli::rust_log::invalid),
-    severity(Warning),
-    help("RUST_LOG を有効な Unicode 文字列に設定してください。")
-  )]
+  #[error("ignoring environment variable `RUST_LOG` because it is not a valid string")]
+  #[diagnostic(code(cli::rust_log::invalid), severity(Warning), help("set `RUST_LOG` to a valid Unicode string"))]
   NonUnicode,
 
   /// 有効な `RUST_LOG` が `--verbose` を覆った
-  #[error("環境変数 RUST_LOG が設定されているため、--verbose の指定を無視します: RUST_LOG={value}")]
+  #[error("ignoring `--verbose` because environment variable `RUST_LOG` is set: `RUST_LOG={value}`")]
   #[diagnostic(
     code(cli::rust_log::overrides_verbose),
     severity(Warning),
-    help("-v を効かせるには RUST_LOG を外してください。RUST_LOG で詳細度を決めるなら -v は不要です。")
+    help("unset `RUST_LOG` for `-v` to take effect; if `RUST_LOG` sets the verbosity, `-v` is not needed")
   )]
   OverridesVerbose {
     /// 設定されていた `RUST_LOG` の値

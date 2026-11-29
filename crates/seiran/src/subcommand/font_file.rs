@@ -9,8 +9,8 @@ use tracing::debug;
 
 /// フォントファイルを読めなかったときのエラー。
 #[derive(Debug, Error, Diagnostic)]
-#[error("フォントファイルの読み込みに失敗しました: {path}")]
-#[diagnostic(code(cli::font_file::read_file), help("フォントファイルのパスと読み取り権限を確認してください。"))]
+#[error("failed to read font file `{path}`")]
+#[diagnostic(code(cli::font_file::read_file), help("check the font file path and read permission"))]
 pub(super) struct ReadFontFileError {
   /// ファイルパス
   path: String,
@@ -21,12 +21,10 @@ pub(super) struct ReadFontFileError {
 
 /// ファイルから指定インデックスの face を選べなかったときのエラー。
 #[derive(Debug, Error, Diagnostic)]
-#[error("インデックス {font_index} のフォント解析に失敗しました: {path}")]
+#[error("failed to parse the font at index {font_index} in `{path}`")]
 #[diagnostic(
   code(cli::font_file::font_parse),
-  help(
-    "ファイルが有効なフォントファイル (TTF/OTF/TTC/OTC) であることを確認してください。TTC の場合は --font-index を確認してください。"
-  )
+  help("check that the file is a valid font file (TTF/OTF/TTC/OTC); for a TTC, check `--font-index`")
 )]
 pub(super) struct SelectFaceError {
   /// ファイルパス
@@ -93,8 +91,8 @@ mod tests {
       rendered(&error),
       (
         "cli::font_file::read_file".to_owned(),
-        "フォントファイルの読み込みに失敗しました: no-such-dir/missing".to_owned(),
-        "フォントファイルのパスと読み取り権限を確認してください。".to_owned()
+        "failed to read font file `no-such-dir/missing`".to_owned(),
+        "check the font file path and read permission".to_owned()
       )
     );
     assert!(error.source().is_some(), "OS エラーは cause に残す");
@@ -110,8 +108,8 @@ mod tests {
       rendered(&error),
       (
         "cli::font_file::font_parse".to_owned(),
-        "インデックス 3 のフォント解析に失敗しました: notes.txt".to_owned(),
-        "ファイルが有効なフォントファイル (TTF/OTF/TTC/OTC) であることを確認してください。TTC の場合は --font-index を確認してください。".to_owned()
+        "failed to parse the font at index 3 in `notes.txt`".to_owned(),
+        "check that the file is a valid font file (TTF/OTF/TTC/OTC); for a TTC, check `--font-index`".to_owned()
       )
     );
     assert!(error.source().is_some(), "解析エラーは cause に残す");

@@ -101,7 +101,7 @@ pub(super) fn parse_arg() -> Cli {
   // clap の requires はサブコマンドの前後に分けた global 引数を照合できないので、統合後に調べる。
   if cli.logging.log_filter.is_some() && cli.logging.log_file.is_none() {
     Cli::command()
-      .error(ErrorKind::MissingRequiredArgument, "--log-filter には --log-file <PATH> が必要です")
+      .error(ErrorKind::MissingRequiredArgument, "`--log-filter` requires `--log-file <PATH>`")
       .exit();
   }
   return cli;
