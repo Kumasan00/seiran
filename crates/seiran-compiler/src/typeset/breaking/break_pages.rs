@@ -558,7 +558,7 @@ pub(in crate::typeset) fn break_pages(galley: Galley) -> Result<(Vec<Page>, Vec<
   }
 
   let (pages, overflows) = composer.finish()?;
-  debug!(block_count, page_count = pages.len(), "ページを分割");
+  debug!(block_count, page_count = pages.len(), "broke the pages");
   return Ok((pages, overflows));
 }
 

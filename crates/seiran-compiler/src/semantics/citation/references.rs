@@ -53,7 +53,7 @@ pub(crate) fn load_references(
   path: Option<&ProjectPath>,
 ) -> Result<References, ReadReferencesError> {
   let Some(path) = path else {
-    debug!("参照定義ファイル未指定のため空の参照定義を使用");
+    debug!("no references file is set; using empty references");
     return Ok(References(HashMap::new()));
   };
   let content = source.read_text(path).map_err(|source| {
@@ -64,7 +64,7 @@ pub(crate) fn load_references(
   })?;
   let references = parse_references(&content, path.as_ref())?;
   let reference_count = references.len();
-  debug!(references_path = %path, reference_count, "参照定義ファイルを読込");
+  debug!(references_path = %path, reference_count, "loaded the references file");
   return Ok(references);
 }
 

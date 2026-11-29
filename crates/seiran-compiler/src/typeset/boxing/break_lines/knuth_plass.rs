@@ -311,7 +311,7 @@ fn break_subparagraph(
       fitness = ?reach.fitness,
       width_pt = %width.to_pt(),
       text = observe::summarize_line(&line),
-      "行を確定"
+      "committed a line"
     );
     lines.push(line);
     start = brk.at + 1;
@@ -544,7 +544,7 @@ fn edge_cost(
     badness = ?badness,
     ratio = ?ratio,
     fitness = ?fitness,
-    "行分割の候補を評価"
+    "evaluated a line-break candidate"
   );
   return Ok(edge);
 }
@@ -711,7 +711,7 @@ fn last_line_demerits(items: &[HItem], line_start: usize, end: usize, floor: Len
     extent_pt = %extent.to_pt(),
     floor_pt = %floor.to_pt(),
     demerits,
-    "段落末尾の行の短さを評価"
+    "evaluated the shortness of the last line"
   );
   return Ok(demerits);
 }

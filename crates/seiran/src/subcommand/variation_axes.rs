@@ -115,7 +115,7 @@ struct FvarRecords<'a> {
 pub(crate) fn variation_axes(font_path: &Path, font_index: u32, out: &mut impl Write) -> miette::Result<()> {
   let phase = Phase::enter(
     info_span!(target: Phase::TARGET, "variation_axes", font_path = %font_path.display(), font_index),
-    "バリエーション軸を調査中",
+    "inspecting variation axes",
   );
   let font_bytes = font_file::read(font_path)?;
 

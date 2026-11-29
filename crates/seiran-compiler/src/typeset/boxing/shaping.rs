@@ -540,7 +540,7 @@ impl<'a> Shaper<'a> {
         y_advance_units = glyph.y_advance,
         x_offset_units = glyph.x_offset,
         y_offset_units = glyph.y_offset,
-        "グリフをシェーピング"
+        "shaped a glyph"
       );
     }
     let shaped = ShapedRun::measure(
@@ -560,7 +560,7 @@ impl<'a> Shaper<'a> {
       glyph_count = shaped.glyphs().len(),
       width_pt = %shaped.width().to_pt(),
       text = observe::summarize_text(text),
-      "テキスト run をシェーピング"
+      "shaped a text run"
     );
     return Ok(shaped);
   }

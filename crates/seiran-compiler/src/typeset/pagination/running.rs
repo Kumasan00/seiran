@@ -131,7 +131,7 @@ pub(super) fn place_running_content(
       page.footer = build_running_blocks(ctx, &mut shaper, slots, spec.text_width, values, heads)?;
     }
   }
-  debug!(page_count = pages.len(), "ヘッダー・フッターを配置");
+  debug!(page_count = pages.len(), "placed the headers and footers");
   return Ok(());
 }
 

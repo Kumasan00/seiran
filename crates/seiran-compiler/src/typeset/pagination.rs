@@ -275,6 +275,6 @@ fn concat_pages(front_pages: Vec<Page>, body_pages: Vec<Page>, back_pages: Vec<P
   let mut pages = front_pages;
   pages.extend(body_pages);
   pages.extend(back_pages);
-  debug!(page_count = pages.len(), "前付け・本文・後付けのページを連結");
+  debug!(page_count = pages.len(), "joined the front matter, body, and back matter pages");
   return pages;
 }

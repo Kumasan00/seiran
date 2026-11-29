@@ -148,7 +148,7 @@ pub(super) fn build_blocks(
       _ => return 0,
     })
     .sum();
-  debug!(block_count = blocks.len(), image_count, "ブロックを構築");
+  debug!(block_count = blocks.len(), image_count, "built the blocks");
   galley.extend(blocks);
   return Ok(());
 }

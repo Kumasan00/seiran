@@ -93,7 +93,7 @@ pub(crate) fn load(
       output_name = config.output.name,
       output_path = %config.output.pdf_path().display(),
       warning_count = warnings.len(),
-      "設定ファイルを読込"
+      "loaded the config file"
     );
   }
   return (config, warnings);

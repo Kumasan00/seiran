@@ -61,7 +61,7 @@ pub(super) fn paginate(
         },
         &mut galley,
       )?;
-      debug!("タイトルページを生成");
+      debug!("generated the title page");
     }
   }
 

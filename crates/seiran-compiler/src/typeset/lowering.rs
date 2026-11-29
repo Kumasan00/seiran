@@ -389,7 +389,7 @@ pub(super) fn lower_sources_with_headings(
 
   let input_node_count: usize = document.hir().source_nodes().iter().map(Vec::len).sum::<usize>()
     + document.bibliography().map_or(0, <[BibliographyEntry]>::len);
-  debug!(input_node_count, layout_node_count = result.len(), "LayoutNode へ lowering");
+  debug!(input_node_count, layout_node_count = result.len(), "lowered into layout nodes");
   return Ok((result, headings));
 }
 

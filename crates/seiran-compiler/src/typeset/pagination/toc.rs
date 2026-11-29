@@ -86,7 +86,7 @@ pub(super) fn build_toc_blocks(
   let toc_entry_count = entries.len();
   let blocks = compose_blocks(&spec, entries, ctx.fonts, &ctx.glyph_issues)?;
   if !blocks.is_empty() {
-    debug!(toc_entry_count, "目次を生成");
+    debug!(toc_entry_count, "generated the table of contents");
   }
   galley.extend(blocks);
   return Ok(());

@@ -54,6 +54,6 @@ impl Drop for Phase {
   ///
   /// `drop` の本体はフィールド（`_span`）の drop より先に走るので、終了 event は工程の span の中で出る。
   fn drop(&mut self) {
-    info!(status = ?self.status, elapsed = ?self.started.elapsed(), "工程を終了");
+    info!(status = ?self.status, elapsed = ?self.started.elapsed(), "phase finished");
   }
 }

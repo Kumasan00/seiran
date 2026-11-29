@@ -59,7 +59,7 @@ pub(crate) fn parse(source: &str, source_id: SourceId, resolver: &PathResolver) 
   let nodes = evaluator::evaluate_children(source, &ctx, cst);
   let hir = ctx.finish(nodes)?;
 
-  debug!(source_id = source_id.index(), node_count = hir.nodes.len(), "ソースを HIR へ評価");
+  debug!(source_id = source_id.index(), node_count = hir.nodes.len(), "evaluated the source into HIR");
   return Ok(hir);
 }
 

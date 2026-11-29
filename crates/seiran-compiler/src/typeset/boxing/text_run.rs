@@ -328,7 +328,7 @@ fn split_japanese_run(run: &ShapedRun, out: &mut Vec<HItem>) -> Result<(Edge, Ed
           stretch_pt = %glue.stretch.to_pt(),
           shrink_pt = %glue.shrink.to_pt(),
           is_breakable = breakable,
-          "約物境界のアキを挿入"
+          "inserted spacing at a punctuation boundary"
         );
         out.push(glue.into_item());
         normal_start = i;
@@ -389,7 +389,7 @@ fn punct_box(
     shift_em = %normalize.shift_em,
     advance_pt = %advance.to_pt(),
     width_pt = %width.to_pt(),
-    "約物の内蔵アキを切り詰め"
+    "trimmed built-in punctuation spacing"
   );
   return run.replaced_glyph_box(glyph_index, normalize, width);
 }

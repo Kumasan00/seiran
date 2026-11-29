@@ -182,7 +182,7 @@ pub(crate) fn load_image_resources(
   if let Some(failures) = Failures::from_vec(errors) {
     return Err(failures);
   }
-  debug!(image_count = natural_sizes.len(), "画像の自然寸法を確定");
+  debug!(image_count = natural_sizes.len(), "fixed the natural image sizes");
   return Ok((
     ImageResources {
       natural_sizes,

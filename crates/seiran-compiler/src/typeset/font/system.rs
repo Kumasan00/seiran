@@ -89,13 +89,13 @@ impl FontSystem {
     if let Err(failures) = validated {
       return (Err(failures.map(Into::into)), warnings);
     }
-    debug!(warning_count = warnings.len(), elapsed = ?stage_start.elapsed(), "全実体のフォントを検証");
+    debug!(warning_count = warnings.len(), elapsed = ?stage_start.elapsed(), "validated the fonts of all faces");
 
     let shapers = match shaper::build_harfrust_shapers(configs, shaping_fonts) {
       Ok(shapers) => shapers,
       Err(failures) => return (Err(failures.map(Into::into)), warnings),
     };
-    debug!("シェーパーを初期化");
+    debug!("initialized the shapers");
 
     return (
       Ok(Self {

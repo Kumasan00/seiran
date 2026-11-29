@@ -95,7 +95,7 @@ pub(crate) fn generate_citations(
   debug!(
     citation_count = sites_in_order.len(),
     bibliography_entry_count = rendered.bibliography.as_ref().map_or(0, Vec::len),
-    "文献引用を整形"
+    "formatted the citations"
   );
   return GeneratedCitations {
     displays,

@@ -48,7 +48,7 @@ pub(super) fn read(path: &Path) -> Result<Vec<u8>, ReadFontFileError> {
       source,
     };
   })?;
-  debug!(byte_count = bytes.len(), "調査用フォントを読込");
+  debug!(byte_count = bytes.len(), "loaded the font to inspect");
   return Ok(bytes);
 }
 

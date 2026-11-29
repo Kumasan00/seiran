@@ -896,7 +896,7 @@ pub(in crate::frontend) fn parse_cst<'a>(
   let lexer = Lexer::new(source);
   let mut parser = Parser::new(source, lexer, arena, modes);
   let root = parser.parse_root()?;
-  debug!(source_byte_count = source.len(), "CST を構築");
+  debug!(source_byte_count = source.len(), "built the CST");
   return Ok(root);
 }
 

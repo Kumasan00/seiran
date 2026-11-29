@@ -18,6 +18,18 @@ use common::{seiran, stderr_text, write_project};
 /// 成功する本文（`.sei` なので拡張子の警告は出ない）。
 const BODY: &str = "Hello, Seiran!";
 
+/// `build` が端末へ 1 行ずつ出す工程の開始文言（実行順）。
+const ACTIVITIES: [&str; 8] = [
+  "compiling the document",
+  "loading the config and input files",
+  "parsing the sources",
+  "resolving references and citations",
+  "preparing fonts for typesetting",
+  "typesetting the document",
+  "rendering the PDF",
+  "writing the PDF",
+];
+
 /// 成功するプロジェクトを `dir` へ書く。
 fn write_ok_project(dir: &Path) { write_project(dir, "doc.sei", BODY, "out"); }
 
@@ -29,16 +41,7 @@ fn verbose_terminal_shows_one_activity_per_phase_and_file_keeps_the_results() {
   let stderr = stderr_text(&output);
   assert_eq!(output.status.code(), Some(0), "{stderr}");
   let mut lines = stderr.lines();
-  for activity in [
-    "文書をコンパイル中",
-    "設定と入力ファイルを読み込み中",
-    "ソースを解析中",
-    "参照と引用を解決中",
-    "組版用フォントを準備中",
-    "文書を組版中",
-    "PDF を描画中",
-    "PDF を保存中",
-  ] {
+  for activity in ACTIVITIES {
     let line = lines.next().expect("工程の開始が 1 行ある");
     assert_eq!(line, activity, "{stderr}");
   }
@@ -46,16 +49,16 @@ fn verbose_terminal_shows_one_activity_per_phase_and_file_keeps_the_results() {
   assert!(lines.next().is_none(), "{stderr}");
   let log = fs::read_to_string(dir.path().join("run.log")).expect("ログを読めるはず");
   assert_eq!(log.matches("status=Succeeded").count(), 8, "{log}");
-  assert!(log.contains("compile:frontend: ソースを解析中"), "{log}");
+  assert!(log.contains("compile:frontend: parsing the sources"), "{log}");
 }
 
 #[test]
 fn font_inspections_record_the_phase_even_when_the_input_cannot_be_opened() {
   let dir = tempfile::tempdir().expect("一時ディレクトリを作れるはず");
   for (cmd, activity) in [
-    ("ttc-names", "フォント名を調査中"),
-    ("variation-axes", "バリエーション軸を調査中"),
-    ("script-langs", "スクリプトと言語を調査中"),
+    ("ttc-names", "inspecting font names"),
+    ("variation-axes", "inspecting variation axes"),
+    ("script-langs", "inspecting scripts and languages"),
   ] {
     let path = format!("{cmd}.log");
     let output = seiran(dir.path(), &[cmd, "missing.ttf", "-v", "--log-file", &path], None);
@@ -100,7 +103,7 @@ fn failed_write_records_a_failed_end_in_the_log() {
   );
   assert!(
     log.lines().any(|line| {
-      return line.contains("write: ") && line.contains("工程を終了") && line.contains("status=Failed");
+      return line.contains("write: ") && line.contains("phase finished") && line.contains("status=Failed");
     }),
     "保存は失敗で終わる: {log}"
   );
@@ -118,13 +121,13 @@ fn failed_frontend_is_recorded_without_duplicating_the_diagnostic() {
   assert!(
     log
       .lines()
-      .any(|line| return line.contains("compile:frontend: ") && line.contains("ソースを解析中")),
+      .any(|line| return line.contains("compile:frontend: ") && line.contains("parsing the sources")),
     "frontend の開始が残る: {log}"
   );
   assert!(
     log.lines().any(|line| {
       return line.contains("compile:frontend: ")
-        && line.contains("工程を終了")
+        && line.contains("phase finished")
         && line.contains("status=Failed")
         && line.contains("elapsed=");
     }),
@@ -148,10 +151,12 @@ fn phase_targets_keep_names_when_filtered_on_their_own() {
   assert_eq!(output.status.code(), Some(0), "{stderr}");
   for prefix in ["compile:input:", "compile:typeset:", "render:", "write:"] {
     assert!(
-      stderr.lines().any(|line| return line.contains(&format!("{prefix} ")) && line.ends_with('中')),
+      stderr
+        .lines()
+        .any(|line| return line.contains(&format!("{prefix} ")) && !line.contains("phase finished")),
       "{stderr}"
     );
-    assert!(stderr.contains(&format!("{prefix} 工程を終了 status=Succeeded")), "{stderr}");
+    assert!(stderr.contains(&format!("{prefix} phase finished status=Succeeded")), "{stderr}");
   }
 }
 
@@ -184,14 +189,14 @@ fn file_filter_keeps_the_source_span_while_terminal_shows_progress() {
   );
   let stderr = stderr_text(&output);
   assert_eq!(output.status.code(), Some(0), "{stderr}");
-  assert!(stderr.lines().any(|line| return line == "ソースを解析中"), "{stderr}");
-  assert!(!stderr.contains("CST を構築"), "{stderr}");
+  assert!(stderr.lines().any(|line| return line == "parsing the sources"), "{stderr}");
+  assert!(!stderr.contains("built the CST"), "{stderr}");
 
   let log = fs::read_to_string(dir.path().join("file.log")).expect("ログを読める");
   assert!(log.contains(&format!("effective filter: {filter}")), "{log}");
-  let event = log.lines().find(|line| return line.contains("CST を構築")).expect("parser の DEBUG 行がある");
+  let event = log.lines().find(|line| return line.contains("built the CST")).expect("parser の DEBUG 行がある");
   assert!(event.contains("compile:frontend:source:") && event.contains("source_path="), "{event}");
-  assert!(!log.contains("ソースを解析中") && !log.contains("status=Succeeded"), "{log}");
+  assert!(!log.contains("parsing the sources") && !log.contains("status=Succeeded"), "{log}");
 }
 
 #[test]
@@ -241,9 +246,12 @@ fn file_filter_off_keeps_diagnostics_while_rust_log_selects_terminal_events() {
   );
   let stderr = stderr_text(&output);
   assert_eq!(output.status.code(), Some(1), "{stderr}");
-  assert!(stderr.lines().any(|line| return line.contains("compile:frontend:source: CST を構築")), "{stderr}");
+  assert!(
+    stderr.lines().any(|line| return line.contains("compile:frontend:source: built the CST")),
+    "{stderr}"
+  );
   let log = fs::read_to_string(dir.path().join("file.log")).expect("ログを読める");
-  assert!(!log.contains("CST を構築"), "{log}");
+  assert!(!log.contains("built the CST"), "{log}");
   assert!(log.contains("effective filter: off") && log.contains("status: failed"), "{log}");
   assert_eq!(log.matches("frontend::eval::unknown_command").count(), 1, "{log}");
 }
@@ -265,10 +273,10 @@ fn override_notice_survives_a_rust_log_that_hides_warn() {
   let stderr = stderr_text(&output);
   assert_eq!(output.status.code(), Some(0), "成功するはず: {stderr}");
   assert!(stderr.contains(OVERRIDE_CODE), "端末に通知が出る: {stderr}");
-  assert!(!stderr.contains("文書をコンパイル中"), "実効フィルタは RUST_LOG=error のまま: {stderr}");
+  assert!(!stderr.contains("compiling the document"), "実効フィルタは RUST_LOG=error のまま: {stderr}");
   let log = fs::read_to_string(dir.path().join("x.log")).expect("ログファイルができているはず");
   assert!(log.contains(OVERRIDE_CODE), "ファイルにも通知が残る: {log}");
-  assert!(!log.contains("文書をコンパイル中"), "ファイルでも RUST_LOG=error を優先する: {log}");
+  assert!(!log.contains("compiling the document"), "ファイルでも RUST_LOG=error を優先する: {log}");
 }
 
 #[test]
@@ -298,7 +306,7 @@ fn invalid_rust_log_is_a_warning_diagnostic_on_both_sinks() {
   let log = fs::read_to_string(dir.path().join("x.log")).expect("ログファイルができているはず");
   assert!(log.contains(INVALID_CODE), "ファイルにも通知が残る: {log}");
   assert!(
-    log.contains("compile:input: 設定と入力ファイルを読み込み中"),
+    log.contains("compile:input: loading the config and input files"),
     "ファイルは既定の工程記録へ戻る: {log}"
   );
 }
@@ -333,8 +341,15 @@ fn log_file_alone_records_progress_without_printing_it_to_stderr() {
     log.contains(&canonical_dir.display().to_string()) || log.contains(&dir.path().display().to_string()),
     "基準ディレクトリは起動時のカレントディレクトリ: {log}"
   );
-  assert!(!stderr_text(&output).contains("文書をコンパイル中"), "端末に工程が出ない");
-  assert_eq!(log.lines().filter(|line| return line.ends_with('中')).count(), 8, "全工程の開始を記録する: {log}");
+  assert!(!stderr_text(&output).contains("compiling the document"), "端末に工程が出ない");
+  assert_eq!(
+    log
+      .lines()
+      .filter(|line| return ACTIVITIES.iter().any(|activity| return line.ends_with(activity)))
+      .count(),
+    8,
+    "全工程の開始を記録する: {log}"
+  );
   assert_eq!(log.matches("status=Succeeded").count(), 8, "全工程の結果を記録する: {log}");
   assert!(log.contains('\u{2713}'), "成功サマリは残る: {log}");
   let footer = &lines[lines.len() - 3..];
@@ -433,7 +448,7 @@ fn verbose_log_file_records_every_phase_between_header_and_footer() {
   ] {
     let end_line = log
       .lines()
-      .find(|line| return line.contains(&format!("{prefix} ")) && line.contains("工程を終了"))
+      .find(|line| return line.contains(&format!("{prefix} ")) && line.contains("phase finished"))
       .unwrap_or_else(|| panic!("{prefix} の終了が残る: {log}"));
     assert!(end_line.contains("status=Succeeded"), "{end_line:?}");
     assert!(log.find(end_line).expect("直前で見つけた行") < footer_at, "工程は終了記録より前: {log}");
@@ -451,7 +466,7 @@ fn terminal_without_flags_shows_only_the_summary() {
   assert_eq!(output.status.code(), Some(0), "成功するはず: {stderr}");
   assert!(stderr.contains('\u{2713}'), "成功サマリが出る: {stderr}");
   assert!(stderr.contains("out/doc.pdf · 1 page · "), "サマリは保存先・ページ数・所要時間を出す: {stderr}");
-  assert!(!stderr.contains("文書をコンパイル中"), "既定では工程の event は出ない: {stderr}");
+  assert!(!stderr.contains("compiling the document"), "既定では工程の event は出ない: {stderr}");
   assert!(!stderr.contains("# seiran run"), "実行記録はファイルだけ: {stderr}");
 }
 

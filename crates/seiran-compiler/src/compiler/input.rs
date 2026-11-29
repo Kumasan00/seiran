@@ -133,7 +133,7 @@ fn load_independent_inputs(
   let stage_start = Instant::now();
   let font_data = FontData::load(source, &config.font_configs).map_err(lift);
   if font_data.is_ok() {
-    debug!(elapsed = ?stage_start.elapsed(), "フォントファイルを読込");
+    debug!(elapsed = ?stage_start.elapsed(), "loaded the font files");
   }
 
   let sources = load_sources(source, &config.sources);
