@@ -30,8 +30,11 @@ warning と tracing の分担・内部不変条件違反の扱い・garde バリ
 ## 診断の文言
 
 ユーザーへ出す診断（本文・ラベル・help・関連診断・`#[source]` に載る低水準 cause）は英語で書く。日本語を読まない
-利用者とも診断をそのまま共有できるようにするため。panic / `expect` / `unreachable!` / `assert!` のメッセージ、
-tracing のイベント、doc コメントは開発者向けで、日本語のまま（`docs/coding-conventions.md` 必須ルール 4〜6）。
+利用者とも診断をそのまま共有できるようにするため。実行時に出るもの（`--help`・進捗・tracing のイベント・実行記録・本体の
+panic / `expect` / `unreachable!` / `assert!` のメッセージ）も英語で、下の文体が及ぶ。tracing の完了イベントは過去形
+（`built the CST`）、工程の開始は `-ing` 形（`loading the config and input files`）。実行時に出ないもの（doc コメント
+（clap 項目を除く）・`//`・`#[expect(reason)]`・テストの assert / expect の文言）は日本語（`docs/coding-conventions.md`
+必須ルール 4〜6）。
 
 - rustc / miette の慣行に揃える: 小文字で始め（先頭が識別子や `PDF` 等の固有名ならそのまま）、末尾に句点を付けない。
   help が複数の文になるときは `; ` で繋ぐ。`please` は使わない。米綴り
@@ -221,7 +224,7 @@ crate 名（`seiran_compiler::`）を第 1 階層に置かない理由: 全 code
    実在を確かめ、`ImageRef` は `PublicationResources::image_ref` からしか得られない。この閉鎖によって
    consumer 側（`seiran-pdf`）の防衛的な error variant を丸ごと削除できる
 2. **残った到達不能分岐は保証元付き `unreachable!`**。「上流のどの検証・構築が保証するか」を
-   メッセージに書く（例: `unreachable!("参照先の存在は semantics::analyze が保証している: {target:?}")`）。
+   メッセージに書く（例: `unreachable!("semantics::analyze guarantees the reference target exists: {target:?}")`）。
    手元に `Result` があっても、その失敗をユーザーへ返す意味がないなら `Result` へ載せない —
    直せない問題に修正手順の `help` が付くほうが有害
 3. **backend のエラーは backend 固有の失敗だけ**。第三者 library が有効な入力に対して失敗しうる処理

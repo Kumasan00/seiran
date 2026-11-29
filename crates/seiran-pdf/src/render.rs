@@ -35,7 +35,7 @@ fn to_krilla_point(point: PublicationPoint) -> Point { return Point::from_xy(poi
 /// krilla の `Rect::from_xywh`（`left <= right` / `top <= bottom` / 有限）の受け入れ条件そのもの。
 fn to_krilla_rect(rect: PublicationRect) -> Rect {
   let Some(converted) = Rect::from_xywh(rect.x(), rect.y(), rect.width(), rect.height()) else {
-    unreachable!("Publication の矩形は幅・高さが非負の有限値であることを PublicationRect::new が保証する: {rect:?}");
+    unreachable!("PublicationRect::new guarantees a non-negative finite width and height: {rect:?}");
   };
   return converted;
 }
@@ -176,7 +176,7 @@ pub(crate) fn render_pages(
   for page in publication.pages() {
     let (width, height) = (page.page_box().width(), page.page_box().height());
     let Some(page_settings) = PageSettings::from_wh(width, height) else {
-      unreachable!("ページ矩形の幅・高さが正であることは PublicationPage::new が保証する: {width} x {height}");
+      unreachable!("PublicationPage::new guarantees a positive page width and height: {width} x {height}");
     };
     let mut krilla_page = document.start_page_with(page_settings);
     let mut surface = krilla_page.surface();
@@ -216,7 +216,7 @@ fn draw_image(
     .and_then(|target| return resize_target(image.format, &image.bytes, target));
   let loaded = load_image(&image.path, image.format, &image.bytes, resize_to, svg)?;
   let Some(size) = Size::from_wh(width, height) else {
-    unreachable!("画像の描画矩形の幅・高さが正であることは PublicationPage::new が保証する: {width} x {height}");
+    unreachable!("PublicationPage::new guarantees a positive image draw rect width and height: {width} x {height}");
   };
   surface.push_transform(&Transform::from_translate(x, y));
   match loaded {
@@ -232,7 +232,7 @@ fn draw_image(
     },
     LoadedImage::Pdf(document) => {
       let Some(page_index) = image.page_index else {
-        unreachable!("PDF の画像資源が page_index を持つことは PublicationResources::new が保証する: {}", image.path);
+        unreachable!("PublicationResources::new guarantees a PDF image resource has a page_index: {}", image.path);
       };
       // hayro-write は Form XObject の BBox に CropBox をそのまま書く（MediaBox との共通部分ではない）ので、CropBox が
       // MediaBox からはみ出すページでは描画が図の矩形の外へ出うる。図の矩形（原点から `size`）で切り抜く。図の矩形は
@@ -240,11 +240,11 @@ fn draw_image(
       // hayro が 1pt 基準にするので、表示範囲の外も 1pt までは見える）
       let mut clip = PathBuilder::new();
       let Some(bounds) = Rect::from_xywh(0.0, 0.0, width, height) else {
-        unreachable!("画像の描画矩形の幅・高さが正であることは PublicationPage::new が保証する: {width} x {height}");
+        unreachable!("PublicationPage::new guarantees a positive image draw rect width and height: {width} x {height}");
       };
       clip.push_rect(bounds);
       let Some(clip) = clip.finish() else {
-        unreachable!("有効な矩形 1 個を push_rect した PathBuilder は必ずパスを返す: {}", image.path);
+        unreachable!("a PathBuilder with one valid rect pushed always yields a path: {}", image.path);
       };
       surface.push_clip_path(&clip, &FillRule::NonZero);
       surface.draw_pdf_page(&document, size, page_index);
@@ -265,7 +265,7 @@ fn draw_filled_rect(surface: &mut Surface<'_>, rect: PublicationRect, color: Opt
   let mut path_builder = PathBuilder::new();
   path_builder.push_rect(to_krilla_rect(rect));
   let Some(path) = path_builder.finish() else {
-    unreachable!("有効な矩形 1 個を push_rect した PathBuilder は必ずパスを返す: {rect:?}");
+    unreachable!("a PathBuilder with one valid rect pushed always yields a path: {rect:?}");
   };
   if let Some(color) = color {
     let [r, g, b] = color;

@@ -108,13 +108,13 @@ module の `//!` の有無を保証する lint が他に無く、代わりの検
 `_ => {}` / `Default::default()` / 黙って `Ok` を返す等でごまかさず `unreachable!` で落とす（不変条件の
 破れを最寄りで顕在化させる）。ただし入力（ソース・設定ファイル）由来で到達しうる状態は panic ではなく
 miette 診断エラーにする（`docs/error-handling.md`）。本体コードでは「なぜ到達しないか」＝上流のどの検証が
-保証しているかをメッセージに書く（例: `unreachable!("インラインを積む前に必ず reserve を呼んでいる")`。
+保証しているかを英語でメッセージに書く（実行時に出る文言は英語。例: `unreachable!("reserve is always called before pushing inline items")`。
 テストの let-else 分解など自明な箇所は省略可）。
 
 ### 6. panic は根拠を書いてから落とす
 
 - **`.unwrap()` → `.expect("...")`**: 本体コードで `.unwrap()` を使わず `.expect("...")` に移し、メッセージには
-  条件の言い換えではなく「なぜ落ちないか」＝上流のどの検証・型設計が保証するかを日本語で書く
+  条件の言い換えではなく「なぜ落ちないか」＝上流のどの検証・型設計が保証するかを英語で書く
   （`unwrap_used`。`unreachable!` / assert メッセージと同じ書き方）。同じ根拠が何箇所にも並ぶなら、根拠ごと
   ヘルパ関数へ畳んで 1 箇所にする（`frontend::syntax::parser` の `take_peeked` / `peeked`）。
 - **assert にもメッセージ**: `assert!` / `debug_assert!` 系にもメッセージが必須（`missing_assert_message`。
@@ -295,8 +295,8 @@ unsafe は既定で書かない（`unsafe_code`）。本当に要る箇所だけ
   そのまま置いている」という合図なので、どちらも含まない文字列に付けると読み手へ嘘の合図を送る
   （`\section{…}` のようなコマンド列は raw のまま残す）。ハッシュの要否は `needless_raw_string_hashes` が
   見るので、2 つで「raw にするか」「`#` を付けるか」の両方が固定される。
-- 識別子は ASCII で書く（`non_ascii_idents`）。テスト名も同じで、日本語は doc コメント・assert・panic の
-  文言に置き、名前には持ち込まない（診断の文言は英語。`docs/error-handling.md`「診断の文言」）。
+- 識別子は ASCII で書く（`non_ascii_idents`）。テスト名も同じで、日本語は doc コメントとテストの assert・expect の
+  文言に置き、名前には持ち込まない（実行時に出る文言は英語。`docs/error-handling.md`「診断の文言」）。
 
 ### enum match の wildcard 判定（lint ではなく人が守る）
 

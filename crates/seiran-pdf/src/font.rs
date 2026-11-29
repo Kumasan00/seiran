@@ -25,7 +25,7 @@ impl KrillaFonts {
   /// 描画するグリフ列の実体は同じ `Publication` の資源にあるため欠落は起こらない。
   pub(crate) fn font(&self, face: FontFace) -> &Font {
     let Some(font) = self.fonts.get(&face) else {
-      unreachable!("build_krilla_fonts が描画資源の全実体を構築する: {face} が欠落している");
+      unreachable!("build_krilla_fonts builds every face in the render resources; missing: {face}");
     };
     return font;
   }

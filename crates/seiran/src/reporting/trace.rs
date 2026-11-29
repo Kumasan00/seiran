@@ -183,7 +183,7 @@ fn parse_environment(raw_filter: Option<&OsStr>, verbose: u8) -> (Option<EnvFilt
 fn flag_filter(verbose: u8) -> EnvFilter {
   return EnvFilter::builder()
     .parse(flag_directive(verbose))
-    .expect("各詳細度には固定の検証済み directive がある");
+    .expect("every verbosity level maps to a fixed, valid directive");
 }
 
 /// フィルタが TRACE を出しうるか（出しうるときだけ target を表示する）。
