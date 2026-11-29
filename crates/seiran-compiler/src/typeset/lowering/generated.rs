@@ -19,16 +19,28 @@ use crate::{
   },
 };
 
-/// 書誌見出しのレベル
-const BIBLIOGRAPHY_HEADING_LEVEL: HeadingLevel = HeadingLevel::Section;
+/// 本文の見出しのレベル列 `body` から書誌の見出しのレベルを決める
+///
+/// 書誌はどの章・付録にも属さないので、本文に章と同じ深さの見出し（章・付録）があれば `Chapter`、
+/// 無ければ `Section`。しおりの入れ子・目次の字下げ・見出しの体裁がこのレベルに従う。
+pub(super) fn bibliography_level(body: impl IntoIterator<Item = HeadingLevel>) -> HeadingLevel {
+  let has_chapter_depth = body.into_iter().any(|level| return level.depth() == HeadingLevel::Chapter.depth());
+  return if has_chapter_depth {
+    HeadingLevel::Chapter
+  } else {
+    HeadingLevel::Section
+  };
+}
 
 /// 書誌（CSL 整形の生成物）をレイアウトノードと見出し記録へ変換する
 ///
 /// `bibliography` が `None`（文書に引用が無い、または CSL が書誌を定義していない）のときは
-/// 見出しも出さない。`footnote_count` は本文の脚注総数で、書誌の見出しの記録の `footnote_start` になる。
+/// 見出しも出さない。`level` は書誌の見出しのレベル（[`bibliography_level`]）。`footnote_count` は本文の脚注総数で、
+/// 書誌の見出しの記録の `footnote_start` になる。
 pub(super) fn lower_bibliography(
   ctx: &LoweringContext<'_>,
   bibliography: Option<&[BibliographyEntry]>,
+  level: HeadingLevel,
   next_heading_index: usize,
   footnote_count: u32,
 ) -> (Vec<LayoutNode>, Vec<HeadingRecord>) {
@@ -40,13 +52,13 @@ pub(super) fn lower_bibliography(
   // 書誌の見出しは無採番なので、レベルの `format` を通さず題目だけを組む
   let title = vec![InlineNode::Text(
     ctx.style.reference.title.clone(),
-    title_style(ctx, BIBLIOGRAPHY_HEADING_LEVEL),
+    title_style(ctx, level),
   )];
-  let mut layout = heading::heading_block(ctx, BIBLIOGRAPHY_HEADING_LEVEL, title, None, key, None);
+  let mut layout = heading::heading_block(ctx, level, title, None, key, None);
   let headings = vec![HeadingRecord {
     node: None,
     index: key.index(),
-    level: BIBLIOGRAPHY_HEADING_LEVEL,
+    level,
     number: String::new(),
     title_plain: ctx.style.reference.title.clone(),
     toc_label: vec![InlineNode::Text(
@@ -161,7 +173,7 @@ mod tests {
   fn bibliography_paragraph_keeps_generated_styling() {
     let style = ReadStyle::default();
 
-    let (layout, _headings) = lower_bibliography(&context(&style), Some(&bibliography()), 0, 0);
+    let (layout, _headings) = lower_bibliography(&context(&style), Some(&bibliography()), HeadingLevel::Section, 0, 0);
 
     assert!(
       layout
@@ -181,7 +193,7 @@ mod tests {
     let mut style = ReadStyle::default();
     style.text.hanging_punctuation = true;
 
-    let (layout, _headings) = lower_bibliography(&context(&style), Some(&bibliography()), 0, 0);
+    let (layout, _headings) = lower_bibliography(&context(&style), Some(&bibliography()), HeadingLevel::Section, 0, 0);
 
     // 先頭は書誌見出しの段落（独立行なので false）、続くのが書誌エントリ
     assert_eq!(paragraph_hanging_flags(&layout), vec![false, true], "{layout:?}");
@@ -189,7 +201,8 @@ mod tests {
 
   #[test]
   fn bibliography_entries_are_body_text() {
-    let (layout, _headings) = lower_bibliography(&context(&ReadStyle::default()), Some(&bibliography()), 0, 0);
+    let (layout, _headings) =
+      lower_bibliography(&context(&ReadStyle::default()), Some(&bibliography()), HeadingLevel::Section, 0, 0);
 
     // 先頭は書誌見出しの段落、続くのが書誌エントリ
     assert_eq!(paragraph_body_text_flags(&layout), vec![false, true], "{layout:?}");
@@ -224,7 +237,7 @@ mod tests {
   fn empty_bibliography_still_emits_heading() {
     let style = ReadStyle::default();
 
-    let (layout, headings) = lower_bibliography(&context(&style), Some(&[]), 0, 0);
+    let (layout, headings) = lower_bibliography(&context(&style), Some(&[]), HeadingLevel::Section, 0, 0);
 
     assert_eq!(headings.len(), 1, "エントリ 0 件でも書誌見出しは出るはず: {headings:?}");
     assert_eq!(headings[0].title_plain, "References");
@@ -238,7 +251,7 @@ mod tests {
   fn absent_bibliography_emits_nothing() {
     let style = ReadStyle::default();
 
-    let (layout, headings) = lower_bibliography(&context(&style), None, 0, 0);
+    let (layout, headings) = lower_bibliography(&context(&style), None, HeadingLevel::Section, 0, 0);
 
     assert!(layout.is_empty(), "書誌が無ければレイアウトノードは出ないはず: {layout:?}");
     assert!(headings.is_empty(), "書誌が無ければ見出し記録も出ないはず: {headings:?}");
@@ -249,7 +262,7 @@ mod tests {
     let mut style = ReadStyle::default();
     style.reference.title = "参考文献".to_string();
 
-    let (_layout, headings) = lower_bibliography(&context(&style), Some(&bibliography()), 0, 0);
+    let (_layout, headings) = lower_bibliography(&context(&style), Some(&bibliography()), HeadingLevel::Section, 0, 0);
 
     assert_eq!(headings[0].title_plain, "参考文献", "style.reference.title が見出しになるはず");
   }
@@ -259,7 +272,7 @@ mod tests {
     // 書誌は CSL の生成物で、単一のソース要素に対応しない
     let style = ReadStyle::default();
 
-    let (layout, headings) = lower_bibliography(&context(&style), Some(&bibliography()), 0, 0);
+    let (layout, headings) = lower_bibliography(&context(&style), Some(&bibliography()), HeadingLevel::Section, 0, 0);
 
     let origins = paragraph_origins(&layout);
     assert!(!origins.is_empty(), "見出しとエントリの段落があるはず: {layout:?}");
@@ -272,7 +285,7 @@ mod tests {
     let mut style = ReadStyle::default();
     style.header.left = RunningTemplate::parse("{section}");
 
-    let (_layout, headings) = lower_bibliography(&context(&style), Some(&bibliography()), 0, 0);
+    let (_layout, headings) = lower_bibliography(&context(&style), Some(&bibliography()), HeadingLevel::Section, 0, 0);
 
     assert!(
       matches!(headings[0].toc_label.as_slice(), [InlineNode::Text(t, s)] if *t == style.reference.title && *s == toc_entry_style(&style)),
@@ -308,8 +321,55 @@ mod tests {
     let mut style = ReadStyle::default();
     style.heading.section.format = NumberTitleTemplate::parse("§{number}. {title}");
 
-    let (layout, _headings) = lower_bibliography(&context(&style), Some(&bibliography()), 0, 0);
+    let (layout, _headings) = lower_bibliography(&context(&style), Some(&bibliography()), HeadingLevel::Section, 0, 0);
 
     assert_eq!(bibliography_heading_text(&layout), "References", "format の番号まわりの字を出さない");
+  }
+
+  #[test]
+  fn chapter_level_bibliography_heading_is_the_title_alone() {
+    let style = ReadStyle::default();
+
+    let (layout, headings) = lower_bibliography(&context(&style), Some(&bibliography()), HeadingLevel::Chapter, 0, 0);
+
+    assert_eq!(bibliography_heading_text(&layout), "References", "章の format の Chapter : を出さない");
+    assert!(matches!(layout.first(), Some(LayoutNode::PageBreak)), "章の体裁で前改ページ: {layout:?}");
+    assert_eq!(headings[0].level, HeadingLevel::Chapter);
+  }
+
+  #[test]
+  fn bibliography_level_follows_chapter_depth_headings() {
+    let cases: [(&[HeadingLevel], HeadingLevel); 6] = [
+      (&[], HeadingLevel::Section),
+      (&[HeadingLevel::Section, HeadingLevel::Subsection], HeadingLevel::Section),
+      (&[HeadingLevel::Chapter, HeadingLevel::Section], HeadingLevel::Chapter),
+      (&[HeadingLevel::Appendix, HeadingLevel::Section], HeadingLevel::Chapter),
+      (
+        &[
+          HeadingLevel::Chapter,
+          HeadingLevel::Section,
+          HeadingLevel::Appendix,
+          HeadingLevel::Section,
+        ],
+        HeadingLevel::Chapter,
+      ),
+      // 章の無い部の文書は節のまま（最後の部の配下に入る）
+      (&[HeadingLevel::Part, HeadingLevel::Section], HeadingLevel::Section),
+    ];
+    for (body, expected) in cases {
+      assert_eq!(bibliography_level(body.iter().copied()), expected, "{body:?}");
+    }
+  }
+
+  #[test]
+  fn bibliography_after_chapters_and_appendix_is_chapter_level() {
+    let style = ReadStyle::default();
+    let analyzed = analyzed("\\chapter{序論}\n\n\\section{背景}\n\n\\appendix{証明}\n");
+    let document = analyzed.with_generated_citations_for_test(Vec::new(), Some(bibliography()));
+
+    let (_layout, headings) =
+      lower_sources_with_headings(&context(&style), &document).expect("テストが組む長さは値域内");
+
+    assert_eq!(headings.last().map(|record| return record.level), Some(HeadingLevel::Chapter), "{headings:?}");
   }
 }
