@@ -138,7 +138,7 @@ SVG（`.svg`）・PDF（`.pdf`）に対応します。PDF は 1 ページをラ�
 
 たとえば `seiran build -q --log-file run.log` は端末の警告・ログ・サマリを抑え、ファイルへ工程と診断を残します。エラー診断は `-q` でも端末に出ます。
 
-端末の `-v` は`loading the config and input files` / `writing the PDF` のように作業名だけを 1 行ずつ表示します。ログファイルや `-vv` の端末では、`compile:input:` のような接頭辞が工程を示し、終了行（`phase finished`）には `status=Succeeded` または `status=Failed` と所要時間 `elapsed` が付きます。工程行はその都度ファイルへ書き出すため、中断した場合も最後に開始した工程を追えます。DEBUG / TRACE の詳細行はまとめて書き出します。
+端末の `-v` は `loading the config and input files` / `writing the PDF` のように作業名だけを 1 行ずつ表示します。ログファイルや `-vv` の端末では、`compile:input:` のような接頭辞が工程を示し、終了行（`phase finished`）には `status=Succeeded` または `status=Failed` と所要時間 `elapsed` が付きます。工程行はその都度ファイルへ書き出すため、中断した場合も最後に開始した工程を追えます。DEBUG / TRACE の詳細行はまとめて書き出します。
 
 端末で進捗を見ながら、ファイルで組版の詳細を調べる例です。
 

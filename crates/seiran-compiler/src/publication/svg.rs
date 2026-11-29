@@ -312,7 +312,8 @@ struct ParseRecord {
 }
 
 /// 記録の `Mutex` の `expect` の根拠。
-const RECORD_NOT_POISONED: &str = "記録はこのパースの照合と参照の解決の中だけで行い、どちらも panic しない";
+const RECORD_NOT_POISONED: &str =
+  "records are made only inside this parse's matching and reference resolution, and neither panics";
 
 /// `list` に `item` が無ければ末尾へ足す。
 fn push_unique(list: &Mutex<Vec<String>>, item: String) {

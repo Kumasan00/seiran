@@ -280,7 +280,7 @@ fn ja_latin_between(
     natural_pt = %glue.natural.to_pt(),
     stretch_pt = %glue.stretch.to_pt(),
     shrink_pt = %glue.shrink.to_pt(),
-    "inserted Japanese–Latin spacing"
+    "inserted Japanese-Latin spacing"
   );
   return Some(glue.into_item());
 }

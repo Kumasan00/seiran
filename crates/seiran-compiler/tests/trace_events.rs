@@ -185,7 +185,7 @@ fn debug_level_emits_no_trace_event() {
     "shaped a glyph",
     "trimmed built-in punctuation spacing",
     "inserted spacing at a punctuation boundary",
-    "inserted Japanese–Latin spacing",
+    "inserted Japanese-Latin spacing",
   ] {
     assert!(!log.contains(message), "DEBUG では TRACE イベント {message:?} を出さないはず");
   }
@@ -197,7 +197,7 @@ fn trace_reports_spacing_adjustments_seiran_applies() {
 
   assert!(log.contains("trimmed built-in punctuation spacing"), "約物の正規化が TRACE に出るはず");
   assert!(log.contains("inserted spacing at a punctuation boundary"), "約物境界のアキが TRACE に出るはず");
-  assert!(log.contains("inserted Japanese–Latin spacing"), "和欧文間アキが TRACE に出るはず");
+  assert!(log.contains("inserted Japanese-Latin spacing"), "和欧文間アキが TRACE に出るはず");
 }
 
 /// 行 `line` が span の prefix `prefix`（`compile:input:` 等）を持つか。
@@ -205,6 +205,16 @@ fn trace_reports_spacing_adjustments_seiran_applies() {
 /// compact 形式は prefix の直後に空白を置くので、`compile:` と `compile:input:` を取り違えない
 /// （`seiran_compiler::compiler:` のような target は `compile:` の直後が空白にならない）。
 fn has_span_prefix(line: &str, prefix: &str) -> bool { return line.contains(&format!("{prefix} ")); }
+
+/// 工程の開始 event のメッセージ（compiler の 6 工程）。
+const START_MESSAGES: [&str; 6] = [
+  "compiling the document",
+  "loading the config and input files",
+  "parsing the sources",
+  "resolving references and citations",
+  "preparing fonts for typesetting",
+  "typesetting the document",
+];
 
 /// INFO の 1 行の期待値（span の prefix・メッセージ・行の種類）。
 #[derive(Debug, Clone, Copy)]
@@ -223,7 +233,7 @@ fn assert_info_lines(log: &str, expected: &[Expected]) {
     match *expected {
       Expected::Start(prefix) => {
         assert!(has_span_prefix(line, prefix), "{line:?} は prefix {prefix:?} を持つはず");
-        assert!(!line.contains("phase finished"), "{line:?} は開始 event のはず");
+        assert!(START_MESSAGES.iter().any(|message| return line.ends_with(message)), "{line:?} は開始 event のはず");
         assert!(!line.contains("elapsed="), "開始 event は所要時間を持たない: {line:?}");
       },
       Expected::End(prefix, status) => {

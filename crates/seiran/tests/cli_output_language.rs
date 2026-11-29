@@ -84,7 +84,7 @@ fn vendor_font(name: &str) -> PathBuf {
 
 #[test]
 fn font_inspection_output_is_english() {
-  // ttc-names の stdout はフォントの名前レコードそのもの（日本語名は入力由来）なので検査しない
+  // ttc-names の成功時の stdout はフォントの名前レコードそのもの（日本語名は入力由来）なので検査しない
   let cases = [
     ("variation-axes", "STIXTwoMath-Regular.ttf", true),
     ("script-langs", "STIXTwoMath-Regular.ttf", true),
@@ -101,7 +101,7 @@ fn font_inspection_output_is_english() {
       let output = common::seiran(dir.path(), &["-vvv", "--log-file", &log, subcommand, arg], None);
 
       assert_eq!(output.status.success(), outcome == "ok", "{subcommand} {outcome} の終了コードが想定と違う");
-      if check_stdout {
+      if check_stdout || outcome == "ng" {
         assert_no_japanese(&format!("{subcommand} {outcome} の stdout"), &String::from_utf8_lossy(&output.stdout));
       }
       assert_no_japanese(&format!("{subcommand} {outcome} の stderr"), &common::stderr_text(&output));

@@ -83,7 +83,7 @@ import は「名前を持ち込む」行為であり、**持ち込んだ名前�
 ### 4. ドキュメントコメント
 
 すべてのモジュール・型（struct / enum / trait）・関数に**日本語**で記述する（clap の引数・サブコマンド・`Parser` 型の `///` は `--help` の
-文言そのものなので英語で書く。文体は `docs/error-handling.md`「診断の文言」）。`missing_docs_in_private_items`
+文言そのものなので英語で書く。文体は `docs/error-handling.md`「診断の文言」。ただし先頭は clap 自身の項目に合わせて大文字）。`missing_docs_in_private_items`
 と rustc の `missing_docs` の 2 枚で全項目の**有無だけ**が検査される。担当範囲は前者が非公開項目と
 `pub(crate)`、後者が公開項目と **crate root**（`//!`）で、2 枚に穴はない（rustdoc の
 `missing_crate_level_docs` は後者と完全に重複するので採らない。#482）。日本語で書かれているかは検査され

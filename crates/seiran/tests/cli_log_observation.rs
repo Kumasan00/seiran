@@ -151,9 +151,8 @@ fn phase_targets_keep_names_when_filtered_on_their_own() {
   assert_eq!(output.status.code(), Some(0), "{stderr}");
   for prefix in ["compile:input:", "compile:typeset:", "render:", "write:"] {
     assert!(
-      stderr
-        .lines()
-        .any(|line| return line.contains(&format!("{prefix} ")) && !line.contains("phase finished")),
+      stderr.lines().any(|line| return line.contains(&format!("{prefix} "))
+        && ACTIVITIES.iter().any(|activity| return line.ends_with(activity))),
       "{stderr}"
     );
     assert!(stderr.contains(&format!("{prefix} phase finished status=Succeeded")), "{stderr}");
