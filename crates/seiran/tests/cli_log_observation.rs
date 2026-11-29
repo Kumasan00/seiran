@@ -188,7 +188,7 @@ fn file_filter_keeps_the_source_span_while_terminal_shows_progress() {
   assert!(!stderr.contains("CST を構築"), "{stderr}");
 
   let log = fs::read_to_string(dir.path().join("file.log")).expect("ログを読める");
-  assert!(log.contains(&format!("実効フィルタ: {filter}")), "{log}");
+  assert!(log.contains(&format!("effective filter: {filter}")), "{log}");
   let event = log.lines().find(|line| return line.contains("CST を構築")).expect("parser の DEBUG 行がある");
   assert!(event.contains("compile:frontend:source:") && event.contains("source_path="), "{event}");
   assert!(!log.contains("ソースを解析中") && !log.contains("status=Succeeded"), "{log}");
@@ -244,7 +244,7 @@ fn file_filter_off_keeps_diagnostics_while_rust_log_selects_terminal_events() {
   assert!(stderr.lines().any(|line| return line.contains("compile:frontend:source: CST を構築")), "{stderr}");
   let log = fs::read_to_string(dir.path().join("file.log")).expect("ログを読める");
   assert!(!log.contains("CST を構築"), "{log}");
-  assert!(log.contains("実効フィルタ: off") && log.contains("終了状態: 失敗"), "{log}");
+  assert!(log.contains("effective filter: off") && log.contains("status: failed"), "{log}");
   assert_eq!(log.matches("frontend::eval::unknown_command").count(), 1, "{log}");
 }
 
@@ -318,13 +318,13 @@ fn log_file_alone_records_progress_without_printing_it_to_stderr() {
   assert_eq!(output.status.code(), Some(0), "成功するはず: {}", stderr_text(&output));
   let log = fs::read_to_string(dir.path().join("x.log")).expect("ログファイルができているはず");
   let lines = non_empty_lines(&log);
-  assert_eq!(lines.first(), Some(&"# seiran 実行記録"), "先頭は実行記録: {log}");
+  assert_eq!(lines.first(), Some(&"# seiran run"), "先頭は実行記録: {log}");
   for key in [
-    "開始時刻: ",
-    "バージョン: ",
-    r#"サブコマンド: build -c "config.toml""#,
-    "基準ディレクトリ: ",
-    "実効フィルタ: ",
+    "started: ",
+    "version: ",
+    r#"subcommand: build -c "config.toml""#,
+    "base directory: ",
+    "effective filter: ",
   ] {
     assert!(lines.iter().take(6).any(|line| return line.starts_with(key)), "ヘッダに {key:?} がある: {log}");
   }
@@ -338,9 +338,9 @@ fn log_file_alone_records_progress_without_printing_it_to_stderr() {
   assert_eq!(log.matches("status=Succeeded").count(), 8, "全工程の結果を記録する: {log}");
   assert!(log.contains('\u{2713}'), "成功サマリは残る: {log}");
   let footer = &lines[lines.len() - 3..];
-  assert_eq!(footer[0], "# seiran 実行終了", "末尾は終了記録: {log}");
-  assert!(footer[1].starts_with("終了時刻: "), "終了記録に終了時刻がある: {log}");
-  assert_eq!(footer[2], "終了状態: 成功", "成功した実行の終了状態: {log}");
+  assert_eq!(footer[0], "# seiran run finished", "末尾は終了記録: {log}");
+  assert!(footer[1].starts_with("ended: "), "終了記録に終了時刻がある: {log}");
+  assert_eq!(footer[2], "status: succeeded", "成功した実行の終了状態: {log}");
 }
 
 #[test]
@@ -352,9 +352,9 @@ fn failed_run_ends_with_a_failed_status_after_the_diagnostic() {
   assert_eq!(output.status.code(), Some(1));
   let log = fs::read_to_string(dir.path().join("x.log")).expect("ログファイルができているはず");
   let lines = non_empty_lines(&log);
-  assert_eq!(lines.last(), Some(&"終了状態: 失敗"), "末尾は失敗の終了記録: {log}");
+  assert_eq!(lines.last(), Some(&"status: failed"), "末尾は失敗の終了記録: {log}");
   let diagnostic_at = log.find("project::config::read_file").expect("致命的エラーの診断が残る");
-  let footer_at = log.find("# seiran 実行終了").expect("終了記録が残る");
+  let footer_at = log.find("# seiran run finished").expect("終了記録が残る");
   assert!(diagnostic_at < footer_at, "終了記録は診断の後: {log}");
 }
 
@@ -380,8 +380,8 @@ fn header_records_the_effective_filter_and_precedes_the_notice() {
   assert_eq!(output.status.code(), Some(0));
   assert!(output.stderr.is_empty(), "-q の端末には通知も出ない: {}", stderr_text(&output));
   let log = fs::read_to_string(dir.path().join("x.log")).expect("ログファイルができているはず");
-  assert!(log.contains("実効フィルタ: error"), "実効フィルタは RUST_LOG の値: {log}");
-  let header_at = log.find("# seiran 実行記録").expect("実行記録が残る");
+  assert!(log.contains("effective filter: error"), "実効フィルタは RUST_LOG の値: {log}");
+  let header_at = log.find("# seiran run").expect("実行記録が残る");
   let notice_at = log.find(OVERRIDE_CODE).expect("通知が残る");
   assert!(header_at < notice_at, "実行記録が通知より前: {log}");
 }
@@ -408,7 +408,10 @@ fn verbose_log_file_records_every_phase_between_header_and_footer() {
   assert_eq!(output.status.code(), Some(0));
   assert!(output.stderr.is_empty(), "-q の端末は無言: {}", stderr_text(&output));
   let log = fs::read_to_string(dir.path().join("x.log")).expect("ログファイルができているはず");
-  let filter = log.lines().find_map(|line| return line.strip_prefix("実効フィルタ: ")).expect("実効フィルタが残る");
+  let filter = log
+    .lines()
+    .find_map(|line| return line.strip_prefix("effective filter: "))
+    .expect("実効フィルタが残る");
   for directive in [
     "warn",
     "seiran=info",
@@ -417,7 +420,7 @@ fn verbose_log_file_records_every_phase_between_header_and_footer() {
   ] {
     assert!(filter.split(',').any(|part| return part == directive), "{filter:?} に {directive} がある");
   }
-  let footer_at = log.find("# seiran 実行終了").expect("終了記録が残る");
+  let footer_at = log.find("# seiran run finished").expect("終了記録が残る");
   for prefix in [
     "compile:",
     "compile:input:",
@@ -447,9 +450,9 @@ fn terminal_without_flags_shows_only_the_summary() {
   let stderr = stderr_text(&output);
   assert_eq!(output.status.code(), Some(0), "成功するはず: {stderr}");
   assert!(stderr.contains('\u{2713}'), "成功サマリが出る: {stderr}");
-  assert!(stderr.contains("out/doc.pdf · 1 ページ · "), "サマリは保存先・ページ数・所要時間を出す: {stderr}");
+  assert!(stderr.contains("out/doc.pdf · 1 page · "), "サマリは保存先・ページ数・所要時間を出す: {stderr}");
   assert!(!stderr.contains("文書をコンパイル中"), "既定では工程の event は出ない: {stderr}");
-  assert!(!stderr.contains("# seiran 実行記録"), "実行記録はファイルだけ: {stderr}");
+  assert!(!stderr.contains("# seiran run"), "実行記録はファイルだけ: {stderr}");
 }
 
 /// 拡張子が `.sei` でないソースに付く警告の code。
@@ -484,7 +487,7 @@ fn closed_terminal_still_saves_the_pdf_and_records_the_log() {
   let log = fs::read_to_string(dir.path().join("x.log")).expect("ログファイルができているはず");
   assert!(log.contains(SOURCE_EXTENSION_CODE), "警告はログへ残る: {log}");
   assert!(log.contains('\u{2713}'), "成功サマリはログへ残る: {log}");
-  assert!(log.contains("終了状態: 成功"), "終了記録は成功: {log}");
+  assert!(log.contains("status: succeeded"), "終了記録は成功: {log}");
 }
 
 #[test]
