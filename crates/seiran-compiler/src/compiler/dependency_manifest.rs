@@ -1,10 +1,14 @@
 //! `compile` が読み取った外部資源のパス一覧（`DependencyManifest`）の組み立て
 
-use std::{collections::BTreeSet, path::PathBuf};
+use std::{
+  collections::BTreeSet,
+  iter,
+  path::{Path, PathBuf},
+};
 
 use crate::{compiler::input::CompilationInputs, project::ProjectPath};
 
-/// `compile` が読み取った外部資源のパス一覧（キャッシュ無効化・依存追跡用）。
+/// `compile` が読み取った外部資源のパス一覧（キャッシュ無効化・依存追跡・保存先との衝突検査用）。
 ///
 /// すべて `CompilationInputs` と収集済み画像パスが既に持つデータの再整形であり、
 /// この型の構築自体は新しい I/O を発生させない。
@@ -45,6 +49,31 @@ impl DependencyManifest {
       locale_path: inputs.style().reference.locale_path.as_ref().map(to_path_buf),
     };
   }
+
+  /// `compile` が読んだ外部資源の全パスを列挙する（順序は意味を持たず、重複も除かない）。
+  ///
+  /// 保存先が入力を潰さないことの検査はこの列挙に頼るので、全フィールドを `..` なしで分解する —
+  /// フィールドを足すとここがコンパイルできなくなり、列挙へ載せるかの判断を強いる。
+  pub fn paths(&self) -> impl Iterator<Item = &Path> {
+    let DependencyManifest {
+      config_path,
+      style_path,
+      references_path,
+      source_paths,
+      image_paths,
+      font_paths,
+      csl_path,
+      locale_path,
+    } = self;
+    return iter::once(config_path.as_path())
+      .chain(style_path.as_deref())
+      .chain(references_path.as_deref())
+      .chain(source_paths.iter().map(PathBuf::as_path))
+      .chain(image_paths.iter().map(PathBuf::as_path))
+      .chain(font_paths.iter().map(PathBuf::as_path))
+      .chain(csl_path.as_deref())
+      .chain(locale_path.as_deref());
+  }
 }
 
 /// 公開フィールド用に `ProjectPath` を `PathBuf` へ写す。
@@ -52,9 +81,34 @@ fn to_path_buf(path: &ProjectPath) -> PathBuf { return path.as_ref().to_path_buf
 
 #[cfg(test)]
 mod tests {
-  use std::path::PathBuf;
+  use std::{
+    collections::BTreeSet,
+    iter,
+    path::{Path, PathBuf},
+  };
 
   use crate::compiler::test_support::{FIGURE_IMAGE_ASSETS, TestProject};
+
+  #[test]
+  fn paths_lists_every_recorded_input() {
+    let project = TestProject::builder().sources(&["tests/text/figure.sei"]).assets(FIGURE_IMAGE_ASSETS).build();
+    let manifest = project.compile().expect("fixture のコンパイル").dependencies;
+
+    let listed: BTreeSet<&Path> = manifest.paths().collect();
+
+    // 期待値は実装の分解と独立に、全フィールドを手で連結して作る
+    let expected: BTreeSet<&Path> = iter::once(manifest.config_path.as_path())
+      .chain(manifest.style_path.as_deref())
+      .chain(manifest.references_path.as_deref())
+      .chain(manifest.source_paths.iter().map(PathBuf::as_path))
+      .chain(manifest.image_paths.iter().map(PathBuf::as_path))
+      .chain(manifest.font_paths.iter().map(PathBuf::as_path))
+      .chain(manifest.csl_path.as_deref())
+      .chain(manifest.locale_path.as_deref())
+      .collect();
+    assert_eq!(listed, expected);
+    assert!(listed.contains(Path::new("./tests/image/vector1.pdf")), "図の PDF も列挙されるはず");
+  }
 
   #[test]
   fn collect_gathers_paths_and_dedups_shared_fonts() {
@@ -69,7 +123,7 @@ mod tests {
       FIGURE_IMAGE_ASSETS.iter().map(PathBuf::from).collect::<Vec<PathBuf>>(),
       "画像パスは昇順で重複なく載るはず"
     );
-    let unique_font_paths: std::collections::BTreeSet<_> = manifest.font_paths.iter().collect();
+    let unique_font_paths: BTreeSet<_> = manifest.font_paths.iter().collect();
     assert_eq!(manifest.font_paths.len(), unique_font_paths.len(), "共有フォントファイルは重複除去されるはず");
   }
 }
