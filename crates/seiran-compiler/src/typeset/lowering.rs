@@ -377,9 +377,15 @@ pub(super) fn lower_sources_with_headings(
   let mut state = LoweringState::new(document);
   let mut result = lower_nodes(ctx, document.hir().source_nodes().iter().flatten(), &mut state)?;
 
-  // 書誌は本文の後ろに置き、見出しキーは本文の見出し数の続きから振る。
-  let (bibliography_nodes, bibliography_headings) =
-    generated::lower_bibliography(ctx, document.bibliography(), document.heading_count(), state.footnote_count());
+  // 書誌は本文の後ろに置き、見出しキーは本文の見出し数の続きから振る。レベルは本文の見出しから決める。
+  let bibliography_level = generated::bibliography_level(document.headings().map(|heading| return heading.level));
+  let (bibliography_nodes, bibliography_headings) = generated::lower_bibliography(
+    ctx,
+    document.bibliography(),
+    bibliography_level,
+    document.heading_count(),
+    state.footnote_count(),
+  );
   result.extend(bibliography_nodes);
 
   // 見出し一覧は facts の順（= `analyze` が振った `HeadingKey` の順）で組む。走査順に依存しない。
