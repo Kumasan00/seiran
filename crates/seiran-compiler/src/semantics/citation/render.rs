@@ -37,7 +37,7 @@ pub(super) fn render<'a>(
       .iter()
       .map(|target| {
         let Some(item) = entries.get(target) else {
-          unreachable!("引用キーに対応する CSL-JSON 担体は generate_citations が全件構築している: {target:?}")
+          unreachable!("generate_citations builds a CSL-JSON carrier for every citation key: {target:?}")
         };
         return CitationItem::with_entry(item);
       })
@@ -83,8 +83,8 @@ fn collect_citation_inlines(children: &ElemChildren, targets: &[CitationId], out
           }
           let Some(target) = targets.get(idx) else {
             unreachable!(
-              "ElemMeta::Entry は CitationRequest の items の添字（hayagriva が initial_idx を振る）で、\
-               items は render が targets と 1 対 1 に積んでいる: {idx}"
+              "ElemMeta::Entry is an index into the items of CitationRequest (hayagriva assigns initial_idx), \
+               and render pushes items one-to-one with targets: {idx}"
             )
           };
           out.push(GeneratedInline::InternalLink {

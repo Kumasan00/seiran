@@ -35,7 +35,7 @@ impl GeneratedCitations {
   /// 保証している）。
   pub(in crate::semantics) fn citation_display(&self, site: NodeId) -> &[GeneratedInline] {
     let Some(display) = self.displays.get(site) else {
-      unreachable!("全引用箇所の表示は generate_citations が生成している: {site:?}")
+      unreachable!("a display was generated for every citation site by generate_citations: {site:?}")
     };
     return display;
   }
@@ -80,7 +80,7 @@ pub(crate) fn generate_citations(
       continue;
     }
     let Some(reference) = references.get(target.as_str()) else {
-      unreachable!("キーの存在は semantics::analyze の走査が保証している: {target:?}")
+      unreachable!("key existence is guaranteed by the semantics::analyze walk: {target:?}")
     };
     entries.insert(target.clone(), csl_json::to_item(target.as_str(), reference));
   }

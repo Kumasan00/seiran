@@ -58,7 +58,10 @@ impl FromStr for Color {
     // 本体は ASCII 6 桁と確定しているので、2 桁ずつのバイト添字は char 境界を割らない。
     let component = |digits: &str| {
       let Ok(value) = u8::from_str_radix(digits, 16) else {
-        unreachable!("ASCII 16 進数字 2 桁は u8 に収まる（直前の桁数・字種検査が保証している）");
+        unreachable!(
+          "two ASCII hex digits fit in u8 (the preceding digit-count and character-class checks guarantee \
+                      this)"
+        );
       };
       return value;
     };

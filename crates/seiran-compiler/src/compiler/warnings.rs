@@ -35,7 +35,7 @@ impl Warnings {
     assert_eq!(
       warning.severity(),
       Some(miette::Severity::Warning),
-      "Warnings に載せる診断は `#[diagnostic(severity(Warning))]` を宣言しているはず（error は CompileFailure が持つ）"
+      "every diagnostic in Warnings declares `#[diagnostic(severity(Warning))]` (errors belong to CompileFailure)"
     );
     self.diagnostics.push(Box::new(warning));
   }

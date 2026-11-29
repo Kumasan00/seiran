@@ -58,7 +58,13 @@ impl MemoryProjectSource {
   #[must_use]
   pub fn read_count(&self, path: impl AsRef<Path>) -> usize {
     let key = ProjectPath::new(path);
-    return self.read_counts.lock().expect("read_counts mutex は poison しない").get(&key).copied().unwrap_or(0);
+    return self
+      .read_counts
+      .lock()
+      .expect("the read_counts mutex is never poisoned")
+      .get(&key)
+      .copied()
+      .unwrap_or(0);
   }
 
   /// `path` の読み込み回数をカウントする。
@@ -66,7 +72,7 @@ impl MemoryProjectSource {
     *self
       .read_counts
       .lock()
-      .expect("read_counts mutex は poison しない")
+      .expect("the read_counts mutex is never poisoned")
       .entry(path.clone())
       .or_insert(0) += 1;
   }

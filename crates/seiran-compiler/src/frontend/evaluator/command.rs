@@ -535,9 +535,10 @@ pub(super) fn evaluate_inline_command(
     CommandResult::Inline(inline) => Ok(inline),
     CommandResult::Block(..) | CommandResult::NoIndent(_) => {
       unreachable!(
-        "CommandResult::Block / NoIndent の構築には BlockPermit が要り、それを発行できるのは \
-         Placement::accept_block だけ（private field により他の経路では作れない）。この呼び出しは \
-         Placement::Inline を渡しており、accept_block は常に Err を返すので BlockPermit は手に入らない"
+        "building CommandResult::Block / NoIndent requires a BlockPermit, and only \
+         Placement::accept_block can issue one (the private field prevents any other route); this call \
+         passes Placement::Inline, for which accept_block always returns Err, so no BlockPermit is \
+         available"
       )
     },
   };

@@ -121,8 +121,8 @@ pub(super) fn evaluate_children(source: &str, ctx: &EvalContext<'_>, node: &CstN
             },
             Ok(CommandResult::Block(..) | CommandResult::Inline(_) | CommandResult::NoIndent(_)) => {
               unreachable!(
-                "is_block_unit と、本文の流れで CommandResult::Block を返すコマンドは、どちらも CommandKind の同じ \
-                 variant 集合（\\pagebreak・\\space・見出し）で決まる"
+                "is_block_unit and the commands that return CommandResult::Block in the body flow are both \
+                 decided by the same set of CommandKind variants (\\pagebreak, \\space and headings)"
               )
             },
             Err(error) => {
@@ -166,7 +166,7 @@ pub(super) fn evaluate_children(source: &str, ctx: &EvalContext<'_>, node: &CstN
         | SyntaxKind::MathGroup
         | SyntaxKind::MathSubscript
         | SyntaxKind::MathSuperscript => {
-          unreachable!("トップレベルにはコマンド呼び出し・環境・数式・グループ以外現れない")
+          unreachable!("only command calls, environments, math and groups appear at top level")
         },
       },
     }
@@ -235,7 +235,7 @@ impl ParagraphBuffer {
       return;
     }
     let Some(id) = self.id else {
-      unreachable!("インラインを積む前に必ず reserve を呼んでいる")
+      unreachable!("reserve is always called before inlines are pushed")
     };
     let start = ctx.span_of(inlines[0].id).start;
     let end = ctx.span_of(inlines[inlines.len() - 1].id).end;
@@ -249,7 +249,8 @@ impl ParagraphBuffer {
 /// トークン（ソース上の開始位置 `start`）の中のバイト位置 `offset` を、ソース上の位置にする
 fn source_position(start: u32, offset: usize) -> u32 {
   return start
-    + u32::try_from(offset).expect("トークンはソースの部分文字列で、ソースは u32::MAX バイトを超えない前提");
+    + u32::try_from(offset)
+      .expect("a token is a substring of the source, which is assumed not to exceed u32::MAX bytes");
 }
 
 /// 段落の先頭判定用に、インライン要素が「実体のある内容」かどうかを返す

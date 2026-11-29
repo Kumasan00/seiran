@@ -123,7 +123,7 @@ impl InlineSink {
       && self.armed_gap == Some(span.start)
     {
       let HirInlineKind::Text(merged) = &mut self.inlines[at].kind else {
-        unreachable!("last_text が指すのは push_text_token が積んだ Text ノードだけである")
+        unreachable!("last_text points only at a Text node pushed by push_text_token")
       };
       merged.push_str(text);
       let start = ctx.span_of(self.inlines[at].id).start;

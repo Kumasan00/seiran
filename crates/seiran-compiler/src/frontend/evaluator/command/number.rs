@@ -176,7 +176,7 @@ impl Reader<'_> {
   fn fail(&self) -> EvalError {
     let span = match self.items.get(self.pos) {
       Some(Item::Char(ch, start)) => {
-        let len = u32::try_from(ch.len_utf8()).expect("1 字の UTF-8 長は 4 以下");
+        let len = u32::try_from(ch.len_utf8()).expect("the UTF-8 length of one char is at most 4");
         Span::new(*start, start + len)
       },
       Some(Item::Other(span)) => *span,

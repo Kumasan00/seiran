@@ -92,7 +92,7 @@ impl Length {
   /// `sp` が `i64::MIN` のとき。値域の不変条件から `i64::MIN` を除くのは、`Neg` / `abs` を失敗しない演算に保つため。
   #[must_use]
   pub const fn from_sp(sp: i64) -> Self {
-    assert!(sp != i64::MIN, "i64::MIN は Length の値域外（Neg / abs を失敗しない演算に保つため）");
+    assert!(sp != i64::MIN, "i64::MIN is outside the range of Length (keeps Neg / abs infallible)");
     return Length(sp);
   }
 
@@ -103,7 +103,7 @@ impl Length {
   /// 値が値域（絶対値が 2^47 pt 未満）外のとき。
   #[must_use]
   pub fn pt(value: f32) -> Self {
-    return Length(round_to_pt_sp(f64::from(value)).expect("字面の定数は値域内"));
+    return Length(round_to_pt_sp(f64::from(value)).expect("a literal constant is within range"));
   }
 
   /// 実行時の pt 値から `Length` を構築する（sp へ丸める）。
@@ -120,7 +120,7 @@ impl Length {
   /// 値が値域外のとき（[`Length::pt`] と同じ）。
   #[must_use]
   pub fn mm(value: f32) -> Self {
-    return Length(round_to_pt_sp(f64::from(value) * MM_TO_PT).expect("字面の定数は値域内"));
+    return Length(round_to_pt_sp(f64::from(value) * MM_TO_PT).expect("a literal constant is within range"));
   }
 
   /// cm 値から `Length` を構築する（pt を経由して sp へ丸める）。
@@ -130,7 +130,7 @@ impl Length {
   /// 値が値域外のとき（[`Length::pt`] と同じ）。
   #[must_use]
   pub fn cm(value: f32) -> Self {
-    return Length(round_to_pt_sp(f64::from(value) * CM_TO_PT).expect("字面の定数は値域内"));
+    return Length(round_to_pt_sp(f64::from(value) * CM_TO_PT).expect("a literal constant is within range"));
   }
 
   /// 内部の sp 値を返す（比率計算などの生値取り出し用）。
@@ -157,7 +157,7 @@ impl Length {
   fn pt_text(self) -> String {
     let pt = self.to_pt_f64();
     let reads_back = |candidate: &String| {
-      let parsed = candidate.parse::<f64>().expect("有限の f64 を固定小数で書いた字面は f64 として読める");
+      let parsed = candidate.parse::<f64>().expect("a finite f64 written as a fixed-point literal parses back as f64");
       return round_to_pt_sp(parsed) == Ok(self.0);
     };
     return (0..=MAX_FRACTION_DIGITS)

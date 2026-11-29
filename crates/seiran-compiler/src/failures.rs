@@ -65,7 +65,7 @@ impl<E> Failures<E> {
   where
     E: std::fmt::Debug,
   {
-    assert!(self.rest.is_empty(), "失敗は 1 件だけのはず: {:?} / {:?}", self.first, self.rest);
+    assert!(self.rest.is_empty(), "expected exactly one failure: {:?} / {:?}", self.first, self.rest);
     return self.first;
   }
 }
@@ -182,7 +182,7 @@ mod tests {
   }
 
   #[test]
-  #[should_panic(expected = "1 件だけのはず")]
+  #[should_panic(expected = "exactly one failure")]
   fn into_sole_rejects_more_than_one_failure() {
     let failures = Failures::from_vec(vec![TestError(1), TestError(2)]).expect("2 件あるので構築できるはず");
 

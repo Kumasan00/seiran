@@ -144,7 +144,7 @@ fn load_independent_inputs(
       let errors: Vec<InputError> =
         [references.err(), font_data.err(), sources.err()].into_iter().flatten().flatten().collect();
       let Some(failures) = Failures::from_vec(errors) else {
-        unreachable!("この arm は 3 つの読込のうち少なくとも 1 つが Err のときにだけ入る")
+        unreachable!("this arm is entered only when at least one of the three loads is an Err")
       };
       Err(failures)
     },

@@ -53,7 +53,9 @@ pub(super) fn collect_allowed_commands<'a, K: Copy, const N: usize>(
       .map(|item| {
         return match item {
           BodyItem::Command(kind, view, bound) => (kind, view, bound),
-          BodyItem::Environment(..) => unreachable!("許可した入れ子の環境が空なので、環境は要素として集まらない"),
+          BodyItem::Environment(..) => {
+            unreachable!("the allowed nested environments are empty, so no environment is collected as an element")
+          },
         };
       })
       .collect(),

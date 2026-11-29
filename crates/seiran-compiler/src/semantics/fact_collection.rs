@@ -117,7 +117,7 @@ impl FactCompletenessChecker<'_> {
         self.require_counter(node.id, "Heading");
         assert!(
           self.facts.headings.get(node.id).is_some(),
-          "FactCollector が Heading の事実を登録し損ねている: {:?}",
+          "FactCollector failed to register the facts of a Heading: {:?}",
           node.id
         );
         self.require_declared_label(node.id, heading.label.as_deref(), "Heading");
@@ -157,7 +157,7 @@ impl FactCompletenessChecker<'_> {
         if let Some(target) = &theorem.of {
           assert!(
             self.facts.refs.get(target.id).is_some(),
-            "FactCollector が Theorem::of の参照先を登録し損ねている: {:?}",
+            "FactCollector failed to register the target of Theorem::of: {:?}",
             target.id
           );
         }
@@ -202,7 +202,7 @@ impl FactCompletenessChecker<'_> {
             LinkDestination::Uri(_) => {},
             LinkDestination::Label(_) => assert!(
               self.facts.refs.get(inline.id).is_some(),
-              "FactCollector が \\hyperref の参照先を登録し損ねている: {:?}",
+              "FactCollector failed to register the target of \\hyperref: {:?}",
               inline.id
             ),
           }
@@ -210,17 +210,17 @@ impl FactCompletenessChecker<'_> {
         },
         HirInlineKind::Ref { .. } => assert!(
           self.facts.refs.get(inline.id).is_some(),
-          "FactCollector が Ref の参照先を登録し損ねている: {:?}",
+          "FactCollector failed to register the target of a Ref: {:?}",
           inline.id
         ),
         HirInlineKind::RefList { .. } | HirInlineKind::RefRange { .. } => assert!(
           self.facts.ref_groups.get(inline.id).is_some(),
-          "FactCollector が RefList / RefRange の参照先を登録し損ねている: {:?}",
+          "FactCollector failed to register the target of RefList / RefRange: {:?}",
           inline.id
         ),
         HirInlineKind::Cite { .. } => assert!(
           self.facts.citations.get(inline.id).is_some(),
-          "FactCollector が Cite の引用先を登録し損ねている: {:?}",
+          "FactCollector failed to register the target of a Cite: {:?}",
           inline.id
         ),
         HirInlineKind::Text(_)
@@ -242,7 +242,7 @@ impl FactCompletenessChecker<'_> {
   fn require_counter(&self, id: NodeId, variant: &str) {
     assert!(
       self.facts.counters.get(id).is_some(),
-      "FactCollector が {variant} のカウンタ値を登録し損ねている: {id:?}"
+      "FactCollector failed to register the counter value of {variant}: {id:?}"
     );
     return;
   }
@@ -255,7 +255,7 @@ impl FactCompletenessChecker<'_> {
     assert!(
       self.facts.declared_label(id).is_some()
         && self.facts.label_definition(name).map(|definition| return definition.node) == Some(id),
-      "FactCollector が {variant} のラベル宣言を登録し損ねている: {id:?} / {name}"
+      "FactCollector failed to register the label declaration of {variant}: {id:?} / {name}"
     );
     return;
   }
@@ -331,12 +331,13 @@ fn invalid_ref_groups(
 /// 定義済みラベル `label` の、`facts.counters` の中の位置（採番順）と構造値
 fn numbered<'f>(facts: &'f SemanticFacts, label: &LabelId) -> (usize, &'f CounterValue) {
   let Some(definition) = facts.label_definition(label.as_str()) else {
-    unreachable!("invalid_ref_groups は未定義のラベルを含む箇所を飛ばしている: {label:?}")
+    unreachable!("invalid_ref_groups skips sites that contain an undefined label: {label:?}")
   };
   let (Some(position), Some(value)) = (facts.counters.position(definition.node), facts.counters.get(definition.node))
   else {
     unreachable!(
-      "ラベル宣言は採番の直後（record_number）にだけ記録されるので、定義済みラベルのノードは採番済み: {label:?}"
+      "label declarations are recorded only right after numbering (record_number), so the node of a \
+       defined label is already numbered: {label:?}"
     )
   };
   return (position, value);
@@ -345,7 +346,7 @@ fn numbered<'f>(facts: &'f SemanticFacts, label: &LabelId) -> (usize, &'f Counte
 /// `\refs` のラベル列で、先頭と種類の違う最初の項目を（先頭, その項目）として返す（揃っていれば `None`）
 fn first_of_another_kind<'g>(facts: &SemanticFacts, labels: &'g [LabelId]) -> Option<(&'g LabelId, &'g LabelId)> {
   let Some((head, rest)) = labels.split_first() else {
-    unreachable!("frontend の \\refs はラベルが 2 個以上の RefList だけを作る")
+    unreachable!("the frontend's \\refs builds only a RefList with two or more labels")
   };
   let (_, head_value) = numbered(facts, head);
   let other = rest.iter().find(|label| return !numbered(facts, label).1.same_kind(head_value))?;

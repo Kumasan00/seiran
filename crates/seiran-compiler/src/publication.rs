@@ -118,7 +118,8 @@ impl PublicationResources {
     for image in &images {
       assert!(
         image.page_index.is_some() == (image.format == ImageFormat::Pdf),
-        "page_index は PDF の画像資源だけが持つ（typeset::image::pdf_page_index の値を emit が載せる）: {image:?}"
+        "page_index belongs only to PDF image resources (emit sets the value of \
+         typeset::image::pdf_page_index): {image:?}"
       );
     }
     return PublicationResources { fonts, images };
@@ -158,7 +159,7 @@ impl PublicationResources {
   #[must_use]
   pub fn image(&self, image_ref: ImageRef) -> &PublicationImage {
     let Some(image) = self.images.get(image_ref.0) else {
-      unreachable!("ImageRef は PublicationResources::image_ref が発行した添字だけを持つ: {image_ref:?}");
+      unreachable!("ImageRef holds only indices issued by PublicationResources::image_ref: {image_ref:?}");
     };
     return image;
   }
@@ -634,7 +635,7 @@ mod tests {
   }
 
   #[test]
-  #[should_panic(expected = "page_index は PDF の画像資源だけが持つ")]
+  #[should_panic(expected = "page_index belongs only to PDF image resources")]
   fn resources_reject_page_index_on_non_pdf() {
     let _ = resources(vec![PublicationImage {
       path: "a.png".to_string(),
@@ -645,7 +646,7 @@ mod tests {
   }
 
   #[test]
-  #[should_panic(expected = "page_index は PDF の画像資源だけが持つ")]
+  #[should_panic(expected = "page_index belongs only to PDF image resources")]
   fn resources_reject_pdf_without_page_index() {
     let _ = resources(vec![PublicationImage {
       path: "a.pdf".to_string(),

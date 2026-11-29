@@ -231,8 +231,8 @@ impl OptArgs {
     let (_, value) = self.pairs.iter().find(|(name, _)| return name.as_str() == key.name)?;
     let Some(typed) = T::from_opt_value(value) else {
       unreachable!(
-        "キー `{}` は {} として宣言されており、`parse_value` は宣言された型に対応する variant しか作らない\
-         （スキーマは同じキー定数の `decl()` から組む）",
+        "key `{}` is declared as {}, and `parse_value` builds only the variant matching the declared type \
+         (the schema is built from `decl()` of the same key constant)",
         key.name, key.ty
       );
     };

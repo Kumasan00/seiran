@@ -64,7 +64,7 @@ impl SemanticDocument {
   #[must_use]
   pub(crate) fn ref_target(&self, site: NodeId) -> &LabelId {
     let Some(target) = self.facts.refs.get(site) else {
-      unreachable!("全参照箇所は semantics::analyze の走査が refs へ登録している: {site:?}")
+      unreachable!("the semantics::analyze walk registers every reference site in refs: {site:?}")
     };
     return target;
   }
@@ -78,7 +78,10 @@ impl SemanticDocument {
   #[must_use]
   pub(crate) fn ref_group(&self, site: NodeId) -> &RefGroup {
     let Some(group) = self.facts.ref_groups.get(site) else {
-      unreachable!("全複数参照・範囲参照の箇所は semantics::analyze の走査が ref_groups へ登録している: {site:?}")
+      unreachable!(
+        "the semantics::analyze walk registers every multi-reference and range-reference site in \
+                    ref_groups: {site:?}"
+      )
     };
     return group;
   }
@@ -124,7 +127,7 @@ impl SemanticDocument {
   #[must_use]
   pub(crate) fn heading_key(&self, node: NodeId) -> HeadingKey {
     let Some(index) = self.facts.headings.position(node) else {
-      unreachable!("全見出しは semantics::analyze の走査が headings へ登録している: {node:?}")
+      unreachable!("the semantics::analyze walk registers every heading in headings: {node:?}")
     };
     return HeadingKey::new(index);
   }

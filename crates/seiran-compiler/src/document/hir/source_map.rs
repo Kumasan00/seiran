@@ -28,7 +28,7 @@ impl SourceSpans {
   /// 新しい `NodeId` を発行し、同時に span を記録する
   pub(super) fn alloc(&mut self, span: Span) -> NodeId {
     let Ok(local) = u32::try_from(self.spans.len()) else {
-      unreachable!("1 ソースの HIR ノード数が u32::MAX を超えることはない")
+      unreachable!("the HIR node count of one source never exceeds u32::MAX")
     };
     self.spans.push(span);
     return NodeId::new(self.source_id, local);
@@ -37,7 +37,7 @@ impl SourceSpans {
   /// 予約済み ID の span を確定させる（段落のように閉じ位置が後から決まるノード用）
   pub(super) fn set_span(&mut self, id: NodeId, span: Span) {
     let Some(slot) = self.spans.get_mut(id.local() as usize) else {
-      unreachable!("set_span の対象 ID は同じ SourceSpans が alloc したものである")
+      unreachable!("the id passed to set_span was allocated by the same SourceSpans")
     };
     *slot = span;
     return;
@@ -46,7 +46,7 @@ impl SourceSpans {
   /// 発行済み ID の span を返す
   pub(crate) fn span_of(&self, id: NodeId) -> Span {
     let Some(span) = self.spans.get(id.local() as usize) else {
-      unreachable!("span_of の対象 ID は同じ SourceSpans が alloc したものである")
+      unreachable!("the id passed to span_of was allocated by the same SourceSpans")
     };
     return *span;
   }
@@ -88,7 +88,10 @@ impl SourceMap {
   /// `NodeId` から位置を引く（引けない場合は不変条件の破れとして落とす）
   pub(crate) fn location(&self, id: NodeId) -> SourceLocation {
     let Some(location) = self.get(id) else {
-      unreachable!("NodeId は同じ HirDocument の HirBuilder が発行したもので、発行と同時に span が記録される")
+      unreachable!(
+        "a NodeId is issued by the HirBuilder of the same HirDocument, which records its span at issue \
+                    time"
+      )
     };
     return location;
   }

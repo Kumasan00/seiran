@@ -61,7 +61,7 @@ impl CompileFailure {
   /// 呼ぶのは `compile` facade の出口 1 回だけ（段の途中で添えると、後段の `?` で失敗が作り直されたときに
   /// 失われる）。
   pub(super) fn with_warnings(self, warnings: Warnings) -> Self {
-    debug_assert!(self.warnings.is_empty(), "警告を添えるのは compile facade の出口 1 回だけのはず");
+    debug_assert!(self.warnings.is_empty(), "warnings are attached only once, at the exit of the compile facade");
     return CompileFailure { warnings, ..self };
   }
 

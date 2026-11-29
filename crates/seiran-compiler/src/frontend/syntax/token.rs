@@ -33,7 +33,7 @@ impl Token {
   #[must_use]
   pub(super) fn command_name<'s>(&self, source: &'s str) -> &'s str {
     if self.kind != TokenKind::Command {
-      unreachable!("command_name は Command トークンに対してのみ呼び出せる（呼び出し元が kind を確認する）")
+      unreachable!("command_name can be called only on a Command token (the caller checks the kind)")
     }
     let text = self.text(source);
     return &text[1..];

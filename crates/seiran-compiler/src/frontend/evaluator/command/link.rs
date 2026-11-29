@@ -141,11 +141,12 @@ fn has_visible_content(inlines: &[HirInline]) -> bool {
       | HirInlineKind::Cite { .. }
       | HirInlineKind::Footnote { .. }
       | HirInlineKind::Index { .. } => unreachable!(
-        "表示内容は InlinePolicy::RejectIndexAndLinks で評価しており、リンクを作るコマンドと \\index は \
-         Placement::accept_link / accept_index が実行入口で拒否済み"
+        "display content is evaluated with InlinePolicy::RejectIndexAndLinks, and Placement::accept_link \
+         / accept_index already reject commands that create links and \\index at the execution entry"
       ),
       HirInlineKind::NoIndent => unreachable!(
-        "\\noindent は Placement::accept_block を通らないと結果を作れず、インライン文脈の表示内容では拒否済み"
+        "\\noindent can produce a result only through Placement::accept_block, and display content in an \
+         inline context already rejects it"
       ),
     };
   });

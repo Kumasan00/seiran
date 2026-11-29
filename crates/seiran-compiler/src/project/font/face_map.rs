@@ -147,7 +147,10 @@ impl<T> FaceMap<T> {
   /// 2 つの表の形（枠ごとの候補の数）が違う場合。呼び元は同じ config から作った表だけを渡す。
   pub(in crate::project) fn zip_with<U, V>(self, other: FaceMap<U>, mut combine: impl FnMut(T, U) -> V) -> FaceMap<V> {
     let shape = self.shape();
-    assert!(shape == other.shape(), "同じ config から作った表は枠ごとの候補の数が一致する");
+    assert!(
+      shape == other.shape(),
+      "tables built from the same config have the same number of candidates per slot"
+    );
     let values = self.into_values().zip(other.into_values()).map(|(value, other)| return combine(value, other));
     return FaceMap::with_shape(&shape, values.collect());
   }
@@ -167,7 +170,7 @@ impl<T> FaceMap<T> {
   fn with_shape(shape: &FontMap<usize>, values: Vec<T>) -> Self {
     assert!(
       values.len() == FontType::VARIANTS.iter().map(|&font_type| return shape[font_type]).sum::<usize>(),
-      "呼び元は検査済みの表の faces() を 1 対 1 に写した列だけを渡す"
+      "the caller passes only a sequence mapped one-to-one from `faces()` of a validated table"
     );
     let mut values = values.into_iter();
     return Self {
@@ -191,7 +194,8 @@ impl<T> Index<FontFace> for FaceMap<T> {
   fn index(&self, face: FontFace) -> &T {
     let Some(value) = self.slots[face.font_type()].get(face.candidate()) else {
       unreachable!(
-        "FontFace は表の faces() か、構築時の形の検査が引けることを保証する primary / MATH からだけ得る: {face}"
+        "FontFace comes only from the table's faces() or from primary / MATH, whose lookup the shape \
+         check at construction guarantees: {face}"
       );
     };
     return value;

@@ -57,7 +57,7 @@ impl SourceSet {
 
   /// `id` に対応するソースを返す。
   pub(crate) fn get(&self, id: SourceId) -> &SourceEntry {
-    return self.entries.get(id.index()).expect("SourceId は SourceSet.register が発行した範囲内のはず");
+    return self.entries.get(id.index()).expect("SourceId is within the range issued by SourceSet.register");
   }
 
   /// 登録順に `(SourceId, &SourceEntry)` を返す。

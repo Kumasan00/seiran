@@ -224,7 +224,8 @@ fn evaluate_math_script_content(
   });
   let Some(group_node) = group_node else {
     unreachable!(
-      "`parse_math_script` は内容が `{{...}}` グループでなければ構文エラーにするので、スクリプトノードには必ず MathGroup の子がある"
+      "`parse_math_script` reports a syntax error unless the content is a `{{...}}` group, so a script \
+       node always has a MathGroup child"
     )
   };
 
@@ -708,7 +709,7 @@ fn evaluate_fence_segments(
   };
   for element in body.children.iter().filter(|element| return is_given(element)) {
     let CstElement::Node(node) = element else {
-      unreachable!("`is_given` はコマンド呼び出しのノードだけを選ぶ")
+      unreachable!("`is_given` selects only command-call nodes")
     };
     MathLeaf::Given.signature().bind(&CommandView::new(node, source))?;
   }
@@ -741,7 +742,7 @@ fn prose_text(source: &str, arg: &CstNode<'_>) -> Result<String, EvalError> {
           });
         },
         Some(TokenInline::Leaf(_)) => {
-          unreachable!("inline_from_token がトークンから作る葉は Text と LineBreak だけ")
+          unreachable!("the leaves inline_from_token builds from a token are only Text and LineBreak")
         },
         Some(TokenInline::ParagraphBreak) => {
           return Err(EvalError::ParagraphBreakInArgument {
@@ -774,7 +775,8 @@ fn prose_text(source: &str, arg: &CstNode<'_>) -> Result<String, EvalError> {
         | SyntaxKind::MathSubscript
         | SyntaxKind::MathSuperscript => {
           unreachable!(
-            "テキストとして読んだ引数の直下に parser が置くノードは、コマンド呼び出し・環境・インライン数式だけ"
+            "the only nodes the parser places directly under an argument read as text are command calls, \
+             environments and inline math"
           )
         },
       },

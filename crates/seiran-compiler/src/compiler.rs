@@ -235,7 +235,7 @@ fn parse_all_sources(sources: &SourceSet, resolver: &PathResolver) -> Result<Vec
     .collect();
   return failures::collect_in_input_order(results).map_err(|per_source| {
     let flattened = Failures::from_vec(per_source.into_iter().flatten().collect())
-      .expect("非空の集合の各要素も非空集合なので、平坦化しても 1 件以上残る");
+      .expect("every element of a non-empty set is itself non-empty, so flattening leaves at least one item");
     return CompileFailure::from_boxed(flattened);
   });
 }

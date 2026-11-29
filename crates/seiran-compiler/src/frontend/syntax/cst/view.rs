@@ -35,10 +35,10 @@ impl<'a> CommandView<'a> {
     debug_assert_eq!(
       node.kind,
       SyntaxKind::CommandCall,
-      "CommandView は CommandCall ノードにのみ被せる（呼び出し元が kind を確認してから構築する）"
+      "CommandView wraps only CommandCall nodes (the caller checks the kind before constructing)"
     );
     let Some(command_token) = node.first_token_of_kind(TokenKind::Command) else {
-      unreachable!("CommandCall は先頭の子にコマンドトークンを持つ（parser::parse_command_call が構築する）")
+      unreachable!("CommandCall has a command token as its first child (built by parser::parse_command_call)")
     };
     return Self {
       node,
@@ -115,15 +115,15 @@ impl<'a> EnvironmentView<'a> {
     debug_assert_eq!(
       node.kind,
       SyntaxKind::Environment,
-      "EnvironmentView は Environment ノードにのみ被せる（呼び出し元が kind を確認してから構築する）"
+      "EnvironmentView wraps only Environment nodes (the caller checks the kind before constructing)"
     );
     let Some(begin) = node.first_child_of_kind(SyntaxKind::EnvironmentBegin) else {
-      unreachable!("Environment は EnvironmentBegin を先頭の子に持つ（parser::parse_environment が構築する）")
+      unreachable!("Environment has EnvironmentBegin as its first child (built by parser::parse_environment)")
     };
     let Some(name_arg) = begin.first_child_of_kind(SyntaxKind::MandatoryArg) else {
       unreachable!(
-        "EnvironmentBegin は環境名の必須引数を先頭に持つ（parser::parse_environment が \\begin の直後に \
-         parse_mandatory_arg の結果を必ず積む）"
+        "EnvironmentBegin starts with the mandatory environment-name argument (parser::parse_environment \
+         always pushes the result of parse_mandatory_arg right after \\begin)"
       )
     };
     // 名前が空の `\begin{}` は入力として書けるので、Text トークンの不在はここでは到達可能
@@ -179,8 +179,9 @@ impl<'a> EnvironmentView<'a> {
 pub(in crate::frontend) fn verbatim_text<'a>(source: &'a str, node: &CstNode<'_>) -> &'a str {
   let Some(token) = node.first_token_of_kind(TokenKind::VerbatimText) else {
     unreachable!(
-      "verbatim の引数・本体は本体が空でも VerbatimText を 1 個持つ（parser::parse_verbatim_arg は `{{` / 本体 / \
-       `}}` の 3 個、parse_verbatim_body は本体 1 個を必ず積む）"
+      "a verbatim argument or body holds exactly one VerbatimText even when the body is empty \
+       (parser::parse_verbatim_arg always pushes `{{`, the body and `}}`, and parse_verbatim_body \
+       always pushes one body)"
     )
   };
   return token.text(source);

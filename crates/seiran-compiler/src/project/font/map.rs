@@ -13,7 +13,7 @@ const SLOTS: usize = FontType::VARIANTS.len();
 const _: () = {
   let mut index = 0;
   while index < SLOTS {
-    assert!(FontType::VARIANTS[index] as usize == index, "FontType::VARIANTS は宣言順に並んでいなければならない");
+    assert!(FontType::VARIANTS[index] as usize == index, "FontType::VARIANTS must be in declaration order");
     index += 1;
   }
 };
