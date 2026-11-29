@@ -392,6 +392,8 @@ fn shape(node: &HirMath) -> Shape {
         Shape::Ord
       }
     },
+    // 指数表記は `仮数 × 10^指数` で積の記号を含む（quantity::number_pieces）
+    HirMathKind::Number(numeral) | HirMathKind::Quantity { numeral, .. } if numeral.exponent.is_some() => Shape::Other,
     HirMathKind::Number(_) | HirMathKind::Unit(_) | HirMathKind::Quantity { .. } => Shape::Ord,
     HirMathKind::Group(children) | HirMathKind::Styled { children, .. } => list_shape(&flatten(children)),
     HirMathKind::Fenced { .. }
