@@ -4,7 +4,10 @@
 
 use std::slice;
 
-use crate::document::{HirInline, HirInlineKind, HirMath, HirMathKind};
+use crate::{
+  document::{HirInline, HirInlineKind, HirMath, HirMathKind, MathDelimiter},
+  frontend::evaluator::color_reach,
+};
 
 /// 届かない字が数値・単位・量だけのときのラベル
 const QUANTITY: &str = "the typeface does not reach here, because the typeface of numbers, units and quantities is set by `[quantity].typeface`";
@@ -113,15 +116,17 @@ pub(in crate::frontend) fn math_typeface_violation(children: &[HirMath]) -> Opti
 /// 字体の届き方を決める数式の葉を集める
 ///
 /// 字体を中身へ透過させる構造（グループ・上付き下付き・分数・二項係数・根号・アクセント・伸縮括弧・上下線・行列・場合分け）は
-/// 開く。括弧・根号・線・アクセントの記号は字体コマンドの対象ではないので葉にならないが、中身から葉が出ないときは、見える
-/// 記号を持つのでその構造そのものを届かない葉にする（引数が空とは言えない）。グループと上付き下付きは記号を持たない。字を
+/// 開く。括弧・根号・アクセントの記号は字体コマンドの対象ではないので葉にならないが、中身から葉が出ないときは、中身によらず
+/// 描く記号（[`color_reach::structure_draws_symbol`]）を持つ構造そのものを届かない葉にする（引数が空とは言えない）。字を
 /// 持たない要素（明示アキ・空白だけの字・空白だけの文章）は集めない。
 fn push_math_leaves<'a>(children: &'a [HirMath], out: &mut Vec<&'a HirMath>) {
   for node in children {
     match &node.kind {
-      HirMathKind::Group(children) => push_math_leaves(children, out),
-      HirMathKind::Superscript(inner) | HirMathKind::Subscript(inner) => push_math_leaves(slice::from_ref(inner), out),
-      HirMathKind::Accent { base: inner, .. } | HirMathKind::Bar { body: inner, .. } => {
+      HirMathKind::Group(children) => push_structure_leaves(node, out, |out| push_math_leaves(children, out)),
+      HirMathKind::Superscript(inner)
+      | HirMathKind::Subscript(inner)
+      | HirMathKind::Accent { base: inner, .. }
+      | HirMathKind::Bar { body: inner, .. } => {
         push_structure_leaves(node, out, |out| push_math_leaves(slice::from_ref(inner), out));
       },
       HirMathKind::Frac {
@@ -166,7 +171,7 @@ fn push_math_leaves<'a>(children: &'a [HirMath], out: &mut Vec<&'a HirMath>) {
   return;
 }
 
-/// 見える記号を持つ構造 `node` の中身を `push_children` で集め、中身から葉が出なければ構造そのものを葉にする
+/// 構造 `node` の中身を `push_children` で集め、中身から葉が出ず、構造が中身によらず記号を描くなら構造そのものを葉にする
 fn push_structure_leaves<'a>(
   node: &'a HirMath,
   out: &mut Vec<&'a HirMath>,
@@ -174,7 +179,7 @@ fn push_structure_leaves<'a>(
 ) {
   let before = out.len();
   push_children(out);
-  if out.len() == before {
+  if out.len() == before && color_reach::structure_draws_symbol(&node.kind) {
     out.push(node);
   }
   return;
@@ -187,23 +192,32 @@ fn push_structure_leaves<'a>(
 fn is_math_reached(leaf: &HirMath) -> bool {
   return match &leaf.kind {
     HirMathKind::Text(_) | HirMathKind::Symbol { .. } => true,
+    HirMathKind::Space(_)
+    | HirMathKind::Group(_)
+    | HirMathKind::Superscript(_)
+    | HirMathKind::Subscript(_)
+    | HirMathKind::Frac { .. }
+    | HirMathKind::Bar { .. }
+    | HirMathKind::Matrix {
+      delimiter: MathDelimiter::None,
+      ..
+    } => {
+      unreachable!(
+        "push_math_leaves opens structures, collects only those that draw a symbol regardless of their content, and does not collect elements without glyphs as leaves"
+      )
+    },
     HirMathKind::Prose(_)
     | HirMathKind::OperatorName { .. }
     | HirMathKind::Number(_)
     | HirMathKind::Unit(_)
     | HirMathKind::Quantity { .. }
     | HirMathKind::Styled { .. }
-    | HirMathKind::Frac { .. }
     | HirMathKind::Binom { .. }
     | HirMathKind::Sqrt { .. }
     | HirMathKind::Accent { .. }
     | HirMathKind::Fenced { .. }
-    | HirMathKind::Bar { .. }
     | HirMathKind::Matrix { .. }
     | HirMathKind::Cases { .. } => false,
-    HirMathKind::Space(_) | HirMathKind::Group(_) | HirMathKind::Superscript(_) | HirMathKind::Subscript(_) => {
-      unreachable!("push_math_leaves opens structures and does not collect elements without glyphs as leaves")
-    },
   };
 }
 
@@ -301,6 +315,19 @@ mod tests {
       (r"$\mathbold{\text{if}}$", OTHER),
       (r"$\mathbold{\sqrt{}}$", OTHER),
       (r"$\mathbold{\paren{}}$", OTHER),
+      (r"$\mathbold{\frac{}{}}$", EMPTY),
+      (r"$\mathbold{\overline{}}$", EMPTY),
+      (r"$\mathbold{\begin{matrix}\end{matrix}}$", EMPTY),
+      (r"$\mathbold{\frac{\quad}{\quad}}$", EMPTY),
+      (r"$\mathbold{\overline{\num{1}}}$", QUANTITY),
+      (r"$\mathbold{\begin{matrix}[delimiter=paren]\end{matrix}}$", OTHER),
+      (r"$\mathbold{\frac{\sqrt{}}{}}$", OTHER),
+      (r"$\mathbold{\hat{}}$", OTHER),
+      (r"$\mathbold{\binom{}{}}$", OTHER),
+      (r"$\mathbold{\begin{cases}\end{cases}}$", OTHER),
+      // 字の無い構造は葉にならないので、隣の要素の label を弱めない
+      (r"$\mathbold{\frac{}{}\num{1}}$", QUANTITY),
+      (r"$\mathbold{\frac{}{}\mathitalic{x}}$", NESTED),
       ("\\begin{equation}\n\\mathbold{\\num{1}}\n\\end{equation}", QUANTITY),
     ] {
       let result = test_support::evaluate_document(source);

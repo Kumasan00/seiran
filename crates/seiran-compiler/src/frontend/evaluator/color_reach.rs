@@ -51,13 +51,14 @@ fn reaches(children: &[HirInline], nested: &mut bool) -> bool {
   return reached;
 }
 
-/// 数式の要素列が字か、中身によらず描く記号を 1 つでも持つか
+/// 数式の要素列が字か、中身によらず描く記号（[`structure_draws_symbol`]）を 1 つでも持つか
 ///
-/// 二項係数と伸縮括弧の括弧・根号・アクセント・場合分けの波括弧・区切り付きの行列の括弧は、中身が空でも字形を描くので
-/// 含む扱い。分数の線と上下線は中身の幅に合わせて引く（中身が空なら幅 0）ので、記号を持たない構造（グループ・上付き下付き・
-/// 区切りの無い行列・字形指定）と同じく中身で決める。ソースの空白・明示アキ・空白だけの数式内の文章は字を持たない。
-pub(in crate::frontend::evaluator) fn math_has_content(nodes: &[HirMath]) -> bool {
+/// ソースの空白・明示アキ・空白だけの数式内の文章は字を持たない。
+pub(super) fn math_has_content(nodes: &[HirMath]) -> bool {
   return nodes.iter().any(|node| {
+    if structure_draws_symbol(&node.kind) {
+      return true;
+    }
     return match &node.kind {
       HirMathKind::Text(text) | HirMathKind::Prose(text) => !text.trim().is_empty(),
       HirMathKind::Group(children) | HirMathKind::Styled { children, .. } => math_has_content(children),
@@ -67,24 +68,58 @@ pub(in crate::frontend::evaluator) fn math_has_content(nodes: &[HirMath]) -> boo
       HirMathKind::Frac { numer, denom } => {
         math_has_content(slice::from_ref(numer)) || math_has_content(slice::from_ref(denom))
       },
-      HirMathKind::Matrix {
-        delimiter: MathDelimiter::None,
-        rows,
-      } => rows.iter().flatten().any(|cell| return math_has_content(cell)),
+      HirMathKind::Matrix { rows, .. } => rows.iter().flatten().any(|cell| return math_has_content(cell)),
       HirMathKind::Space(_) => false,
       HirMathKind::Symbol { .. }
       | HirMathKind::OperatorName { .. }
       | HirMathKind::Number(_)
       | HirMathKind::Unit(_)
-      | HirMathKind::Quantity { .. }
-      | HirMathKind::Binom { .. }
+      | HirMathKind::Quantity { .. } => true,
+      HirMathKind::Binom { .. }
       | HirMathKind::Sqrt { .. }
       | HirMathKind::Accent { .. }
       | HirMathKind::Fenced { .. }
-      | HirMathKind::Matrix { .. }
-      | HirMathKind::Cases { .. } => true,
+      | HirMathKind::Cases { .. } => {
+        unreachable!(
+          "structure_draws_symbol returns true for structures that draw a symbol regardless of their content"
+        )
+      },
     };
   });
+}
+
+/// 中身が空でも字形を描く記号を持つ構造か
+///
+/// 二項係数と伸縮括弧の括弧・根号・アクセント・場合分けの波括弧・区切り付きの行列の括弧は、中身が空でも字形を描く。
+/// 分数の線と上下線は中身の幅に合わせて引く（中身が空なら幅 0）ので、グループ・上付き下付き・区切りの無い行列・字形指定と
+/// 同じく持たない側。構造でない葉は偽。
+pub(super) fn structure_draws_symbol(kind: &HirMathKind) -> bool {
+  return match kind {
+    HirMathKind::Matrix {
+      delimiter: MathDelimiter::None,
+      ..
+    }
+    | HirMathKind::Frac { .. }
+    | HirMathKind::Bar { .. }
+    | HirMathKind::Group(_)
+    | HirMathKind::Styled { .. }
+    | HirMathKind::Superscript(_)
+    | HirMathKind::Subscript(_)
+    | HirMathKind::Text(_)
+    | HirMathKind::Prose(_)
+    | HirMathKind::Space(_)
+    | HirMathKind::Symbol { .. }
+    | HirMathKind::OperatorName { .. }
+    | HirMathKind::Number(_)
+    | HirMathKind::Unit(_)
+    | HirMathKind::Quantity { .. } => false,
+    HirMathKind::Binom { .. }
+    | HirMathKind::Sqrt { .. }
+    | HirMathKind::Accent { .. }
+    | HirMathKind::Fenced { .. }
+    | HirMathKind::Matrix { .. }
+    | HirMathKind::Cases { .. } => true,
+  };
 }
 
 #[cfg(test)]
@@ -151,6 +186,9 @@ mod tests {
       r"\color[color=#ff0000]{$\sqrt{}$}",
       r"\color[color=#ff0000]{$\paren{}$}",
       r"\color[color=#ff0000]{$\begin{matrix}[delimiter=paren]\end{matrix}$}",
+      r"\color[color=#ff0000]{$\hat{}$}",
+      r"\color[color=#ff0000]{$\binom{}{}$}",
+      r"\color[color=#ff0000]{$\begin{cases}\end{cases}$}",
       r"\color[color=#ff0000]{\code{x}}",
       r"\color[color=#ff0000]{\bold{x}}",
       r"\color[color=#ff0000]{\href{u}{x}}",
