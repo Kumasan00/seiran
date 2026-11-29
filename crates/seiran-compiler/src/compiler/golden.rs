@@ -40,10 +40,20 @@
 //!   （共通ヘルパ [`narrow_project`] / [`body_lines`] / [`line_runs`] 経由。句点後と読点後のアキ・境界をまたぐ座標・リンク矩形・
 //!   行頭括弧を固定する）
 //! - **`Line` へ直接アサート（全角空白のアキ）**: `ideographic_space_*` /
-//!   [`question_mark_inside_a_sentence_gets_no_aki`]（`gap_before` / `line_gaps` / [`body_lines`] 経由。区切り約物の後ろの
-//!   1em・隣の約物アキの吸収・装飾境界・行端と段落端で消えること・アキ調整を切った文書と結合文字付きでは字のままを固定する）
+//!   [`question_mark_inside_a_sentence_gets_no_aki`] / [`trailing_ideographic_space_leaves_no_width`] /
+//!   [`space_before_a_styled_comma_does_not_send_the_comma_to_the_line_start`] /
+//!   [`space_before_a_styled_letter_still_breaks`]（`gap_before` / `line_gaps` / [`body_lines`] /
+//!   [`body_line_edges`] / [`wrapped_line_texts`] 経由。区切り約物の後ろの 1em・隣の約物アキの吸収・装飾境界・
+//!   行端と段落端で消えること・空白の後ろの装飾付きの読点を行頭へ送らないこと・アキ調整を切った文書と結合文字付きでは
+//!   字のままを固定する）
 //! - **`Line` へ直接アサート（行頭の始め括弧の前アキ）**: [`open_bracket_at_line_start_is_flush_by_default`] /
-//!   [`paragraph_start_half_adds_half_em_after_the_indent`] / [`line_start_key_covers_wrapped_and_forced_line_starts`] ほか
+//!   [`paragraph_start_half_adds_half_em_after_the_indent`] /
+//!   [`paragraph_start_half_does_not_move_lines_that_start_with_a_letter`] /
+//!   [`line_start_key_covers_wrapped_and_forced_line_starts`] / [`line_start_lead_uses_the_bracket_font_size`] /
+//!   [`justified_lines_with_a_lead_still_fill_the_width`] /
+//!   [`bracket_after_a_wrapped_ideographic_space_gets_only_the_line_start_lead`] /
+//!   [`left_aligned_wrap_applies_the_line_start_lead`] /
+//!   [`line_start_bracket_inside_a_link_keeps_the_lead_and_the_rect`] / [`heading_brackets_ignore_the_line_start_keys`]
 //!   （共通ヘルパ [`bracket_project`] / [`first_glyph_dx`] 経由。段落先頭・折返し後・明示改行後の前アキ・字下げとの合成・
 //!   文字サイズ・両端揃えと左揃え・リンク矩形・見出しへ効かないことを固定する）
 //! - **`Page` / `PlacedBlock` へ直接アサート**（ダンプ関数は通らない）:
@@ -65,6 +75,7 @@
 //!   [`image_extents`] 経由）/ [`blocks_in_a_list_line_up_with_the_paragraphs_of_the_item`] /
 //!   [`display_math_in_a_list_aligns_and_numbers_within_the_indented_width`]（共通ヘルパ [`narrow_pages`] 経由。
 //!   画像は golden に入れられないので、引用・リストの中の画像の位置と幅はここで固定する）・
+//!   [`ratio_column_resolves_against_the_column_width_in_two_columns`]（2 段組みの `Ratio` 列は本文幅ではなく段幅を基準にする）・
 //!   [`table_cell_boxes_stay_inside_their_row`]（表のセルの箱が分数・根号の部品と折り返した続き行まで行帯に収まり、
 //!   行どうしが重ならない）・セルの折り返し 2 種 [`flex_table_fills_the_column_width`] /
 //!   [`wrapped_table_rows_move_whole_with_the_wrapped_head`]（共通ヘルパ [`page_table_rows`] / [`table_row_text`]
@@ -78,6 +89,16 @@
 //!   段落境界の回帰 [`horizontal_spaces_join_the_following_paragraph`] /
 //!   [`empty_noindent_paragraph_keeps_its_spacing`] / [`index_only_paragraph_keeps_its_marker`] /
 //!   [`zero_title_gaps_join_metadata_in_one_paragraph`]
+//! - **柱の章・節名**（`Page` のヘッダーの字。各ページの最初のブロックが属する章・節を出し、繰越脚注だけのページは
+//!   呼出元の節・本文外（索引・書誌・前付け）のページは章・節名が空・題目が空で地の文字が空白だけの枠は何も組まず、
+//!   枠がすべて空ならヘッダーの行も区切り線も描かない・本文の無い文書も 1 ページ組める）:
+//!   [`running_heads_follow_the_first_block_of_each_page`] / [`running_heads_before_any_heading_are_empty`] /
+//!   [`section_format_without_number_still_updates_the_heads`] / [`heading_moved_by_keep_with_next_shows_on_the_next_page`] /
+//!   [`continued_table_keeps_the_section_it_started_in`] / [`second_column_heading_does_not_switch_the_page`] /
+//!   [`footnote_only_page_uses_the_call_section`] / [`footnote_only_page_with_per_page_numbering_uses_the_call_section`] /
+//!   [`index_pages_have_no_heads`] / [`bibliography_pages_have_no_heads`] / [`front_matter_pages_have_no_heads`] /
+//!   [`blank_slot_with_absent_heading_draws_nothing`] / [`empty_body_with_running_content_compiles`]
+//!   （共通ヘルパ [`header_text`]・[`running_headers_of`]・[`footnote_only_headers`] 経由）
 //! - **`Publication` のグリフ列へ直接アサート**（`compile` を通す。グリフ範囲はダンプに出ない）:
 //!   クラスタ範囲がテキストを過不足なく覆うことの検査 3 種 [`glyph_ranges_tile_text_with_combining_marks`] /
 //!   [`glyph_ranges_tile_text_in_right_to_left_runs`] / [`glyph_ranges_tile_text_in_japanese_clusters`]
@@ -117,7 +138,10 @@
 //!   送り幅への補正 [`slanted_glyph_before_an_operator_gets_its_italic_correction`] /
 //!   [`italic_correction_is_added_only_before_an_upright_glyph`] / [`glyph_without_italic_correction_keeps_its_advance`] /
 //!   [`operator_keeps_its_advance_despite_its_italic_correction`] /
-//!   [`script_content_gets_italic_correction_through_the_atom_path`]・
+//!   [`script_content_gets_italic_correction_through_the_atom_path`] /
+//!   結合文字付きの補正（結合文字の後ろへ入り、次の字を直立扱いにしない）[`italic_correction_goes_after_the_combining_mark`] /
+//!   [`italic_correction_goes_after_the_combining_mark_before_an_upright_glyph`] /
+//!   [`combining_mark_does_not_make_the_next_glyph_upright`]・
 //!   スクリプトの位置 [`subscript_on_a_slanted_base_sits_at_its_advance`] /
 //!   [`large_operator_pulls_its_subscript_back_by_the_italic_correction`] /
 //!   [`scripts_on_an_upright_base_share_a_column`] / [`scripts_on_an_empty_base_share_a_column`] /
@@ -140,6 +164,9 @@
 //!   [`superscript_kern_is_measured_at_the_ink_bottom_above_the_baseline`] /
 //!   [`display_operator_scripts_take_the_math_kern_from_the_operator_baseline`] /
 //!   [`assembled_operator_scripts_take_the_math_kern_from_the_last_part_baseline`]（MATH を書き換えた STIX、[`stix_with_math_kerns`] 経由）
+//! - **数式の直接入力の記号**（記号コマンドと同じクラスで組み、記号と前後の字の位置がコマンドと同じ）:
+//!   [`direct_symbols_sit_as_their_symbol_commands`] /
+//!   [`decomposed_not_equal_sits_as_the_neq_symbol`]（`=` と U+0338 の分解形は `\neq` と同じ位置）
 //! - **分数**（MATH の `Fraction*` 定数とインクからのシフト量・数式軸上の横罫・段の遷移・左右のアキ）:
 //!   [`inline_fraction_stacks_script_size_parts_around_a_rule_on_the_math_axis`] /
 //!   [`display_fraction_uses_display_style_constants_and_text_size_parts`] /
@@ -212,13 +239,18 @@
 //!   [`bars_do_not_widen_their_base`] / [`superscript_clears_the_overline`] /
 //!   [`empty_bars_compile_with_zero_width_rules`]（共通ヘルパ [`first_line_parts`]・[`first_line_box_extent`] 経由）
 //! - **伸縮括弧**（`\paren` 等。中身のインクを数式軸を中心に覆う高さへ縦にだけ伸ばし、インクの縦中央を数式軸へ・
-//!   中身との間にアキなし・スクリプトの段の大きさ・伸ばさないときは段の `ssty` の字形）:
+//!   中身との間にアキなし・スクリプトの段の大きさ・伸ばさないときは段の `ssty` の字形・中間の区切り `\given` は
+//!   最も内側の括弧に合わせて伸び、前後は `\mid` と同じアキ・伸ばさないときは裸の `|` の字形）:
 //!   [`fence_covers_a_fraction_and_centers_on_the_math_axis`] / [`display_fence_grows_past_the_natural_delimiter`] /
 //!   [`short_fence_body_keeps_the_natural_delimiter`] / [`fence_body_sits_between_the_delimiters_without_gaps`] /
 //!   [`fence_in_a_superscript_is_set_at_the_script_size`] / [`nested_fence_is_at_least_as_tall_as_the_inner_fence`] /
 //!   [`empty_fence_compiles_with_the_delimiters_side_by_side`] /
 //!   [`short_fence_in_a_script_takes_the_glyphs_of_bare_delimiters`] /
-//!   [`tall_fence_in_a_script_still_stretches_to_cover_the_body`]（共通ヘルパ [`fence_pair`] 経由）
+//!   [`tall_fence_in_a_script_still_stretches_to_cover_the_body`]・
+//!   中間の区切り [`fence_divider_covers_the_body_and_centers_on_the_math_axis`] /
+//!   [`two_dividers_in_one_fence_stretch_alike`] / [`nested_divider_stretches_to_its_innermost_fence`] /
+//!   [`short_divider_takes_the_spacing_of_mid_and_the_glyph_of_bare_bar`]（共通ヘルパ [`fence_pair`]・[`fence_dividers`]・
+//!   [`glyph_ids`] 経由）
 //! - **数式の明示アキ**（閉じた箱の幅は末尾の明示アキを含む送り幅で、負のアキはセルを縮める）:
 //!   [`trailing_explicit_space_in_an_aligned_cell_changes_the_cell_width`] /
 //!   [`trailing_negative_space_narrows_a_cases_column`] / [`cell_of_only_a_negative_space_does_not_move_the_other_cells`] /
