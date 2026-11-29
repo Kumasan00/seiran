@@ -15,8 +15,8 @@
 //! - 外部参照: data URI でない画像の参照は読まずに記録して捨てる（usvg の既定はファイルを直接開く）
 //! - 埋め込み画像: data URI の画像は usvg の既定に委ねず読む。既定は描けないもの（対応表に無い MIME・寸法ヘッダを
 //!   読めないラスタ・パースできない SVG）を黙って捨てるので、記録して捨てる。base64 を復号できない data URI は
-//!   usvg が resolver を呼ばずに捨てるので、変換の前に XML の全 `<image>` を走査して記録する（usvg と同じ版の
-//!   data-url で復号する。木で使われない `<image>` も対象）。埋め込んだ SVG は同じ設定で読む — usvg の既定は中の
+//!   usvg が resolver を呼ばずに捨てるので、変換の前に XML の全 `<image>` / `<feImage>` を走査して記録する（usvg と
+//!   同じ版の data-url で復号する。木で使われない要素も対象）。埋め込んだ SVG は同じ設定で読む — usvg の既定は中の
 //!   外部参照を黙って捨て、文字も既定のファミリで照合する設定で読むので、記録が漏れる・食い違う
 
 use std::{
@@ -27,7 +27,7 @@ use std::{
 };
 
 use data_url::DataUrl;
-use image::ImageReader;
+use image::{ImageReader, Limits};
 use itertools::Itertools;
 use read_fonts::{FontRef, TableProvider, types::GlyphId};
 use usvg::{
@@ -359,9 +359,8 @@ pub(crate) struct SvgParse {
   pub(crate) external_references: Vec<String>,
   /// 対応表に無い data URI の MIME 型（`type/subtype` の綴り。埋め込んだ SVG の中も含む。出現順・重複除去）
   pub(crate) unsupported_image_types: Vec<String>,
-  /// 読めなかった data URI の画像の `(MIME 型, 理由)`。理由は復号・デコーダのエラーの表示で、重複除去のため文字列で
-  /// 持つ（エラーの型は `PartialEq` でない）。埋め込んだ SVG の中も含む。SVG 1 枚の中では復号できないもの（変換の
-  /// 前の走査で見つかる）が先で、続いて出現順
+  /// 読めなかった data URI の画像の `(MIME 型, 理由)`。理由は復号・デコーダのエラーの表示。埋め込んだ SVG の中も
+  /// 含む。SVG 1 枚の中では復号できないもの（変換の前の走査で見つかる）が先で、続いて出現順・重複除去
   pub(crate) unreadable_images: Vec<(String, String)>,
 }
 
@@ -399,6 +398,10 @@ const SVG_NS: &str = "http://www.w3.org/2000/svg";
 /// xlink の名前空間
 const XLINK_NS: &str = "http://www.w3.org/1999/xlink";
 
+/// 描画側（krilla）の JPEG の読込が受け入れる幅・高さの上限 px（zune-jpeg の `DecoderOptions` の既定。超えると
+/// krilla-svg は画像を黙って捨てる）
+const JPEG_MAX_SIDE: u32 = 1 << 14;
+
 /// `list` に `item` が無ければ末尾へ足す。
 fn push_unique<T: PartialEq>(list: &Mutex<Vec<T>>, item: T) {
   let mut list = list.lock().expect(RECORD_NOT_POISONED);
@@ -407,14 +410,16 @@ fn push_unique<T: PartialEq>(list: &Mutex<Vec<T>>, item: T) {
   }
 }
 
-/// `document` の全 `<image>` の href のうち、data URI として読めるが中身を復号できないものを `(MIME 型, 理由)` で
-/// 記録する。
+/// `document` の全 `<image>` / `<feImage>` の href のうち、data URI として読めるが中身を復号できないものを
+/// `(MIME 型, 理由)` で記録する。
 ///
-/// 見る範囲は usvg が `<image>` の href として読む範囲（名前空間が無いか SVG の `image` 要素の、名前空間が無いか
-/// SVG か xlink の `href` 属性）。data URI として読めない字面は usvg が外部参照として扱うので触れない。
+/// 見る範囲は usvg が画像の href として解決する範囲（名前空間が無いか SVG の `image` / `feImage` 要素の、名前空間が
+/// 無いか SVG か xlink の `href` 属性）。data URI として読めない字面は usvg が外部参照（`feImage` では `#id` の参照）
+/// として扱うので触れない。
 fn record_undecodable_data_uris(document: &Document<'_>, record: &ParseRecord) {
   let images = document.descendants().filter(|node| {
-    return node.tag_name().name() == "image" && matches!(node.tag_name().namespace(), None | Some(SVG_NS));
+    return matches!(node.tag_name().name(), "image" | "feImage")
+      && matches!(node.tag_name().namespace(), None | Some(SVG_NS));
   });
   for image in images {
     let hrefs = image.attributes().filter(|attribute| {
@@ -432,14 +437,21 @@ fn record_undecodable_data_uris(document: &Document<'_>, record: &ParseRecord) {
   }
 }
 
-/// 寸法ヘッダを読めることを確かめてから、ラスタの data URI を usvg の画像にする。
+/// 描画側（krilla）が受け入れる寸法ヘッダを読めることを確かめてから、ラスタの data URI を usvg の画像にする。
 ///
 /// # Errors
 ///
-/// 寸法ヘッダを読めない場合に image クレートのエラーを返す。
+/// 寸法ヘッダを読めない場合と、JPEG の幅・高さが [`JPEG_MAX_SIDE`] を超える場合に image クレートのエラーを返す。
 #[expect(clippy::rc_buffer, reason = "usvg の ImageKind がラスタを Arc<Vec<u8>> で持つ")]
 fn raster_kind(format: image::ImageFormat, data: Arc<Vec<u8>>) -> Result<ImageKind, image::ImageError> {
-  ImageReader::with_format(Cursor::new(data.as_slice()), format).into_dimensions()?;
+  let mut reader = ImageReader::with_format(Cursor::new(data.as_slice()), format);
+  if format == image::ImageFormat::Jpeg {
+    let mut limits = Limits::default();
+    limits.max_image_width = Some(JPEG_MAX_SIDE);
+    limits.max_image_height = Some(JPEG_MAX_SIDE);
+    reader.limits(limits);
+  }
+  reader.into_dimensions()?;
   return Ok(match format {
     image::ImageFormat::Png => ImageKind::PNG(data),
     image::ImageFormat::Jpeg => ImageKind::JPEG(data),
@@ -760,6 +772,30 @@ mod tests {
 
     assert_eq!(image_count(&parsed.tree), 1);
     assert!(parsed.unreadable_images.is_empty(), "{:?}", parsed.unreadable_images);
+  }
+
+  #[test]
+  fn jpeg_wider_than_the_renderer_limit_is_unreadable() {
+    // 描画側（krilla）の JPEG の読込は zune-jpeg の既定の上限（幅・高さ 16384px）を超えると黙って捨てる
+    let mut bytes = Cursor::new(Vec::new());
+    DynamicImage::ImageRgb8(RgbImage::new(16385, 1))
+      .write_to(&mut bytes, ImageFormat::Jpeg)
+      .expect("16385x1 の画像は符号化できるはず");
+    let svg = svg_with_images(&[&data_uri("image/jpeg", &bytes.into_inner())]);
+
+    let parsed = parser().parse_reporting(&svg).expect("SVG はパースできるはず");
+
+    assert_eq!(unreadable_mimes(&parsed), ["image/jpeg"]);
+  }
+
+  #[test]
+  fn undecodable_fe_image_data_uri_is_recorded() {
+    // usvg は <feImage> の href も <image> と同じく解決する
+    let svg = br#"<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><filter id="f"><feImage href="data:image/png;base64,!!!"/></filter><rect width="10" height="10" filter="url(#f)"/></svg>"#;
+
+    let parsed = parser().parse_reporting(svg).expect("SVG はパースできるはず");
+
+    assert_eq!(unreadable_mimes(&parsed), ["image/png"]);
   }
 
   #[test]

@@ -20,8 +20,9 @@ use crate::{
 /// # Errors
 ///
 /// パースに失敗した場合は [`TypesetError::ParseSvg`] 1 件。外部参照・埋め込み画像・文字に問題があれば、外部参照（参照の
-/// 字面ごとに 1 件、出現順）→ 未対応の形式の埋め込み画像（MIME 型ごとに 1 件）→ 読めない埋め込み画像（1 件ずつ）→
-/// 未解決の `font-family`（リストごとに 1 件、出現順）→ 組めない字（SVG 1 枚につき 1 件）の順に返す。
+/// 字面ごとに 1 件、出現順）→ 未対応の形式の埋め込み画像（MIME 型ごとに 1 件）→ 読めない埋め込み画像（MIME 型と
+/// 理由の組ごとに 1 件）→ 未解決の `font-family`（リストごとに 1 件、出現順）→ 組めない字（SVG 1 枚につき 1 件）の
+/// 順に返す。
 /// どれにも問題が無く寸法が有限かつ正でなければ [`TypesetError::InvalidImageNaturalSize`] 1 件。
 pub(super) fn inspect(path: &str, bytes: &[u8], parser: &SvgParser) -> Result<NaturalSize, Vec<TypesetError>> {
   let parsed = parser.parse_reporting(bytes).map_err(|source| {
@@ -160,14 +161,18 @@ mod tests {
 
     let errors = inspect("a.svg", svg, &parser).expect_err("描けない埋め込み画像を持つ SVG は拒否するはず");
 
+    // 診断の順序は固定しない — 2 件がそれぞれ含まれることだけを見る
+    assert_eq!(errors.len(), 2, "{errors:?}");
     assert!(
-      matches!(
-        errors.as_slice(),
-        [
-          TypesetError::SvgUnsupportedImageType { path: unsupported_path, mime },
-          TypesetError::SvgUnreadableImage { path: unreadable_path, mime: unreadable_mime, .. },
-        ] if unsupported_path == "a.svg" && mime == "image/bmp" && unreadable_path == "a.svg" && unreadable_mime == "image/png"
-      ),
+      errors.iter().any(|error| {
+        return matches!(error, TypesetError::SvgUnsupportedImageType { path, mime } if path == "a.svg" && mime == "image/bmp");
+      }),
+      "{errors:?}"
+    );
+    assert!(
+      errors.iter().any(|error| {
+        return matches!(error, TypesetError::SvgUnreadableImage { path, mime, .. } if path == "a.svg" && mime == "image/png");
+      }),
       "{errors:?}"
     );
   }

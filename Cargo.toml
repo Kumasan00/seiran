@@ -24,8 +24,8 @@ license = "MIT OR Apache-2.0"
 [workspace.dependencies]
 bumpalo = { version = "3.20.4", features = ["collections"] }
 ciborium = "0.2.2"
-data-url = "0.3.2"
 clap = { version = "4.6.7", features = ["derive"] }
+data-url = "0.3.2"
 derive_more = { version = "2.1.1", features = ["add", "add_assign", "display", "not"] }
 font-types = "0.12.7"
 garde = { version = "0.23.0", features = ["derive"] }

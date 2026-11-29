@@ -10,9 +10,11 @@ use std::{
   collections::{BTreeMap, BTreeSet},
   ffi::OsStr,
   fs,
+  io::Cursor,
   path::{Path, PathBuf},
 };
 
+use image::{DynamicImage, Rgb, RgbImage};
 use insta::{Settings, assert_snapshot, glob};
 use lopdf::{Document, Encoding, Object, content::Content};
 use seiran_compiler::{FilesystemProjectSource, ProjectPath};
@@ -566,14 +568,12 @@ fn data_uri(mime: &str, bytes: &[u8]) -> String {
 
 /// 8x8 の RGB 画像（画素ごとに色の違う模様）を `format` で符号化したバイト列。
 fn encoded_image(format: image::ImageFormat) -> Vec<u8> {
-  let pattern = image::RgbImage::from_fn(8, 8, |x, y| {
+  let pattern = RgbImage::from_fn(8, 8, |x, y| {
     #[expect(clippy::cast_possible_truncation, reason = "8x8 の座標から作る値は 0..=255 に収まる")]
-    return image::Rgb([(x * 32) as u8, (y * 32) as u8, ((x + y) * 16) as u8]);
+    return Rgb([(x * 32) as u8, (y * 32) as u8, ((x + y) * 16) as u8]);
   });
-  let mut bytes = std::io::Cursor::new(Vec::new());
-  image::DynamicImage::ImageRgb8(pattern)
-    .write_to(&mut bytes, format)
-    .expect("8x8 の画像は符号化できるはず");
+  let mut bytes = Cursor::new(Vec::new());
+  DynamicImage::ImageRgb8(pattern).write_to(&mut bytes, format).expect("8x8 の画像は符号化できるはず");
   return bytes.into_inner();
 }
 
