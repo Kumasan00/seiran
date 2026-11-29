@@ -4,8 +4,6 @@
 //! 「`GeneratedInline` 列 → `LayoutNode` 列」の変換と、書誌の見出し（style 由来）＋
 //! エントリ列の組み立てだけ。
 
-use std::convert::Infallible;
-
 use crate::{
   document::HeadingLevel,
   semantics::{BibliographyEntry, GeneratedInline, HeadingKey},
@@ -39,20 +37,12 @@ pub(super) fn lower_bibliography(
   };
 
   let key = HeadingKey::new(next_heading_index);
-  let title = vec![GeneratedInline::Text(ctx.style.reference.title.clone())];
-  let style = title_style(ctx, BIBLIOGRAPHY_HEADING_LEVEL);
-  // 生成物の lowering には副作用がないので、遅延させても結果は変わらない。
-  // 書誌の見出しは無採番（style に番号書式を持たない）なので番号は空。
-  // 生成物の lowering は失敗しない（`Infallible`）ので、`Ok` の腕だけが残る
-  let Ok(mut layout) = heading::lower_heading(
-    ctx,
-    BIBLIOGRAPHY_HEADING_LEVEL,
-    "",
-    || return Ok::<_, Infallible>(lower_generated_inlines(ctx, &title, style)),
-    None,
-    key,
-    None,
-  );
+  // 書誌の見出しは無採番なので、レベルの `format` を通さず題目だけを組む
+  let title = vec![InlineNode::Text(
+    ctx.style.reference.title.clone(),
+    title_style(ctx, BIBLIOGRAPHY_HEADING_LEVEL),
+  )];
+  let mut layout = heading::heading_block(ctx, BIBLIOGRAPHY_HEADING_LEVEL, title, None, key, None);
   let headings = vec![HeadingRecord {
     node: None,
     index: key.index(),
@@ -120,7 +110,7 @@ mod tests {
   use crate::{
     document::Typeface,
     semantics::CitationId,
-    style::{RunningTemplate, Style as ReadStyle},
+    style::{NumberTitleTemplate, RunningTemplate, Style as ReadStyle},
     typeset::lowering::{
       lower_sources_with_headings, running_text_style,
       test_support::{
@@ -294,5 +284,32 @@ mod tests {
       "{:?}",
       headings[0].header_title
     );
+  }
+
+  /// 最初の見出し `VBox` の段落の文字を連結して返す
+  fn bibliography_heading_text(layout: &[LayoutNode]) -> String {
+    let children = layout
+      .iter()
+      .find_map(|node| match node {
+        LayoutNode::VBox { children, .. } => return Some(children),
+        _ => return None,
+      })
+      .expect("書誌の見出しの VBox があるはず");
+    return inlines(children)
+      .filter_map(|inline| match inline {
+        InlineNode::Text(text, _) => return Some(text.as_str()),
+        _ => return None,
+      })
+      .collect();
+  }
+
+  #[test]
+  fn bibliography_heading_is_the_title_alone() {
+    let mut style = ReadStyle::default();
+    style.heading.section.format = NumberTitleTemplate::parse("§{number}. {title}");
+
+    let (layout, _headings) = lower_bibliography(&context(&style), Some(&bibliography()), 0, 0);
+
+    assert_eq!(bibliography_heading_text(&layout), "References", "format の番号まわりの字を出さない");
   }
 }

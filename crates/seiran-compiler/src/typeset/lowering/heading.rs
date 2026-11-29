@@ -250,7 +250,8 @@ pub(super) fn lower_hir_heading(
 
 /// 見出しをレイアウトノードに変換する
 ///
-/// `title` は呼ぶとタイトルを lower して返すクロージャで、`format` の `{title}` の出現回数だけ呼ばれる。
+/// レベルの `format` に番号と題目を展開して [`heading_block`] へ渡す。`title` は呼ぶとタイトルを lower して返す
+/// クロージャで、`format` の `{title}` の出現回数だけ呼ばれる。
 ///
 /// # Errors
 ///
@@ -264,15 +265,28 @@ pub(super) fn lower_heading<E>(
   key: HeadingKey,
   origin: Option<NodeId>,
 ) -> Result<Vec<LayoutNode>, E> {
-  let heading_style = &ctx.style.heading[level];
   let style = title_style(ctx, level);
-
-  let children = heading_style.format.expand(number, title, |literal| {
+  let content = ctx.style.heading[level].format.expand(number, title, |literal| {
     return InlineNode::Text(literal.to_string(), style);
   })?;
+  return Ok(heading_block(ctx, level, content, label, key, origin));
+}
+
+/// 見出しの段落の中身 `content` を、レベル `level` の体裁（改ページ・下余白・揃え）の見出しのブロック列にする
+///
+/// `content` は `format` を通さずにそのまま見出しの段落になる。
+pub(super) fn heading_block(
+  ctx: &LoweringContext<'_>,
+  level: HeadingLevel,
+  content: Vec<InlineNode>,
+  label: Option<LabelId>,
+  key: HeadingKey,
+  origin: Option<NodeId>,
+) -> Vec<LayoutNode> {
+  let heading_style = &ctx.style.heading[level];
   let children = vec![LayoutNode::Paragraph(ParagraphLayout {
     origin,
-    content: merge_adjacent_text(children),
+    content: merge_adjacent_text(content),
     spacing_after: Length::ZERO,
     body_text: false,
     hanging_punctuation: false,
@@ -310,7 +324,7 @@ pub(super) fn lower_heading<E>(
     result.push(LayoutNode::KeepWithNext);
   }
 
-  return Ok(result);
+  return result;
 }
 
 #[cfg(test)]
