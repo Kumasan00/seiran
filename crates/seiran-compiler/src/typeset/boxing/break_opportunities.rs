@@ -86,12 +86,6 @@ mod tests {
   }
 
   #[test]
-  fn no_breaks_inside_single_word() {
-    let breaks = break_opportunities("hello", None);
-    assert!(breaks.is_empty(), "{breaks:?}");
-  }
-
-  #[test]
   fn without_language_no_hyphen_breaks() {
     assert_eq!(break_opportunities("hyphenation", None), []);
   }

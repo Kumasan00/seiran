@@ -278,8 +278,8 @@ mod tests {
   use tracing_subscriber::fmt::time::OffsetTime;
 
   use super::{
-    FALLBACK_HEADER, RunHeader, ansi_enabled, now_text, render_diagnostic, render_diagnostic_plain, run_footer_text,
-    run_header_text, summary_line,
+    FALLBACK_HEADER, RunHeader, ansi_enabled, now_text, render_diagnostic, render_diagnostic_plain, run_header_text,
+    summary_line,
   };
   use crate::cli::Command;
 
@@ -442,12 +442,6 @@ mod tests {
   #[test]
   fn summary_line_counts_a_single_page_in_the_singular() {
     assert_eq!(summary_line(Path::new("a.pdf"), 1, 5, false), "\u{2713} a.pdf · 1 page · 5 ms");
-  }
-
-  #[test]
-  fn run_footer_reports_the_status_in_english() {
-    assert_eq!(run_footer_text("t", true), "# seiran run finished\nended: t\nstatus: succeeded");
-    assert_eq!(run_footer_text("t", false), "# seiran run finished\nended: t\nstatus: failed");
   }
 
   #[test]

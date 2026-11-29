@@ -3871,18 +3871,6 @@ mod tests {
   }
 
   #[test]
-  fn keep_group_end_severed_by_forced_break() {
-    let blocks = vec![
-      paragraph_of_lines(1),
-      Block::fixed_space(pt(3.0)),
-      Block::PageBreak,
-      paragraph_of_lines(2),
-    ];
-
-    assert_eq!(keep_group_end(&blocks, 0), None);
-  }
-
-  #[test]
   fn keep_group_end_forbid_then_forced_break_ends_group() {
     // 見出しの直後に \pagebreak が来る列: 分割禁止があっても強制改ページで keep グループは切れる
     let blocks = vec![

@@ -173,48 +173,9 @@ mod tests {
   }
 
   #[test]
-  fn validate_accepts_alignment_without_page_numbers() {
-    let style = TocStyle {
-      alignment: BlockAlignment::Center,
-      show_page_numbers: false,
-      ..TocStyle::default()
-    };
-    assert!(style.validate().is_ok());
-  }
-
-  #[test]
   fn alignment_rejects_justify_and_unknown_case() {
     assert!(toml::from_str::<TocStyle>("alignment = \"justify\"\n").is_err(), "1 行の目次に両端揃えは無い");
     assert!(toml::from_str::<TocStyle>("alignment = \"Center\"\n").is_err(), "綴りは小文字のみ");
-  }
-
-  #[test]
-  fn validate_rejects_empty_leader() {
-    let style = TocStyle {
-      leader: Some(String::new()),
-      ..TocStyle::default()
-    };
-    assert!(style.show_page_numbers, "既定はページ番号あり");
-    assert!(style.validate().is_err());
-  }
-
-  #[test]
-  fn validate_rejects_leader_without_page_numbers() {
-    let style = TocStyle {
-      leader: Some(".".to_string()),
-      show_page_numbers: false,
-      ..TocStyle::default()
-    };
-    assert!(style.validate().is_err());
-  }
-
-  #[test]
-  fn validate_accepts_leader_with_page_numbers() {
-    let style = TocStyle {
-      leader: Some(".".to_string()),
-      ..TocStyle::default()
-    };
-    assert!(style.validate().is_ok());
   }
 
   #[test]

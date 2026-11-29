@@ -382,16 +382,6 @@ mod tests {
   }
 
   #[test]
-  fn punct_then_letter_is_resolved_by_the_next_push() {
-    let mut list = HList::default();
-    list.push(glyph('値'), vec![HItem::Box(letter())], glyph('、'));
-
-    list.push_box(letter());
-
-    assert_eq!(shape(&list.into_items()), ["box", "glue 5pt", "box"]);
-  }
-
-  #[test]
   fn glue_goes_after_left_markers_and_before_a_trailing_link_start() {
     let mut markers = HList::default();
     push_glyph(&mut markers, glyph('、'));

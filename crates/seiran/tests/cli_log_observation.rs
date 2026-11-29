@@ -366,7 +366,10 @@ fn failed_run_ends_with_a_failed_status_after_the_diagnostic() {
   assert_eq!(output.status.code(), Some(1));
   let log = fs::read_to_string(dir.path().join("x.log")).expect("ログファイルができているはず");
   let lines = non_empty_lines(&log);
-  assert_eq!(lines.last(), Some(&"status: failed"), "末尾は失敗の終了記録: {log}");
+  let footer = &lines[lines.len() - 3..];
+  assert_eq!(footer[0], "# seiran run finished", "末尾は終了記録: {log}");
+  assert!(footer[1].starts_with("ended: "), "終了記録に終了時刻がある: {log}");
+  assert_eq!(footer[2], "status: failed", "失敗した実行の終了状態: {log}");
   let diagnostic_at = log.find("project::config::read_file").expect("致命的エラーの診断が残る");
   let footer_at = log.find("# seiran run finished").expect("終了記録が残る");
   assert!(diagnostic_at < footer_at, "終了記録は診断の後: {log}");

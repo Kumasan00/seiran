@@ -73,21 +73,6 @@ fn write_config_with_two_violations(dir: &Path) -> PathBuf {
 }
 
 #[test]
-fn failure_diagnostic_is_recorded_in_the_log_file() {
-  let dir = tempfile::tempdir().expect("一時ディレクトリを作れるはず");
-  let log_path = dir.path().join("x.log");
-
-  let output = seiran(dir.path(), &["build", "-c", "missing.toml", "--log-file", "x.log"]);
-
-  assert!(!output.status.success(), "失敗する入力なので終了コードは非 0");
-  let log = fs::read_to_string(&log_path).expect("ログファイルができているはず");
-  assert!(log.contains(MISSING_CONFIG_CODE), "診断の code が残る: {log}");
-  assert!(log.contains("missing.toml"), "診断の本文（パス）が残る: {log}");
-  assert!(log.contains("help:"), "診断の help が残る: {log}");
-  assert!(!log.contains('\u{1b}'), "ファイルには ANSI 装飾を入れない: {log}");
-}
-
-#[test]
 fn source_position_is_recorded_in_the_log_file() {
   // TOML の構文エラーは位置付きの診断になる
   let dir = tempfile::tempdir().expect("一時ディレクトリを作れるはず");
@@ -112,17 +97,21 @@ fn source_position_is_recorded_in_the_log_file() {
 }
 
 #[test]
-fn log_file_does_not_change_stderr_or_exit_code() {
+fn log_file_records_diagnostic_without_changing_stderr_or_exit_code() {
   let dir = tempfile::tempdir().expect("一時ディレクトリを作れるはず");
 
   let without = seiran(dir.path(), &["build", "-c", "missing.toml"]);
   let with = seiran(dir.path(), &["build", "-c", "missing.toml", "--log-file", "x.log"]);
 
-  assert!(!without.status.success());
   assert_eq!(with.status.code(), without.status.code(), "終了コードは --log-file の有無で変わらない");
   assert_eq!(without.status.code(), Some(1), "失敗した実行の終了コードは 1");
   assert_eq!(with.stderr, without.stderr, "stderr のバイト列は --log-file の有無で変わらない");
-  assert!(dir.path().join("x.log").exists(), "--log-file 指定時はファイルができる");
+
+  let log = fs::read_to_string(dir.path().join("x.log")).expect("ログファイルができているはず");
+  assert!(log.contains(MISSING_CONFIG_CODE), "診断の code が残る: {log}");
+  assert!(log.contains("missing.toml"), "診断の本文（パス）が残る: {log}");
+  assert!(log.contains("help:"), "診断の help が残る: {log}");
+  assert!(!log.contains('\u{1b}'), "ファイルには ANSI 装飾を入れない: {log}");
 }
 
 #[test]
