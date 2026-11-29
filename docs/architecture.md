@@ -1063,6 +1063,9 @@ CLI エントリーポイント（package 名・binary 名とも `seiran`）。`
 
 - **段順序の知識を持たない**。`main` が呼ぶのは `compile` と `render` の 2 つだけで、parse / 意味解析 /
   typeset の各段を個別に呼ばない
+- **compile が読んだものを build が壊さない**。`pdf_output` は書き込み前に、保存先を `--log-file` と
+  `DependencyManifest::paths` の全入力と canonicalize した実体で比べ、重なれば保存しない。`paths` は manifest の
+  全フィールドを `..` なしで分解するので、フィールドを足すと検査対象から漏れずにコンパイルが止まる
 - **warning の表示は CLI 側の責務**。`compile` が返した `Warnings` を端末とログファイルへ出すのは CLI で、
   ログ（tracing）へは出さない — 同じ問題を診断と tracing の両方で見せない
 - **構造は span、事実は event、工程の lifecycle は `Phase`、1 事象 1 オーナー**（3 crate 共通）。工程の入れ子は

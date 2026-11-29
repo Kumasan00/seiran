@@ -141,7 +141,12 @@ fn render_and_write(compilation: &seiran_compiler::Compilation, reporter: &Repor
     pdf_bytes
   };
   let phase = Phase::enter(tracing::info_span!(target: Phase::TARGET, "write"), "writing the PDF");
-  pdf_output::write_pdf_atomically(&compilation.pdf_path, &pdf_bytes, reporter.log_path())?;
+  pdf_output::write_pdf_atomically(
+    &compilation.pdf_path,
+    &pdf_bytes,
+    reporter.log_path(),
+    compilation.dependencies.paths(),
+  )?;
   phase.succeed();
   return Ok(());
 }

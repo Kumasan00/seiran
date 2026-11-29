@@ -58,6 +58,8 @@ cargo run -- build [-c <config_path>] [-v|-vv|-vvv] [-q] [--log-file <path>]
 `output_dir` に共通です。たとえばルートから `-c config/config.toml` を指定した場合、
 `sources = ["chapter1.sei"]` はルートの `chapter1.sei` を指します。
 
+PDF の保存先（`output_dir` と `name`）が、ビルドで読み込むファイル（原稿・設定・画像・フォントなど）と同じファイルを指す場合は、読み込んだファイルを残したままエラーで終了します。
+
 ### ソースの例
 
 入力は UTF-8 の `.sei` ファイルです。たとえば `chapter1.sei` に次のように書きます。
