@@ -4,32 +4,32 @@ expression: rendered
 ---
 semantics::duplicate_label
 
-  × ラベルが重複しています: dup
+  × duplicate label `dup`
    ╭─[tests/text/diagnostics/duplicate_label.sei:3:1]
  1 │ \section[label=dup]{最初の見出し}
    · ────────────────┬────────────────
-   ·                 ╰── 最初の定義はここです
+   ·                 ╰── first defined here
  2 │ 
  3 │ \section[label=dup]{2 つ目の重複}
    · ────────────────┬────────────────
-   ·                 ╰── このラベルは既に定義されています
+   ·                 ╰── this label is already defined
  4 │ 
    ╰────
-  help: label=... の値はドキュメント全体で一意にしてください
+  help: make each `label=...` value unique in the whole document
 
 Error: semantics::duplicate_label
 
-  × ラベルが重複しています: dup
+  × duplicate label `dup`
    ╭─[tests/text/diagnostics/duplicate_label.sei:1:1]
  1 │ \section[label=dup]{最初の見出し}
    · ────────────────┬────────────────
-   ·                 ╰── 最初の定義はここです
+   ·                 ╰── first defined here
  2 │ 
    ╰────
    ╭─[tests/text/diagnostics/duplicate_label.sei:5:1]
  4 │ 
  5 │ \section[label=dup]{3 つ目の重複}
    · ────────────────┬────────────────
-   ·                 ╰── このラベルは既に定義されています
+   ·                 ╰── this label is already defined
    ╰────
-  help: label=... の値はドキュメント全体で一意にしてください
+  help: make each `label=...` value unique in the whole document

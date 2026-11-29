@@ -22,7 +22,7 @@ use crate::frontend::{
 pub(super) struct Signature<const N: usize> {
   /// 必須引数の読み取り方（位置順）。parser へ渡す読み取り方と個数の両方がここから引かれる
   modes: [ArgMode; N],
-  /// 必須引数が足りないときの診断に載せる説明（「ラベル名」「2 個（分子と分母）」等。`N = 0` では読まれない）
+  /// 必須引数が足りないときの診断で `expected` に続く名詞句（`a label name` / `two arguments (numerator and denominator)` 等。`N = 0` では読まれない）
   expected: &'static str,
   /// 任意引数 `[...]` の扱い
   options: Options,
@@ -173,7 +173,7 @@ mod tests {
     let arena = Bump::new();
     let source = r"\ref{a}";
     let view = CommandView::new(test_support::command_call_node(source, &arena), source);
-    let signature = Signature::new([ArgMode::Inherit], "ラベル名", &[]);
+    let signature = Signature::new([ArgMode::Inherit], "a label name", &[]);
 
     let bound = signature.bind(&view).unwrap();
 
@@ -185,13 +185,13 @@ mod tests {
     let arena = Bump::new();
     let source = r"\ref";
     let view = CommandView::new(test_support::command_call_node(source, &arena), source);
-    let signature = Signature::new([ArgMode::Inherit], "ラベル名", &[]);
+    let signature = Signature::new([ArgMode::Inherit], "a label name", &[]);
 
     let result = signature.bind(&view);
 
     assert!(
       matches!(result, Err(EvalError::MissingCommandArgument { ref name, ref expected, .. })
-        if name == "ref" && expected == "ラベル名"),
+        if name == "ref" && expected == "a label name"),
       "{result:?}"
     );
   }

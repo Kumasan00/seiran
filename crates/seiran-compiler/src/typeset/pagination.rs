@@ -177,7 +177,7 @@ fn overflow_warnings(
               .zip(&locations)
               .map(|(&(number, _), &location)| {
                 return LabeledSpan::new_with_span(
-                  Some(format!("脚注 {number}")),
+                  Some(format!("footnote {number}")),
                   SourceSpan::from(location.span.at_start()),
                 );
               })

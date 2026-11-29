@@ -294,8 +294,8 @@ unsafe は既定で書かない（`unsafe_code`）。本当に要る箇所だけ
   そのまま置いている」という合図なので、どちらも含まない文字列に付けると読み手へ嘘の合図を送る
   （`\section{…}` のようなコマンド列は raw のまま残す）。ハッシュの要否は `needless_raw_string_hashes` が
   見るので、2 つで「raw にするか」「`#` を付けるか」の両方が固定される。
-- 識別子は ASCII で書く（`non_ascii_idents`）。テスト名も同じで、日本語は doc コメント・診断メッセージ・
-  assert の文言に置き、名前には持ち込まない。
+- 識別子は ASCII で書く（`non_ascii_idents`）。テスト名も同じで、日本語は doc コメント・assert・panic の
+  文言に置き、名前には持ち込まない（診断の文言は英語。`docs/error-handling.md`「診断の文言」）。
 
 ### enum match の wildcard 判定（lint ではなく人が守る）
 

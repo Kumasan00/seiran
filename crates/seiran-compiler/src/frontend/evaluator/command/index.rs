@@ -19,7 +19,7 @@ const READING: OptKey<String> = opt_args::string("reading");
 const KEYS: &[OptDecl] = &[READING.decl()];
 
 /// `\index` の署名
-pub(super) const SIGNATURE: Signature<1> = Signature::new([ArgMode::Inherit], "索引語", KEYS);
+pub(super) const SIGNATURE: Signature<1> = Signature::new([ArgMode::Inherit], "an index term", KEYS);
 
 /// `\index{語}` / `\index[reading=よみ]{語}` を `HirInlineKind::Index` に変換する
 ///
@@ -40,7 +40,7 @@ pub(super) fn index(
     let HirInlineKind::Text(text) = &node.kind else {
       return Err(EvalError::InvalidCommandArgument {
         name: "index".to_string(),
-        reason: "索引語はプレーンテキストのみ使用できます（インライン装飾・数式・コマンドは不可）".to_string(),
+        reason: "an index term must be plain text (no inline formatting, math or commands)".to_string(),
         span: view.span().into(),
       });
     };
@@ -50,7 +50,7 @@ pub(super) fn index(
   if word.is_empty() {
     return Err(EvalError::InvalidCommandArgument {
       name: "index".to_string(),
-      reason: "索引語を空にはできません".to_string(),
+      reason: "an index term must not be empty".to_string(),
       span: view.span().into(),
     });
   }

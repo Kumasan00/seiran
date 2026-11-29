@@ -4,12 +4,12 @@ expression: rendered
 ---
 frontend::eval::unsupported_in_math
 
-  × 数式内では使用できません: 環境 equation
+  × environment `equation` cannot be used in math
    ╭─[tests/text/diagnostics/environment_in_inline_math.sei:3:24]
  2 │ 
  3 │ インライン数式 $\begin{equation}a\end{equation}$ の中に環境を書いています。
    ·                 ───────────────┬───────────────
-   ·                                ╰── この要素は数式内では使用できません
+   ·                                ╰── not allowed in math
    ╰────
-  help: 数式内で使用できるのは数式コマンド・グループ・上付き / 下付きと matrix / cases 環境のみで
-        す
+  help: only math commands, groups, superscripts / subscripts and the `matrix` / `cases`
+        environments can be used in math

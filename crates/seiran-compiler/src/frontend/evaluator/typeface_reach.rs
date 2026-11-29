@@ -7,13 +7,13 @@ use std::slice;
 use crate::document::{HirInline, HirInlineKind, HirMath, HirMathKind};
 
 /// 届かない字が数値・単位・量だけのときのラベル
-const QUANTITY: &str = "数値・単位・量の書体は [quantity].typeface が決めるので、この書体は届きません";
+const QUANTITY: &str = "the typeface does not reach here, because the typeface of numbers, units and quantities is set by `[quantity].typeface`";
 /// 届かない字が内側の書体コマンドだけのときのラベル
-const NESTED: &str = "内側の書体コマンドが書体を上書きするので、この書体は届きません";
+const NESTED: &str = "the typeface does not reach here, because an inner typeface command overrides it";
 /// 引数に字が無いときのラベル
-const EMPTY: &str = "引数に字がありません";
+const EMPTY: &str = "the argument has no characters";
 /// 上のどれでもないときのラベル
-const OTHER: &str = "この書体が届く字が引数にありません";
+const OTHER: &str = "the argument has no character for this typeface to apply to";
 
 /// 本文の 12 装飾の引数 `children` に書体が届く要素が無ければ、違反のラベルの文言を返す（`None` は受理）
 pub(in crate::frontend) fn typeface_violation(children: &[HirInline]) -> Option<&'static str> {

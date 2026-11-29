@@ -28,11 +28,13 @@ pub(crate) enum TypesetWarning {
   VariationSequenceFallback(VariationSequenceFallback),
 
   /// 図にした PDF のページが注釈を持っていたので、描画内容だけを埋め込んだ
-  #[error("{path} の {page} ページ目の注釈（リンク・フォーム・コメント等）は取り込まず、描画内容だけを埋め込みました")]
+  #[error(
+    "annotations (links, forms, comments, etc.) on page {page} of `{path}` were not imported; only the drawn content was embedded"
+  )]
   #[diagnostic(
     code(typeset::image::pdf_annotations_dropped),
     severity(Warning),
-    help("注釈も図に含めたい場合は、注釈を平坦化した PDF を指定してください。")
+    help("to include annotations in the figure, use a PDF with flattened annotations")
   )]
   PdfAnnotationsDropped {
     /// PDF ファイルへのパス
@@ -42,17 +44,17 @@ pub(crate) enum TypesetWarning {
     /// `\image` が帰属するソース
     source_id: SourceId,
     /// `\image` コマンドの開始位置
-    #[label("この画像です")]
+    #[label("this image")]
     span: SourceSpan,
   },
 
   /// 行に付いた脚注群が、空のページでも版面に収まらなかった
-  #[error("{page} ページの脚注 {} がページの高さを超えるため、はみ出したまま配置しました", join_numbers(.numbers))]
+  #[error("on page {page}, {} could not fit within the page height; placed as is", footnote_numbers(.numbers))]
   #[diagnostic(
     code(typeset::footnote::overflow),
     severity(Warning),
     help(
-      "style.toml の [footnote] の font_size / top_margin / rule_gap か [page] の余白を小さくするか、config.toml の [pdf] の用紙サイズを見直してください。"
+      "reduce `font_size` / `top_margin` / `rule_gap` of `[footnote]` or the margins of `[page]` in style.toml, or review the paper size in `[pdf]` of config.toml"
     )
   )]
   FootnoteOverflow {
@@ -68,12 +70,12 @@ pub(crate) enum TypesetWarning {
   },
 
   /// 繰り越した脚注の 1 行だけでページの高さを超えた
-  #[error("{page} ページの脚注 {number} は 1 行がページの高さを超えるため、はみ出したまま配置しました")]
+  #[error("on page {page}, a single line of footnote {number} exceeds the page height; placed as is")]
   #[diagnostic(
     code(typeset::footnote::line_overflow),
     severity(Warning),
     help(
-      "style.toml の [footnote] の font_size か [page] の余白を小さくするか、config.toml の [pdf] の用紙サイズを見直してください。"
+      "reduce `font_size` of `[footnote]` or the margins of `[page]` in style.toml, or review the paper size in `[pdf]` of config.toml"
     )
   )]
   FootnoteLineOverflow {
@@ -84,17 +86,17 @@ pub(crate) enum TypesetWarning {
     /// 脚注が帰属するソース
     source_id: SourceId,
     /// `\footnote` コマンドの開始位置
-    #[label("この脚注です")]
+    #[label("this footnote")]
     span: SourceSpan,
   },
 
   /// 行（分割できないコード・数式内の文章など）が段の幅か実効の本文下限を超えた
-  #[error("{page} ページの行「{excerpt}」が{axis}に {:.1}pt はみ出したまま配置しました", .excess.to_pt())]
+  #[error("line `{excerpt}` on page {page} overflows {axis} by {:.1}pt; placed as is", .excess.to_pt())]
   #[diagnostic(
     code(typeset::overflow::line),
     severity(Warning),
     help(
-      "分割できない長いコードや数式内の文章（\\text）を短く分けるか、style.toml の文字サイズ・[page] の余白か config.toml の [pdf] の用紙サイズを見直してください。"
+      "split long code or text in math (`\\text`) that cannot be broken, review the font size or the `[page]` margins in style.toml, or the paper size in `[pdf]` of config.toml"
     )
   )]
   LineOverflow {
@@ -109,17 +111,17 @@ pub(crate) enum TypesetWarning {
     /// 行を含む要素が帰属するソース。単一のソース要素に対応しない生成物の行は `None`
     source_id: Option<SourceId>,
     /// 行を含む要素の開始位置（`source_id` と同時に `None`）
-    #[label("この要素の行です")]
+    #[label("line of this element")]
     span: Option<SourceSpan>,
   },
 
   /// 画像が利用幅（段の幅から引用・リストの字下げを引いた幅）か実効の本文下限を超えた
-  #[error("{page} ページの画像 {path} が{axis}に {:.1}pt はみ出したまま配置しました", .excess.to_pt())]
+  #[error("image `{path}` on page {page} overflows {axis} by {:.1}pt; placed as is", .excess.to_pt())]
   #[diagnostic(
     code(typeset::overflow::image),
     severity(Warning),
     help(
-      "\\image の width / height を小さくするか、style.toml の [page] の余白・引用やリストの字下げ（[quote].indent / [list].indent）か config.toml の [pdf] の用紙サイズを見直してください。"
+      "reduce `width` / `height` of `\\image`, review the `[page]` margins or the indentation of quotes and lists (`[quote].indent` / `[list].indent`) in style.toml, or the paper size in `[pdf]` of config.toml"
     )
   )]
   ImageOverflow {
@@ -134,17 +136,17 @@ pub(crate) enum TypesetWarning {
     /// `\image` が帰属するソース
     source_id: SourceId,
     /// `\image` コマンドの開始位置
-    #[label("この画像です")]
+    #[label("this image")]
     span: SourceSpan,
   },
 
   /// ディスプレイ数式の本体が利用幅（段の幅から引用・リストの字下げを引いた幅）か実効の本文下限を超えた
-  #[error("{page} ページのディスプレイ数式「{excerpt}」が{axis}に {:.1}pt はみ出したまま配置しました", .excess.to_pt())]
+  #[error("display math `{excerpt}` on page {page} overflows {axis} by {:.1}pt; placed as is", .excess.to_pt())]
   #[diagnostic(
     code(typeset::overflow::math),
     severity(Warning),
     help(
-      "数式を align などの複数行の環境で分けるか、style.toml の文字サイズ・[page] の余白・引用やリストの字下げ（[quote].indent / [list].indent）か config.toml の [pdf] の用紙サイズを見直してください。"
+      "split the math with a multi-line environment such as `align`, review the font size, the `[page]` margins or the indentation of quotes and lists (`[quote].indent` / `[list].indent`) in style.toml, or the paper size in `[pdf]` of config.toml"
     )
   )]
   MathOverflow {
@@ -159,16 +161,16 @@ pub(crate) enum TypesetWarning {
     /// 数式環境が帰属するソース
     source_id: SourceId,
     /// 数式環境の開始位置
-    #[label("この数式です")]
+    #[label("this math")]
     span: SourceSpan,
   },
   /// 表の幅（確定した列幅の総和）が利用幅（段の幅から引用・リストの字下げを引いた幅）を超えた
-  #[error("{page} ページの表が横に {:.1}pt はみ出したまま配置しました", .excess.to_pt())]
+  #[error("table on page {page} overflows horizontally by {:.1}pt; placed as is", .excess.to_pt())]
   #[diagnostic(
     code(typeset::overflow::table),
     severity(Warning),
     help(
-      "widths の固定幅・比率の合計や auto 列の内容を減らすか、style.toml の [page] の余白・引用やリストの字下げ（[quote].indent / [list].indent）か config.toml の [pdf] の用紙サイズを見直してください。"
+      "reduce the total of fixed widths and ratios in `widths` or the content of `auto` columns, review the `[page]` margins or the indentation of quotes and lists (`[quote].indent` / `[list].indent`) in style.toml, or the paper size in `[pdf]` of config.toml"
     )
   )]
   TableOverflow {
@@ -179,17 +181,17 @@ pub(crate) enum TypesetWarning {
     /// 表環境が帰属するソース
     source_id: SourceId,
     /// 表環境の開始位置
-    #[label("この表です")]
+    #[label("this table")]
     span: SourceSpan,
   },
 
   /// 表の行が段の幅か実効の本文下限を超えた（折り返すセルの行が内容幅を超えた、または行帯が空の領域に入らなかった）
-  #[error("{page} ページの表の行が{axis}に {:.1}pt はみ出したまま配置しました", .excess.to_pt())]
+  #[error("table row on page {page} overflows {axis} by {:.1}pt; placed as is", .excess.to_pt())]
   #[diagnostic(
     code(typeset::overflow::table_row),
     severity(Warning),
     help(
-      "widths の列幅を広げるか、長い語やコードを分けるか、style.toml の [table].cell_padding・文字サイズ・[page] の余白か config.toml の [pdf] の用紙サイズを見直してください。"
+      "widen the columns in `widths`, split long words or code, review `[table].cell_padding`, the font size or the `[page]` margins in style.toml, or the paper size in `[pdf]` of config.toml"
     )
   )]
   TableRowOverflow {
@@ -202,7 +204,7 @@ pub(crate) enum TypesetWarning {
     /// `\row` が帰属するソース
     source_id: SourceId,
     /// `\row` の開始位置
-    #[label("この行です")]
+    #[label("this row")]
     span: SourceSpan,
   },
 }
@@ -226,8 +228,15 @@ impl TypesetWarning {
   }
 }
 
-/// 脚注番号の列を `1, 2` の形へ整形する
-fn join_numbers(numbers: &[u32]) -> String { return numbers.iter().join(", "); }
+/// 脚注番号の列を `footnote 1` / `footnotes 1, 2` の形へ整形する（名詞の単複を番号の個数に合わせる）
+fn footnote_numbers(numbers: &[u32]) -> String {
+  let noun = if numbers.len() == 1 {
+    "footnote"
+  } else {
+    "footnotes"
+  };
+  return format!("{noun} {}", numbers.iter().join(", "));
+}
 
 #[cfg(test)]
 mod tests {
@@ -275,13 +284,13 @@ mod tests {
       numbers: vec![3, 4],
       source_id: source(),
       footnotes: vec![
-        LabeledSpan::at(at(0), "脚注 3"),
-        LabeledSpan::at(at(5), "脚注 4"),
+        LabeledSpan::at(at(0), "footnote 3"),
+        LabeledSpan::at(at(5), "footnote 4"),
       ],
     };
     let message = warning.to_string();
-    assert!(message.contains("iii ページ"), "印字ラベルが本文に出るはず: {message}");
-    assert!(message.contains("脚注 3, 4"), "行の脚注番号が列挙されるはず: {message}");
+    assert!(message.contains("on page iii"), "印字ラベルが本文に出るはず: {message}");
+    assert!(message.contains("footnotes 3, 4"), "行の脚注番号が列挙されるはず: {message}");
   }
 
   #[test]
@@ -359,7 +368,7 @@ mod tests {
       span: Some(at(0)),
     };
 
-    assert_eq!(warning.to_string(), "3 ページの行「abcdefghij…」が横に 1015.0pt はみ出したまま配置しました");
+    assert_eq!(warning.to_string(), "line `abcdefghij…` on page 3 overflows horizontally by 1015.0pt; placed as is");
   }
 
   #[test]
@@ -373,7 +382,10 @@ mod tests {
       span: at(0),
     };
 
-    assert_eq!(warning.to_string(), "1 ページの画像 /project/fig.png が縦に 368.0pt はみ出したまま配置しました");
+    assert_eq!(
+      warning.to_string(),
+      "image `/project/fig.png` on page 1 overflows vertically by 368.0pt; placed as is"
+    );
   }
 
   #[test]
@@ -387,7 +399,7 @@ mod tests {
       span: at(0),
     };
 
-    assert_eq!(warning.to_string(), "ii ページのディスプレイ数式「x=1」が横に 12.3pt はみ出したまま配置しました");
+    assert_eq!(warning.to_string(), "display math `x=1` on page ii overflows horizontally by 12.3pt; placed as is");
   }
 
   #[test]
@@ -399,7 +411,7 @@ mod tests {
       span: at(0),
     };
 
-    assert_eq!(warning.to_string(), "2 ページの表が横に 12.3pt はみ出したまま配置しました");
+    assert_eq!(warning.to_string(), "table on page 2 overflows horizontally by 12.3pt; placed as is");
   }
 
   #[test]
@@ -412,7 +424,7 @@ mod tests {
       span: at(0),
     };
 
-    assert_eq!(warning.to_string(), "1 ページの表の行が縦に 3.0pt はみ出したまま配置しました");
+    assert_eq!(warning.to_string(), "table row on page 1 overflows vertically by 3.0pt; placed as is");
   }
 
   #[test]

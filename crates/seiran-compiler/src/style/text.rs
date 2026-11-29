@@ -80,7 +80,7 @@ fn requires_punctuation_spacing(punctuation_spacing: bool) -> impl FnOnce(&bool,
   return move |hanging_punctuation, _ctx| {
     if !punctuation_spacing && *hanging_punctuation {
       return Err(garde::Error::new(
-        "hanging_punctuation = true には punctuation_spacing = true が必要です（ぶら下げは約物アキ調整で詰めた句読点を前提にするため）",
+        "requires `punctuation_spacing = true`, because hanging punctuation relies on the spacing adjustment of punctuation",
       ));
     }
     return Ok(());
@@ -96,7 +96,7 @@ fn open_bracket_requires_punctuation_spacing(
   return move |aki, _ctx| {
     if !punctuation_spacing && *aki == OpenBracketAki::Half {
       return Err(garde::Error::new(
-        "\"half\" には punctuation_spacing = true が必要です（行頭の二分は約物アキ調整で前アキを除いた始め括弧を前提にするため）",
+        "can be `\"half\"` only when `punctuation_spacing = true`, because the half-width space at line start relies on the spacing adjustment of opening brackets",
       ));
     }
     return Ok(());

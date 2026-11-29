@@ -145,8 +145,11 @@ fn all_leaves_of_an_aggregated_failure_are_recorded() {
 
   assert!(!output.status.success());
   let log = fs::read_to_string(&log_path).expect("ログファイルができているはず");
-  assert!(log.contains("sources は最低 1 つ"), "主診断が残る: {log}");
-  assert!(log.contains("keywords[0] は空にできません"), "関連診断（2 件目の leaf）も残る: {log}");
+  assert!(log.contains("`sources` must list at least one file"), "主診断が残る: {log}");
+  assert!(
+    log.contains("must not contain an empty keyword (`keywords[0]`)"),
+    "関連診断（2 件目の leaf）も残る: {log}"
+  );
 }
 
 #[test]

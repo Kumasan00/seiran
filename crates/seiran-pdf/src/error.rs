@@ -13,12 +13,10 @@ use thiserror::Error;
 #[derive(Debug, Error, Diagnostic)]
 pub enum PdfRenderError {
   /// krilla フォントの生成に失敗しました。
-  #[error("Krilla 用フォントの生成に失敗しました: {face}")]
+  #[error("failed to build a krilla font for `{face}`")]
   #[diagnostic(
     code(pdf::font_creation),
-    help(
-      "描画バックエンドがこのフォントを PDF へ埋め込めませんでした。別のフォントファイルで出力できるか確認してください。"
-    )
+    help("the rendering backend could not embed this font in the PDF; check whether another font file can be output")
   )]
   FontCreation {
     /// 実体（フォント種別 × 候補）。
@@ -27,8 +25,8 @@ pub enum PdfRenderError {
   /// SVG のパースに失敗しました。
   ///
   /// compiler が同じバイト列を同じ設定（`PublicationResources::svg_parser`）で検査して通したものだけが渡るので、通常は起きない。
-  #[error("SVG のパースに失敗しました: {path}")]
-  #[diagnostic(code(pdf::parse_svg), help("SVG ファイルが妥当な XML / SVG であることを確認してください。"))]
+  #[error("failed to parse SVG `{path}`")]
+  #[diagnostic(code(pdf::parse_svg), help("check that the SVG file is valid XML / SVG"))]
   ParseSvg {
     /// 画像ファイルのパス。
     path: String,
@@ -39,8 +37,8 @@ pub enum PdfRenderError {
   /// PDF 図版のパースに失敗しました。
   ///
   /// compiler が同じバイト列を検査して通したものだけが渡るので、通常は起きない。
-  #[error("PDF のパースに失敗しました: {path} ({reason})")]
-  #[diagnostic(code(pdf::parse_pdf), help("PDF ファイルが破損していないか確認してください。"))]
+  #[error("failed to parse PDF `{path}` ({reason})")]
+  #[diagnostic(code(pdf::parse_pdf), help("check that the PDF file is not corrupted"))]
   ParsePdf {
     /// 画像ファイルのパス。
     path: String,
@@ -48,10 +46,10 @@ pub enum PdfRenderError {
     reason: String,
   },
   /// SVG のレンダリングに失敗しました。
-  #[error("SVG のレンダリングに失敗しました: {path}")]
+  #[error("failed to render SVG `{path}`")]
   #[diagnostic(
     code(pdf::draw_svg),
-    help("krilla-svg が SVG の描画を完了できませんでした。SVG の内容を確認してください。")
+    help("krilla-svg could not finish drawing the SVG; check the content of the SVG")
   )]
   DrawSvg {
     /// 画像ファイルのパス。
@@ -60,8 +58,8 @@ pub enum PdfRenderError {
   /// 画像のデコードに失敗しました。
   ///
   /// 組版段は寸法ヘッダしか読まないため、ヘッダは妥当でも本体が壊れた画像はここで初めて分かる。
-  #[error("画像のデコードに失敗しました: {path} ({reason})")]
-  #[diagnostic(code(pdf::decode_image), help("画像ファイルが破損していないか確認してください。"))]
+  #[error("failed to decode image `{path}` ({reason})")]
+  #[diagnostic(code(pdf::decode_image), help("check that the image file is not corrupted"))]
   DecodeImage {
     /// 画像ファイルのパス。
     path: String,
@@ -69,10 +67,10 @@ pub enum PdfRenderError {
     reason: String,
   },
   /// ラスタ画像のダウンサンプリング時の処理（デコード / リサイズ / 再エンコード）に失敗しました。
-  #[error("画像のリサイズに失敗しました: {path}")]
+  #[error("failed to resize image `{path}`")]
   #[diagnostic(
     code(pdf::resize_image),
-    help("元画像が破損していないか、または \\image[downsample=false] でリサイズを無効化してください。")
+    help("check that the source image is not corrupted, or disable resizing with `\\image[downsample=false]`")
   )]
   ResizeImage {
     /// 画像ファイルのパス。
@@ -82,8 +80,8 @@ pub enum PdfRenderError {
     source: image::ImageError,
   },
   /// PDF の最終化に失敗しました。
-  #[error("PDF の最終化に失敗しました: {source}")]
-  #[diagnostic(code(pdf::finalize_document), help("Krilla が PDF を書き出せませんでした。"))]
+  #[error("failed to finalize the PDF: {source}")]
+  #[diagnostic(code(pdf::finalize_document), help("krilla could not write the PDF"))]
   FinalizeDocument {
     /// 元の生成エラー。
     #[source]

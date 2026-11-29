@@ -4,12 +4,12 @@ expression: rendered
 ---
 frontend::syntax::bare_group
 
-  × 裸の {...} は構文エラーです
+  × bare `{...}` is a syntax error
    ╭─[tests/text/diagnostics/bare_braces.sei:3:14]
  2 │ 
  3 │ 本文中に {裸括弧} が出現します。
    ·          ┬
-   ·          ╰── この { は許可されない位置にあります
+   ·          ╰── `{` is not allowed here
    ╰────
-  help: `{...}` はコマンドの引数または数式内グループでのみ使用できます。装飾は \bold{...} などの引
-        数型コマンド、または \begin{...}\end{...} 環境を使ってください
+  help: `{...}` is only allowed as a command argument or as a group in math; for formatting, use
+        an argument command such as `\bold{...}` or an environment `\begin{...}...\end{...}`

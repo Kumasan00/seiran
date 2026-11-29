@@ -30,8 +30,8 @@ use crate::{
 
 /// フォントファイルを読み込めないときのエラー。
 #[derive(Debug, Error, Diagnostic)]
-#[error("{face} のフォントファイルの読み込みに失敗しました: {path}")]
-#[diagnostic(code(project::font::read), help("フォントファイルのパスと読み取り権限を確認してください。"))]
+#[error("failed to read font file for `{face}`: `{path}`")]
+#[diagnostic(code(project::font::read), help("check the font file path and read permission"))]
 pub(crate) struct ReadFontError {
   /// このパスを指す最初の実体（[`FaceMap::faces`] の順）
   face: FontFace,
@@ -198,13 +198,13 @@ mod tests {
     };
     assert_eq!(failures.first().face, FontFace::primary(FontType::Serif), "パスを指す最初の実体が報告されるはず");
     assert!(
-      failures.first().to_string().starts_with("serif[0] のフォントファイル"),
+      failures.first().to_string().starts_with("failed to read font file for `serif[0]`"),
       "実体は config.toml の位置で出るはず: {}",
       failures.first()
     );
     assert_eq!(
       failures.first().help().map(|help| return help.to_string()),
-      Some("フォントファイルのパスと読み取り権限を確認してください。".to_string())
+      Some("check the font file path and read permission".to_string())
     );
   }
 

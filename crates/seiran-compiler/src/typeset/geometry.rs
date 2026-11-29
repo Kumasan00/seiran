@@ -18,13 +18,11 @@ use crate::{
 pub(crate) enum GeometryValidationError {
   /// 上下余白の合計が用紙高以上で、本文の高さが残らない場合
   #[error(
-    "上下余白の合計 {total:.1}pt が用紙高 {page_height:.1}pt 以上で、本文の高さが残りません（上 {margin_top:.1}pt / 下 {margin_bottom:.1}pt）。"
+    "the top and bottom margins total {total:.1}pt, which is not less than the paper height {page_height:.1}pt, leaving no height for the body text (top {margin_top:.1}pt, bottom {margin_bottom:.1}pt)"
   )]
   #[diagnostic(
     code(typeset::geometry::vertical_margins),
-    help(
-      "style.toml の [page].margin_top / margin_bottom を小さくするか、config.toml の [pdf].height を大きくしてください。"
-    )
+    help("reduce `[page].margin_top` / `margin_bottom` in style.toml, or increase `[pdf].height` in config.toml")
   )]
   VerticalMarginsExceedPageHeight {
     /// 上余白（pt）
@@ -38,13 +36,11 @@ pub(crate) enum GeometryValidationError {
   },
   /// 左右余白の合計が用紙幅以上で、本文の幅が残らない場合
   #[error(
-    "左右余白の合計 {total:.1}pt が用紙幅 {page_width:.1}pt 以上で、本文の幅が残りません（左 {margin_left:.1}pt / 右 {margin_right:.1}pt）。"
+    "the left and right margins total {total:.1}pt, which is not less than the paper width {page_width:.1}pt, leaving no width for the body text (left {margin_left:.1}pt, right {margin_right:.1}pt)"
   )]
   #[diagnostic(
     code(typeset::geometry::horizontal_margins),
-    help(
-      "style.toml の [page].margin_left / margin_right を小さくするか、config.toml の [pdf].width を大きくしてください。"
-    )
+    help("reduce `[page].margin_left` / `margin_right` in style.toml, or increase `[pdf].width` in config.toml")
   )]
   HorizontalMarginsExceedPageWidth {
     /// 左余白（pt）
@@ -58,12 +54,12 @@ pub(crate) enum GeometryValidationError {
   },
   /// 段組み設定により 1 段あたりの幅が 0 以下になった場合
   #[error(
-    "段組みの 1 段あたりの幅が 0 以下になりました（本文幅 {text_width:.1}pt / 段数 {num_columns} / 段間 {column_gap:.1}pt）。"
+    "the width of each column is zero or less (text width {text_width:.1}pt, {num_columns} columns, gap {column_gap:.1}pt)"
   )]
   #[diagnostic(
     code(typeset::geometry::invalid_columns),
     help(
-      "style.toml の [columns].gap を小さくするか、count を減らしてください。または style.toml の [page].margin_left / margin_right を狭める・config.toml の [pdf].width を広げて本文幅を確保してください。"
+      "reduce `[columns].gap` or `count` in style.toml, or widen the text area by narrowing `[page].margin_left` / `margin_right` in style.toml or widening `[pdf].width` in config.toml"
     )
   )]
   InvalidColumnWidth {
@@ -76,12 +72,12 @@ pub(crate) enum GeometryValidationError {
   },
   /// 索引の段組み設定により 1 段あたりの幅が 0 以下になった場合
   #[error(
-    "索引の 1 段あたりの幅が 0 以下になりました（本文幅 {text_width:.1}pt / 段数 {num_columns} / 段間 {column_gap:.1}pt）。"
+    "the width of each index column is zero or less (text width {text_width:.1}pt, {num_columns} columns, gap {column_gap:.1}pt)"
   )]
   #[diagnostic(
     code(typeset::geometry::invalid_index_columns),
     help(
-      "style.toml の [index].column_count を減らすか、[columns].gap（索引も本文と同じ段間を使います）を小さくしてください。または style.toml の [page].margin_left / margin_right を狭める・config.toml の [pdf].width を広げて本文幅を確保してください。"
+      "reduce `[index].column_count` or `[columns].gap` (the index uses the same column gap as the body text) in style.toml, or widen the text area by narrowing `[page].margin_left` / `margin_right` in style.toml or widening `[pdf].width` in config.toml"
     )
   )]
   InvalidIndexColumnWidth {

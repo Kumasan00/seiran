@@ -230,7 +230,7 @@ pub(super) fn evaluate_in_math(view: &EnvironmentView<'_>, ctx: &EvalContext<'_>
 /// 数式の中では使えない環境 `view` の診断
 fn unsupported_in_math(view: &EnvironmentView<'_>) -> EvalError {
   return EvalError::UnsupportedInMath {
-    what: format!("環境 {}", view.name()),
+    what: format!("environment `{}`", view.name()),
     span: view.span().into(),
   };
 }

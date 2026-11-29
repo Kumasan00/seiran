@@ -263,7 +263,7 @@ const UNITS: [(&str, f64); 3] = [("pt", 1.0), ("mm", MM_TO_PT), ("cm", CM_TO_PT)
 pub enum ParseLengthError {
   /// 字面が `<数値>pt` / `<数値>mm` / `<数値>cm` の書式に合わない
   #[error(
-    "Length は `<数値>pt` / `<数値>mm` / `<数値>cm` のいずれかの形式（数値と単位の間に空白を入れず、単位は小文字）で指定してください: {input:?}"
+    "length must be written as `<number>pt`, `<number>mm` or `<number>cm` (lowercase unit, no space between number and unit; got {input:?})"
   )]
   Format {
     /// パースに失敗した入力文字列。
@@ -271,7 +271,7 @@ pub enum ParseLengthError {
   },
   /// 書式は合うが、pt へ換算した絶対値が内部表現（i64 の sp）に収まらない
   #[error(
-    "長さ {input:?} は扱える範囲を超えています。pt へ換算した絶対値が {max}pt 未満になるよう値を小さくしてください",
+    "length `{input}` is out of range; its absolute value in pt must be less than {max}pt",
     max = MAX_ABS_PT
   )]
   OutOfRange {
@@ -335,7 +335,7 @@ pub(crate) fn positive(value: &Length, _ctx: &()) -> garde::Result {
   if value.is_positive() {
     return Ok(());
   }
-  return Err(garde::Error::new(format!("正値である必要があります（受け取った値: {value}）")));
+  return Err(garde::Error::new(format!("must be positive (got {value})")));
 }
 
 /// `garde` 用バリデータ: [`Length`] が非負の値であることを要求する。
@@ -351,7 +351,7 @@ pub(crate) fn non_negative(value: &Length, _ctx: &()) -> garde::Result {
   if value.is_non_negative() {
     return Ok(());
   }
-  return Err(garde::Error::new(format!("非負である必要があります（受け取った値: {value}）")));
+  return Err(garde::Error::new(format!("must not be negative (got {value})")));
 }
 
 #[cfg(test)]
@@ -673,7 +673,7 @@ mod tests {
 
     assert_eq!(
       err.to_string(),
-      "Length は `<数値>pt` / `<数値>mm` / `<数値>cm` のいずれかの形式（数値と単位の間に空白を入れず、単位は小文字）で指定してください: \"5 pt\""
+      "length must be written as `<number>pt`, `<number>mm` or `<number>cm` (lowercase unit, no space between number and unit; got \"5 pt\")"
     );
   }
 
@@ -683,7 +683,7 @@ mod tests {
 
     assert_eq!(
       err.to_string(),
-      "長さ \"1e20pt\" は扱える範囲を超えています。pt へ換算した絶対値が 140737488355328pt 未満になるよう値を小さくしてください"
+      "length `1e20pt` is out of range; its absolute value in pt must be less than 140737488355328pt"
     );
   }
 
@@ -691,6 +691,6 @@ mod tests {
   fn deserialize_error_carries_from_str_message() {
     let err = toml::from_str::<Wrapper>("length = \"12\"").unwrap_err();
 
-    assert!(err.to_string().contains("で指定してください: \"12\""));
+    assert!(err.to_string().contains("got \"12\")"));
   }
 }

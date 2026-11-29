@@ -19,12 +19,10 @@ use crate::{
 #[derive(Debug, Error, Diagnostic)]
 pub(in crate::compiler) enum InputError {
   /// テキストファイルの読み込みエラー
-  #[error("テキストファイルの読み込みに失敗しました: {path}")]
+  #[error("failed to read text file `{path}`")]
   #[diagnostic(
     code(compiler::read_text_file),
-    help(
-      "ファイルのパスと読み取り権限を確認してください。ファイルが UTF-8 でエンコードされていることも確認してください。"
-    )
+    help("check the file path and read permission, and that the file is encoded in UTF-8")
   )]
   ReadTextFile {
     /// ファイルパス

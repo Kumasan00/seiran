@@ -4,14 +4,14 @@ expression: rendered
 ---
 typeset::overflow::math
 
-  ⚠ 1 ページのディスプレイ数式「𝑥+𝑥+𝑥+𝑥+𝑥+𝑥+𝑥+𝑥+𝑥+𝑥+𝑥+𝑥+𝑥+𝑥+𝑥+𝑥+𝑥+𝑥+𝑥+𝑥+…」が横に 1922.3pt はみ出
-  │ したまま配置しました
+  ⚠ display math `𝑥+𝑥+𝑥+𝑥+𝑥+𝑥+𝑥+𝑥+𝑥+𝑥+𝑥+𝑥+𝑥+𝑥+𝑥+𝑥+𝑥+𝑥+𝑥+𝑥+…` on page 1 overflows horizontally by
+  │ 1922.3pt; placed as is
    ╭─[tests/text/diagnostics/overflow_math.sei:1:1]
  1 │ \begin{equation}
    · ▲
-   · ╰── この数式です
+   · ╰── this math
  2 │ x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x
    ╰────
-  help: 数式を align などの複数行の環境で分けるか、style.toml の文字サイズ・[page] の余白・引用や
-        リストの字下げ（[quote].indent / [list].indent）か config.toml の [pdf] の用紙サイズを見直
-        してください。
+  help: split the math with a multi-line environment such as `align`, review the font size, the
+        `[page]` margins or the indentation of quotes and lists (`[quote].indent` /
+        `[list].indent`) in style.toml, or the paper size in `[pdf]` of config.toml

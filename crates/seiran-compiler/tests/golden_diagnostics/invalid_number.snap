@@ -4,13 +4,13 @@ expression: rendered
 ---
 frontend::eval::invalid_number
 
-  × 数値の書き方が正しくありません
+  × invalid number
    ╭─[tests/text/diagnostics/invalid_number.sei:3:17]
  2 │ 
  3 │ 長さは \num{1,5} メートルです。
    ·              ┬
-   ·              ╰── ここで数値の書き方から外れています
+   ·              ╰── the number syntax breaks here
    ╰────
-  help: 数値は `[符号] 整数部 [. 小数部] [e 指数]` の形で、空白・桁区切り・U+2212 を含めず書きます
-        （例: `-1.5e3`、`0.25`、`12345`）。小数点・桁区切りの記号は style.toml の [quantity] が決
-        めます
+  help: write a number as `[sign] integer [. fraction] [e exponent]` without spaces, digit
+        separators or U+2212 (e.g. `-1.5e3`, `0.25`, `12345`); the decimal marker and digit
+        separator are set by `[quantity]` in style.toml

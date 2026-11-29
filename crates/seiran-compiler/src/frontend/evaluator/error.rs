@@ -9,157 +9,148 @@ use crate::{document::ImageFormat, length::MAX_ABS_PT};
 #[derive(Debug, Error, Diagnostic)]
 pub(crate) enum EvalError {
   /// コマンドの必須引数が不足している場合
-  #[error("コマンド \\{name} の引数が不足しています（必要: {expected}）")]
-  #[diagnostic(
-    code(frontend::eval::missing_command_argument),
-    help("コマンド \\{name} には {expected} の引数が必要です")
-  )]
+  #[error("missing argument for `\\{name}`; expected {expected}")]
+  #[diagnostic(code(frontend::eval::missing_command_argument), help("`\\{name}` takes {expected}"))]
   MissingCommandArgument {
     /// コマンド名
     name: String,
     /// 不足している引数の説明
     expected: String,
     /// コマンドのソース位置
-    #[label("このコマンドの引数が不足しています")]
+    #[label("argument missing for this command")]
     span: SourceSpan,
   },
 
   /// コマンドに余分な引数が指定されている場合
-  #[error("コマンド \\{name} に余分な引数があります")]
+  #[error("too many arguments for `\\{name}`")]
   #[diagnostic(
     code(frontend::eval::extra_command_argument),
-    help("コマンド \\{name} に不要な引数が渡されています。引数の数を確認してください")
+    help("`\\{name}` received an argument it does not take; check the number of arguments")
   )]
   ExtraCommandArgument {
     /// コマンド名
     name: String,
     /// コマンドのソース位置
-    #[label("余分な引数があります")]
+    #[label("extra argument")]
     span: SourceSpan,
   },
 
   /// コマンドの引数が不正な場合
-  #[error("コマンド \\{name} の引数が不正です: {reason}")]
-  #[diagnostic(code(frontend::eval::invalid_command_argument), help("引数の型や形式を確認してください"))]
+  #[error("invalid argument for `\\{name}`: {reason}")]
+  #[diagnostic(code(frontend::eval::invalid_command_argument), help("check the type and format of the argument"))]
   InvalidCommandArgument {
     /// コマンド名
     name: String,
     /// 不正の理由
     reason: String,
     /// コマンドのソース位置
-    #[label("この引数が不正です")]
+    #[label("invalid argument")]
     span: SourceSpan,
   },
 
   /// 不明なコマンドが使用された場合
-  #[error("不明なコマンドです: \\{name}")]
+  #[error("unknown command `\\{name}`")]
   #[diagnostic(
     code(frontend::eval::unknown_command),
-    help("コマンド名 \\{name} のスペルを確認してください。利用可能なコマンド一覧はドキュメントを参照してください")
+    help("check the spelling of the command name; see the documentation for the available commands")
   )]
   UnknownCommand {
     /// コマンド名
     name: String,
     /// コマンドのソース位置
-    #[label("このコマンドは定義されていません")]
+    #[label("unknown command")]
     span: SourceSpan,
   },
 
   /// 数式専用のコマンドが数式の外で使用された場合
-  #[error("\\{name} は数式の中でだけ使えます")]
+  #[error("`\\{name}` can only be used in math")]
   #[diagnostic(
     code(frontend::eval::math_only_command),
-    help("\\{name} はインライン数式 `$...$` か数式環境の中に書いてください")
+    help("write `\\{name}` inside inline math `$...$` or a math environment")
   )]
   MathOnlyCommand {
     /// コマンド名
     name: String,
     /// コマンドのソース位置
-    #[label("数式の外では使えません")]
+    #[label("not allowed outside math")]
     span: SourceSpan,
   },
 
   /// 環境の必須引数が不足している場合
-  #[error("環境 {name} の引数が不足しています（必要: {expected}）")]
-  #[diagnostic(
-    code(frontend::eval::missing_environment_argument),
-    help("環境 {name} には {expected} の引数が必要です")
-  )]
+  #[error("missing argument for environment `{name}`; expected {expected}")]
+  #[diagnostic(code(frontend::eval::missing_environment_argument), help("environment `{name}` takes {expected}"))]
   MissingEnvironmentArgument {
     /// 環境名
     name: String,
     /// 不足している引数の説明
     expected: String,
     /// 環境のソース位置
-    #[label("この環境の引数が不足しています")]
+    #[label("argument missing for this environment")]
     span: SourceSpan,
   },
 
   /// 環境に余分な引数が指定されている場合
-  #[error("環境 {name} に余分な引数があります")]
+  #[error("too many arguments for environment `{name}`")]
   #[diagnostic(
     code(frontend::eval::extra_environment_argument),
-    help("環境 {name} に不要な引数が渡されています。引数の数を確認してください")
+    help("environment `{name}` received an argument it does not take; check the number of arguments")
   )]
   ExtraEnvironmentArgument {
     /// 環境名
     name: String,
     /// 環境のソース位置
-    #[label("余分な引数があります")]
+    #[label("extra argument")]
     span: SourceSpan,
   },
 
   /// 不明な環境が使用された場合
-  #[error("不明な環境です: {name}")]
+  #[error("unknown environment `{name}`")]
   #[diagnostic(
     code(frontend::eval::unknown_environment),
-    help("環境名 {name} のスペルを確認してください。利用可能な環境一覧はドキュメントを参照してください")
+    help("check the spelling of the environment name; see the documentation for the available environments")
   )]
   UnknownEnvironment {
     /// 環境名
     name: String,
     /// 環境のソース位置
-    #[label("この環境は定義されていません")]
+    #[label("unknown environment")]
     span: SourceSpan,
   },
 
   /// コマンド/環境の任意引数に未許可のキーが指定された場合
-  #[error("{name} の任意引数に不明なキー `{key}` が指定されています")]
+  #[error("unknown key `{key}` in the optional argument of `{name}`")]
   #[diagnostic(
     code(frontend::eval::unknown_opt_arg_key),
-    help("許可されているキー: {expected_keys}。値に `,` や `=` を含めるときは `\\,` / `\\=` と書きます")
+    help("{expected_keys}; to include `,` or `=` in a value, write `\\,` or `\\=`")
   )]
   UnknownOptArgKey {
     /// コマンド名または環境名（先頭の `\` は含めない）
     name: String,
     /// 不明なキー
     key: String,
-    /// 許可されているキー一覧の表示用文字列
+    /// 許可されているキーの一覧（`allowed keys: …` の形の表示用文字列）
     expected_keys: String,
     /// 任意引数ノードのソース位置
-    #[label("このキーは許可されていません")]
+    #[label("key not allowed")]
     span: SourceSpan,
   },
 
   /// 同じ任意引数 `[...]` の中で同じキーが 2 回以上指定された場合（P3: キー重複はエラー）
-  #[error("{name} の任意引数でキー `{key}` が重複しています")]
-  #[diagnostic(code(frontend::eval::duplicate_opt_arg_key), help("キー `{key}` は 1 回だけ指定してください"))]
+  #[error("duplicate key `{key}` in the optional argument of `{name}`")]
+  #[diagnostic(code(frontend::eval::duplicate_opt_arg_key), help("specify `{key}` only once"))]
   DuplicateOptArgKey {
     /// コマンド名または環境名（先頭の `\` は含めない）
     name: String,
     /// 重複したキー
     key: String,
     /// 任意引数ノードのソース位置
-    #[label("この任意引数の中で `{key}` が重複しています")]
+    #[label("`{key}` is repeated in this optional argument")]
     span: SourceSpan,
   },
 
   /// 任意引数の値が期待型に変換できない場合
-  #[error("{name} の任意引数 `{key}` の値が不正です: 期待型は {expected}")]
-  #[diagnostic(
-    code(frontend::eval::invalid_opt_arg_value),
-    help("`{key}` には {expected} 形式の値を指定してください。")
-  )]
+  #[error("invalid value for `{key}` in the optional argument of `{name}`; expected {expected}")]
+  #[diagnostic(code(frontend::eval::invalid_opt_arg_value), help("`{key}` takes a value of type {expected}"))]
   InvalidOptArgValue {
     /// コマンド名または環境名（先頭の `\` は含めない）
     name: String,
@@ -169,47 +160,47 @@ pub(crate) enum EvalError {
     /// "positive length (pt/mm/cm)" / "positive integer" / "color (#rrggbb)"）
     expected: String,
     /// 任意引数ノードのソース位置
-    #[label("この値は期待型に変換できません")]
+    #[label("cannot be converted to the expected type")]
     span: SourceSpan,
   },
 
   /// 長さの書式は合うが、内部表現に収まらない値が指定された場合
-  #[error("長さ `{value}` は扱える範囲（pt へ換算した絶対値が {max}pt 未満）を超えています", max = MAX_ABS_PT)]
-  #[diagnostic(code(frontend::eval::length_out_of_range), help("値を小さくしてください"))]
+  #[error("length `{value}` is out of range; its absolute value in pt must be less than {max}pt", max = MAX_ABS_PT)]
+  #[diagnostic(code(frontend::eval::length_out_of_range), help("use a smaller value"))]
   LengthOutOfRange {
     /// 受け取った長さの字面（前後の空白は除く）
     value: String,
     /// 長さを書いた引数（任意引数ならそのノード）のソース位置
-    #[label("この長さは扱える範囲を超えています")]
+    #[label("length out of range")]
     span: SourceSpan,
   },
 
   /// 無採番（`[numbered=false]`）の数式環境にラベル（`[label=...]`）を付与した場合
-  #[error("無採番の数式にラベルは付けられません: {name}")]
+  #[error("unnumbered `{name}` cannot have a label")]
   #[diagnostic(
     code(frontend::eval::label_requires_numbering),
-    help("ラベルは参照番号を前提とします。[numbered=false] を外すか [label=...] を外してください。")
+    help("a label requires a reference number; remove either `[numbered=false]` or `[label=...]`")
   )]
   LabelRequiresNumbering {
     /// 環境名（先頭の `\` は含めない）
     name: String,
     /// 環境のソース位置
-    #[label("無採番の式にはラベルを付けられません")]
+    #[label("unnumbered math cannot have a label")]
     span: SourceSpan,
   },
 
   /// インライン文脈（見出しタイトル・キャプション・インライン装飾の引数）に
   /// ブロックレベルの要素が出現した場合
-  #[error("インライン文脈では使用できません: {what}")]
+  #[error("{what} cannot be used in an inline context")]
   #[diagnostic(
     code(frontend::eval::block_in_inline),
-    help("見出し・環境などのブロック要素は本文の直下にのみ書けます")
+    help("block elements such as headings and environments can only be written directly in the body text")
   )]
   BlockInInline {
-    /// 出現した要素の説明（例: `\section`、`環境 itemize`）
+    /// 出現した要素の説明（例: ``` `\section` ```、``environment `itemize` ``）
     what: String,
     /// 要素のソース位置
-    #[label("この要素はインライン文脈では使用できません")]
+    #[label("not allowed in an inline context")]
     span: SourceSpan,
   },
 
@@ -218,112 +209,117 @@ pub(crate) enum EvalError {
   /// 出現ページは「マーカーを含む内容が実際に置かれたページ」なので、内容が複製される文脈
   /// （表の `\head` セル — 改ページのたび全ページへ再描画される）と、本文の流れに置かれない文脈
   /// （見出しタイトル・`\href` / `\hyperref` の表示内容・`\index` 自身の語）では帰属先が定まらず拒否する。
-  #[error("この位置に \\index は置けません")]
+  #[error("`\\index` is not allowed here")]
   #[diagnostic(
     code(frontend::eval::index_not_allowed_here),
     help(
-      "\\index は本文・箇条書き・定理環境・書体指定コマンドの引数・脚注本体・キャプション・\
-       表の本体セル（\\row / \\cell）に置けます \
-       （見出しタイトル・\\href / \\hyperref の表示内容・表の \\head セル内では使用できません）"
+      "`\\index` can be placed in body text, lists, theorem environments, arguments of typeface commands, footnote bodies, captions and body cells of tables (`\\row` / `\\cell`); it is not allowed in heading titles, the displayed content of `\\href` / `\\hyperref`, or `\\head` cells of tables"
     )
   )]
   IndexNotAllowedHere {
     /// `\index{...}` のソース位置
-    #[label("この \\index はこの位置では使用できません")]
+    #[label("`\\index` is not allowed at this position")]
     span: SourceSpan,
   },
 
   /// リンクの表示内容（`\href` / `\hyperref` の第 2 引数）の中にリンクを作るコマンドが出現した場合
   ///
   /// 矩形が重なるとどちらへ飛ぶかが閲覧ソフト次第になり、字面から行き先が決まらない。
-  #[error("リンクの表示内容の中にリンクは置けません")]
+  #[error("a link cannot be placed inside the displayed content of a link")]
   #[diagnostic(
     code(frontend::eval::link_in_link_display),
     help(
-      "\\ref・\\url・\\href・\\hyperref・\\cite・\\footnote はそれぞれリンクを作ります。\
-       入れ子のリンクはどちらへ飛ぶかが決まらないので、表示内容の外に書いてください"
+      "`\\ref`, `\\url`, `\\href`, `\\hyperref`, `\\cite` and `\\footnote` each create a link; a nested link has no single target, so write it outside the displayed content"
     )
   )]
   LinkInLinkDisplay {
     /// リンクを作るコマンドの名前（例: `\ref`）
     what: String,
     /// コマンド呼び出しのソース位置
-    #[label("この {what} はリンクを作るので、リンクの表示内容の中では使用できません")]
+    #[label("this {what} creates a link, so it cannot be used inside the displayed content of a link")]
     span: SourceSpan,
   },
 
   /// リンクの表示内容が字・数式・記号・数値を 1 つも含まない場合
-  #[error("リンクの表示内容が空です")]
-  #[diagnostic(code(frontend::eval::empty_link_display), help("第 2 引数に表示する文章・数式を書いてください"))]
+  #[error("displayed content of the link is empty")]
+  #[diagnostic(
+    code(frontend::eval::empty_link_display),
+    help("write the text or math to display in the second argument")
+  )]
   EmptyLinkDisplay {
     /// リンクを作ったコマンドの名前（例: `\href`）
     what: String,
     /// コマンド呼び出しのソース位置
-    #[label("この {what} にはクリックできる表示がありません")]
+    #[label("this {what} has nothing to click")]
     span: SourceSpan,
   },
 
   /// コマンドの引数内に空行（段落区切り）が出現した場合
-  #[error("コマンドの引数内に空行（段落区切り）を含めることはできません")]
-  #[diagnostic(code(frontend::eval::paragraph_break_in_argument), help("引数内の文章は 1 段落に収めてください"))]
+  #[error("a command argument cannot contain a blank line (paragraph break)")]
+  #[diagnostic(
+    code(frontend::eval::paragraph_break_in_argument),
+    help("keep the text of the argument in one paragraph")
+  )]
   ParagraphBreakInArgument {
     /// 空行のソース位置
-    #[label("ここに空行があります")]
+    #[label("blank line here")]
     span: SourceSpan,
   },
 
   /// 数式内でサポートされない要素が出現した場合
-  #[error("数式内では使用できません: {what}")]
+  #[error("{what} cannot be used in math")]
   #[diagnostic(
     code(frontend::eval::unsupported_in_math),
-    help("数式内で使用できるのは数式コマンド・グループ・上付き / 下付きと matrix / cases 環境のみです")
+    help(
+      "only math commands, groups, superscripts / subscripts and the `matrix` / `cases` environments can be used in math"
+    )
   )]
   UnsupportedInMath {
-    /// 出現した要素の説明（例: `\\（強制改行）`、`環境 itemize`）
+    /// 出現した要素の説明（例: ``` `\\` (row separator) ```、``environment `itemize` ``）
     what: String,
     /// 要素のソース位置
-    #[label("この要素は数式内では使用できません")]
+    #[label("not allowed in math")]
     span: SourceSpan,
   },
 
   /// `\text` の引数に文章以外の要素が出現した場合
-  #[error("\\text の引数では使用できません: {what}")]
+  #[error("{what} cannot be used in the argument of `\\text`")]
   #[diagnostic(
     code(frontend::eval::unsupported_in_math_text),
     help(
-      "\\text の引数は数式ではなく文章として読みます。書けるのは字・空白・エスケープと記号コマンド（\\alpha 等）だけです"
+      "the argument of `\\text` is read as text, not math; it may contain only characters, spaces, escapes and symbol commands (such as `\\alpha`)"
     )
   )]
   UnsupportedInMathText {
-    /// 出現した要素の説明（例: `\bold`、`\\（強制改行）`、`環境 itemize`、`インライン数式 $...$`）
+    /// 出現した要素の説明（例: ``` `\bold` ```、``` `\\` (forced line break) ```、``environment `itemize` ``、``inline math `$...$` ``）
     what: String,
     /// 要素のソース位置
-    #[label("この要素は \\text の中では使用できません")]
+    #[label("not allowed inside `\\text`")]
     span: SourceSpan,
   },
 
   /// 文字列を取る引数・任意引数に字以外の要素が出現した場合
-  #[error("{target}は文字列を取るので、{what} は書けません")]
+  #[error("{target} takes a string, so {what} cannot be used")]
   #[diagnostic(
     code(frontend::eval::unsupported_in_string),
-    help("文字列に書けるのは字・空白とエスケープした特殊文字（\\_ \\$ など）だけです")
+    help("a string may contain only characters, spaces and escaped special characters (such as `\\_` or `\\$`)")
   )]
   UnsupportedInString {
-    /// 文字列として読む位置（例: `\ref の引数`、``equation の任意引数 `label` の値``、`section の任意引数のキー`）
+    /// 文字列として読む位置（例: ``the argument of `\ref` ``、``the value of `label` in the optional argument of `equation` ``、``the key in the optional argument of `section` ``）
     target: String,
-    /// 出現した要素の説明（例: `\bold`、`インライン数式 $...$`、`\\（強制改行）`、`下付き _`）
+    /// 出現した要素の説明（例: ``` `\bold` ```、``inline math `$...$` ``、``` `\\` (forced line break) ```、``a subscript `_` ``）
     what: String,
     /// 要素のソース位置
-    #[label("文字列の中には書けません")]
+    #[label("not allowed in a string")]
     span: SourceSpan,
   },
 
   /// `\num` の引数・`\qty` の第 1 引数が数値の文法に合わない場合（文法は左から読むので、最初に外れた位置の 1 件だけ）
-  #[error("数値の書き方が正しくありません")]
+  #[error("invalid number")]
   #[diagnostic(
     code(frontend::eval::invalid_number),
     help(
-      "数値は `[符号] 整数部 [. 小数部] [e 指数]` の形で、空白・桁区切り・U+2212 を含めず書きます（例: `-1.5e3`、`0.25`、`12345`）。小数点・桁区切りの記号は style.toml の [quantity] が決めます"
+      "write a number as `[sign] integer [. fraction] [e exponent]` without spaces, digit separators or U+2212 (e.g. `-1.5e3`, `0.25`, `12345`); the decimal marker and digit separator are set by `[quantity]` in style.toml"
     )
   )]
   InvalidNumber {
@@ -335,32 +331,32 @@ pub(crate) enum EvalError {
   },
 
   /// 単位の式（`\unit` の引数・`\qty` の第 2 引数）の因子が単位の語彙に無い場合
-  #[error("未知の単位です: {symbol}")]
+  #[error("unknown unit `{symbol}`")]
   #[diagnostic(
     code(frontend::eval::unknown_unit),
     help(
-      "単位の式に書けるのは SI 文書（第 9 版）の単位記号・接頭辞と % で、2 つの単位は `.` で区切ります（例: `km.s^{{-1}}`、`N.m`）。μ・Ω・°・′・″ は \\mu・\\Omega・\\degree・\\prime・\\doubleprime でも書けます"
+      "a unit expression may contain the unit symbols and prefixes of the SI Brochure (9th edition) and `%`, with units separated by `.` (e.g. `km.s^{{-1}}`, `N.m`); μ, Ω, °, ′ and ″ can also be written as `\\mu`, `\\Omega`, `\\degree`, `\\prime` and `\\doubleprime`"
     )
   )]
   UnknownUnit {
     /// 因子の記号（指数を除く）の位置
-    #[label("この単位は語彙にありません")]
+    #[label("unit not in the vocabulary")]
     span: SourceSpan,
     /// 因子の記号（書いたまま）
     symbol: String,
   },
 
   /// 単位の式の因子が、接頭辞を付けられない単位に接頭辞を付けている場合
-  #[error("単位 {unit} には接頭辞 {prefix} を付けられません")]
+  #[error("unit `{unit}` cannot take the prefix `{prefix}`")]
   #[diagnostic(
     code(frontend::eval::unit_prefix_not_allowed),
     help(
-      "接頭辞を付けられるのは SI 単位（°C を含む）と L・l・t・eV・Da・Np・B だけです。min・h・d・au・°・′・″・ha・% には付けられません"
+      "prefixes can only be attached to SI units (including °C) and L, l, t, eV, Da, Np and B; they cannot be attached to min, h, d, au, °, ′, ″, ha or %"
     )
   )]
   UnitPrefixNotAllowed {
     /// 因子の記号（指数を除く）の位置
-    #[label("接頭辞 {prefix} と単位 {unit} と読めます")]
+    #[label("read as prefix `{prefix}` and unit `{unit}`")]
     span: SourceSpan,
     /// 接頭辞（NFC にした綴り）
     prefix: String,
@@ -369,25 +365,25 @@ pub(crate) enum EvalError {
   },
 
   /// 単位の式の因子の指数が整数の書き方に合わない場合
-  #[error("単位の指数が正しくありません")]
+  #[error("invalid unit exponent")]
   #[diagnostic(
     code(frontend::eval::invalid_unit_exponent),
     help(
-      "指数は `^{{n}}` の形で、n は 0 で始まらない整数（負なら前に `-`）です（例: `m^{{2}}`、`s^{{-1}}`）。1・0・+・分数・U+2212 は書けません"
+      "write an exponent as `^{{n}}`, where n is an integer without a leading zero (with a leading `-` if negative; e.g. `m^{{2}}`, `s^{{-1}}`); 1, 0, `+`, fractions and U+2212 are not allowed"
     )
   )]
   InvalidUnitExponent {
     /// 指数のグループ `{...}` の位置
-    #[label("この指数は書けません")]
+    #[label("exponent not allowed")]
     span: SourceSpan,
   },
 
   /// 単位の式（`\unit` の引数・`\qty` の第 2 引数）が単位の式の文法に合わない場合（最初に外れた位置の 1 件だけ）
-  #[error("単位の書き方が正しくありません")]
+  #[error("invalid unit syntax")]
   #[diagnostic(
     code(frontend::eval::invalid_unit_syntax),
     help(
-      "単位の式は単位の記号を `.` で区切って並べ、指数は `^{{n}}` で付けます（空白は書けません）。分母は負の指数で書き（例: `m.s^{{-1}}`）、`/` で組むかは style.toml の [quantity].negative_exponent が決めます"
+      "write a unit expression as unit symbols separated by `.`, with exponents attached as `^{{n}}` (no spaces); write a denominator with a negative exponent (e.g. `m.s^{{-1}}`); whether it is set with `/` is decided by `[quantity].negative_exponent` in style.toml"
     )
   )]
   InvalidUnitSyntax {
@@ -399,128 +395,130 @@ pub(crate) enum EvalError {
   },
 
   /// 数式で、結合文字の付く字が無い場合（空白・改行の直後の結合文字）
-  #[error("数式の結合文字に、付く字がありません")]
+  #[error("combining character in math has no character to attach to")]
   #[diagnostic(
     code(frontend::eval::combining_mark_without_base),
     help(
-      "数式は空白・改行を組版に出さないので、その直後の結合文字は付く字を持ちません。結合文字は付ける字の直後に空白を挟まず書いてください（x̂）"
+      "math does not typeset spaces or line breaks, so a combining character right after one has no character to attach to; write the combining character directly after its base character, without a space (x̂)"
     )
   )]
   CombiningMarkWithoutBase {
     /// 先頭の結合文字の連続のソース位置
-    #[label("この結合文字が付く字がありません")]
+    #[label("no character for this combining character to attach to")]
     span: SourceSpan,
   },
 
   /// `cases` 環境の 1 行が 3 列以上に分割された場合
-  #[error("cases 環境の行は 2 列までです（{found} 列が指定されています）")]
+  #[error("a row of the `cases` environment has at most two columns (found {found})")]
   #[diagnostic(
     code(frontend::eval::cases_column_overflow),
-    help("cases の各行は `式 & 条件` の 2 列までです。3 列以上が必要なら matrix / align を使ってください")
+    help(
+      "each row of `cases` has at most two columns, `expression & condition`; use `matrix` or `align` for three or more columns"
+    )
   )]
   CasesColumnOverflow {
     /// 実際に分割された列数
     found: usize,
     /// 環境のソース位置
-    #[label("この行の列が多すぎます")]
+    #[label("too many columns in this row")]
     span: SourceSpan,
   },
 
   /// `\notag`（行単位の無採番マーカー）が行末以外に置かれた場合
-  #[error("\\notag は行の末尾にのみ置けます")]
+  #[error("`\\notag` can only be placed at the end of a row")]
   #[diagnostic(
     code(frontend::eval::notag_not_at_row_end),
-    help("\\notag は各行の末尾（\\\\ または \\end の直前）に 1 つだけ、引数なしで置いてください。")
+    help("place a single `\\notag` without arguments at the end of each row (right before `\\\\` or `\\end`)")
   )]
   NotagNotAtRowEnd {
     /// `\notag` のソース位置
-    #[label("この \\notag は行末にありません")]
+    #[label("this `\\notag` is not at the end of a row")]
     span: SourceSpan,
   },
 
   /// `\given`（伸縮括弧の中間の区切り）が伸縮括弧の引数の直下以外に置かれた場合
-  #[error("\\given は伸縮括弧の引数の直下にのみ置けます")]
+  #[error("`\\given` can only be placed directly inside the argument of a stretchy delimiter")]
   #[diagnostic(
     code(frontend::eval::given_not_in_fence),
     help(
-      "\\given は \\paren・\\brace などの伸縮括弧の引数の直下に置いてください。グループ・分数やスクリプトの引数・\\text・行列や場合分けのセルの中には置けません。"
+      "place `\\given` directly inside the argument of a stretchy delimiter such as `\\paren` or `\\brace`; it cannot be placed in groups, arguments of fractions or scripts, `\\text`, or cells of matrices and cases"
     )
   )]
   GivenNotInFence {
     /// `\given` のソース位置
-    #[label("この \\given は伸縮括弧の引数の直下にありません")]
+    #[label("this `\\given` is not directly inside the argument of a stretchy delimiter")]
     span: SourceSpan,
   },
 
   /// `\notag` が行ごと採番でない数式環境に現れた場合
-  #[error("\\notag はこの数式環境では使用できません")]
+  #[error("`\\notag` cannot be used in this math environment")]
   #[diagnostic(
     code(frontend::eval::notag_not_supported),
     help(
-      "\\notag は align / gather の行末でのみ使えます。equation を無採番にするには [numbered=false] を使ってください。"
+      "`\\notag` can only be used at the end of rows of `align` / `gather`; to make `equation` unnumbered, use `[numbered=false]`"
     )
   )]
   NotagNotSupported {
     /// `\notag` のソース位置
-    #[label("この環境では \\notag を使えません")]
+    #[label("`\\notag` cannot be used in this environment")]
     span: SourceSpan,
   },
 
   /// 環境全体が無採番（`[numbered=false]`）なのに `\notag` を併用した場合
-  #[error("[numbered=false] の環境では \\notag を併用できません")]
+  #[error("`\\notag` cannot be combined with an environment marked `[numbered=false]`")]
   #[diagnostic(
     code(frontend::eval::notag_with_unnumbered_env),
-    help("[numbered=false] で既に全行が無採番です。\\notag を外すか [numbered=false] を外してください。")
+    help("`[numbered=false]` already makes every row unnumbered; remove either `\\notag` or `[numbered=false]`")
   )]
   NotagWithUnnumberedEnv {
     /// `\notag` のソース位置
-    #[label("環境全体が無採番のため、この \\notag は不要です")]
+    #[label("this `\\notag` is redundant because the whole environment is unnumbered")]
     span: SourceSpan,
   },
 
   /// `\noindent`（段落先頭行の字下げ抑止マーカー）が段落の先頭以外に置かれた場合
-  #[error("\\noindent は段落の先頭にのみ置けます")]
+  #[error("`\\noindent` can only be placed at the start of a paragraph")]
   #[diagnostic(
     code(frontend::eval::noindent_not_at_paragraph_start),
-    help("\\noindent は各段落の先頭に 1 つだけ、引数なしで置いてください。")
+    help("place a single `\\noindent` without arguments at the start of each paragraph")
   )]
   NoindentNotAtParagraphStart {
     /// `\noindent` のソース位置
-    #[label("この \\noindent は段落の先頭にありません")]
+    #[label("this `\\noindent` is not at the start of a paragraph")]
     span: SourceSpan,
   },
 
   /// 行ラベルマーカー `\label` が行ごと採番でない数式環境に現れた場合
-  #[error("行ラベル \\label はこの数式環境では使用できません")]
+  #[error("row label `\\label` cannot be used in this math environment")]
   #[diagnostic(
     code(frontend::eval::row_label_not_supported),
     help(
-      "\\label は align / gather の行末でのみ使えます。equation / split / multiline は [label=...] を使ってください。"
+      "`\\label` can only be used at the end of rows of `align` / `gather`; use `[label=...]` for `equation` / `split` / `multiline`"
     )
   )]
   RowLabelNotSupported {
     /// `\label` のソース位置
-    #[label("この環境では行ラベル \\label を使えません")]
+    #[label("row label `\\label` cannot be used in this environment")]
     span: SourceSpan,
   },
 
   /// 行ラベルマーカー `\label` が行末以外に置かれた・引数が不正だった場合
-  #[error("\\label は行の末尾に、ラベル名 1 個の引数付きで置けます")]
+  #[error("`\\label` can be placed at the end of a row, with one argument naming the label")]
   #[diagnostic(
     code(frontend::eval::row_label_not_at_row_end),
-    help("\\label は各行の末尾（\\\\ または \\end の直前）に 1 つだけ、`\\label{{name}}` の形で置いてください。")
+    help("place a single `\\label{{name}}` at the end of each row (right before `\\\\` or `\\end`)")
   )]
   RowLabelNotAtRowEnd {
     /// `\label` のソース位置
-    #[label("この \\label は行末にないか、引数が不正です")]
+    #[label("this `\\label` is not at the end of a row, or its argument is invalid")]
     span: SourceSpan,
   },
 
   /// 環境の本体に許可されていないコマンドが出現した場合
-  #[error("環境 {env} 内で許可されていないコマンドです: \\{name}")]
+  #[error("command `\\{name}` is not allowed in environment `{env}`")]
   #[diagnostic(
     code(frontend::eval::unexpected_command_in_environment),
-    help("環境 {env} の本体に書けるのは {expected} のみです")
+    help("the body of environment `{env}` may contain only {expected}")
   )]
   UnexpectedCommandInEnvironment {
     /// 環境名
@@ -530,15 +528,15 @@ pub(crate) enum EvalError {
     /// 許可されているコマンドの説明
     expected: String,
     /// コマンドのソース位置
-    #[label("このコマンドはここでは使用できません")]
+    #[label("command not allowed here")]
     span: SourceSpan,
   },
 
   /// 環境の本体に直接テキスト等のコンテンツが書かれた場合
-  #[error("環境 {env} 内に直接コンテンツを書くことはできません")]
+  #[error("content cannot be written directly in environment `{env}`")]
   #[diagnostic(
     code(frontend::eval::unexpected_content_in_environment),
-    help("環境 {env} の本体に書けるのは {expected} のみです")
+    help("the body of environment `{env}` may contain only {expected}")
   )]
   UnexpectedContentInEnvironment {
     /// 環境名
@@ -546,15 +544,15 @@ pub(crate) enum EvalError {
     /// 許可されているコマンドの説明
     expected: String,
     /// コンテンツのソース位置
-    #[label("このコンテンツはここでは使用できません")]
+    #[label("content not allowed here")]
     span: SourceSpan,
   },
 
   /// 環境内で 1 回しか使えないコマンドが複数回出現した場合
-  #[error("環境 {env} 内でコマンド \\{name} を複数回使用することはできません")]
+  #[error("command `\\{name}` cannot be used more than once in environment `{env}`")]
   #[diagnostic(
     code(frontend::eval::duplicate_command_in_environment),
-    help("環境 {env} には \\{name} を 1 回だけ書けます")
+    help("environment `{env}` may contain `\\{name}` only once")
   )]
   DuplicateCommandInEnvironment {
     /// 環境名
@@ -562,137 +560,143 @@ pub(crate) enum EvalError {
     /// 重複したコマンド名
     name: String,
     /// 2 回目のコマンドのソース位置
-    #[label("2 回目の使用です")]
+    #[label("second use")]
     span: SourceSpan,
   },
 
   /// `subfigure` 環境が `figure` の本体の直下以外に書かれた場合
-  #[error("環境 subfigure は figure の本体にだけ書けます")]
+  #[error("environment `subfigure` can only be written in the body of `figure`")]
   #[diagnostic(
     code(frontend::eval::subfigure_outside_figure),
-    help("subfigure を figure 環境の本体の直下に置いてください")
+    help("place `subfigure` directly in the body of a `figure` environment")
   )]
   SubfigureOutsideFigure {
     /// `subfigure` 環境のソース位置
-    #[label("figure の外です")]
+    #[label("outside `figure`")]
     span: SourceSpan,
   },
 
   /// `figure` の本体に `\image` と `subfigure` の両方が書かれた場合
-  #[error("figure の本体に \\image と subfigure を混在させることはできません")]
+  #[error("the body of `figure` cannot mix `\\image` and `subfigure`")]
   #[diagnostic(
     code(frontend::eval::figure_image_with_subfigures),
-    help("画像を 1 枚だけ置くなら \\image を、複数並べるなら各画像を subfigure で包んでください")
+    help("use `\\image` for a single image, or wrap each image in `subfigure` to place several")
   )]
   FigureImageWithSubfigures {
     /// 後から現れた側の種類の最初の要素のソース位置
-    #[label("ここで混在しています")]
+    #[label("mixed here")]
     span: SourceSpan,
   },
 
   /// 図全体の `\caption` が副図と副図の間に書かれた場合
-  #[error("図全体の \\caption が副図の間にあります")]
+  #[error("the `\\caption` of the whole figure is between subfigures")]
   #[diagnostic(
     code(frontend::eval::figure_caption_between_subfigures),
-    help("\\caption を最初の subfigure より前（図の上）か、最後の subfigure より後ろ（図の下）へ移してください")
+    help(
+      "move `\\caption` before the first `subfigure` (above the figure) or after the last `subfigure` (below the figure)"
+    )
   )]
   FigureCaptionBetweenSubfigures {
     /// `\caption` のソース位置
-    #[label("副図の間です")]
+    #[label("between subfigures")]
     span: SourceSpan,
   },
 
   /// 1 つの `figure` の中で副キャプションの位置（画像の上 / 下）が揃わない場合
-  #[error("副キャプションの位置（画像の上 / 下）が副図によって違います")]
+  #[error("subcaptions are placed on different sides (above / below the image) in different subfigures")]
   #[diagnostic(
     code(frontend::eval::subcaption_position_mixed),
-    help("1 つの figure の中では、副図の \\caption をすべて \\image の前か、すべて後ろに書いてください")
+    help("within one `figure`, write every subfigure `\\caption` either before its `\\image` or after it")
   )]
   SubcaptionPositionMixed {
     /// 最初の副キャプションと逆の位置にある最初の `\caption` のソース位置
-    #[label("最初の副キャプションと逆の位置です")]
+    #[label("opposite side from the first subcaption")]
     span: SourceSpan,
   },
 
   /// 副図を持たない `figure` に `per_row` が指定された場合
-  #[error("per_row は副図（subfigure）を並べる figure にだけ指定できます")]
+  #[error("`per_row` can only be set on a `figure` that arranges subfigures (`subfigure`)")]
   #[diagnostic(
     code(frontend::eval::per_row_without_subfigures),
-    help("per_row を外すか、画像を subfigure で包んでください")
+    help("remove `per_row`, or wrap the images in `subfigure`")
   )]
   PerRowWithoutSubfigures {
     /// `figure` 環境のソース位置
-    #[label("この figure に subfigure はありません")]
+    #[label("this `figure` has no `subfigure`")]
     span: SourceSpan,
   },
 
   /// 枠罫の持ち場（表の最初の `\head` 行・最初の本体行の上の境界）に `\row[separator=...]` を書いた場合
-  #[error("表の先頭行の上とヘッダ直後の境界には separator を置けません")]
+  #[error("`separator` cannot be placed above the first row of a table or right after the header")]
   #[diagnostic(
     code(frontend::eval::table_separator_on_frame_boundary),
     help(
-      "この境界の罫線は style.toml の [table]（outer_rule_thickness / rule_thickness）が決めます。separator を外してください"
+      "the rule at this boundary is set by `[table]` in style.toml (`outer_rule_thickness` / `rule_thickness`); remove `separator`"
     )
   )]
   TableSeparatorOnFrameBoundary {
     /// 行（`\row`）のソース位置
-    #[label("この行の上の境界は表の枠罫の持ち場です")]
+    #[label("the boundary above this row belongs to the frame rules of the table")]
     span: SourceSpan,
   },
 
   /// 枠罫の持ち場（表の最後の行・`\head` の最後の行の下の境界）に `\cell[rule_below]` を書いた場合
-  #[error("表の最後の行と \\head の最後の行のセルには rule_below を置けません")]
+  #[error("`rule_below` cannot be set on cells of the last row of a table or the last row of `\\head`")]
   #[diagnostic(
     code(frontend::eval::table_rule_below_on_frame_boundary),
     help(
-      "この境界の罫線は style.toml の [table]（outer_rule_thickness / rule_thickness）が決めます。rule_below を外してください"
+      "the rule at this boundary is set by `[table]` in style.toml (`outer_rule_thickness` / `rule_thickness`); remove `rule_below`"
     )
   )]
   TableRuleBelowOnFrameBoundary {
     /// セル（`\cell`）のソース位置
-    #[label("このセルの下の境界は表の枠罫の持ち場です")]
+    #[label("the boundary below this cell belongs to the frame rules of the table")]
     span: SourceSpan,
   },
 
   /// `\cell[rule_below]` の下の境界に、次の行の `\row[separator=...]` を重ねた場合
-  #[error("rule_below のセルの下の境界に、次の行の separator を重ねられません")]
+  #[error("the boundary below a `rule_below` cell cannot also take the `separator` of the next row")]
   #[diagnostic(
     code(frontend::eval::table_rule_below_with_separator),
-    help("部分罫か全幅の区切りのどちらか一方にしてください")
+    help("use either a partial rule or a full-width separator")
   )]
   TableRuleBelowWithSeparator {
     /// セル（`\cell`）のソース位置
-    #[label("このセルの下に部分罫を引きます")]
+    #[label("partial rule below this cell")]
     span: SourceSpan,
     /// 次の行（`\row`）のソース位置
-    #[label("この行の separator が同じ境界に区切りを置きます")]
+    #[label("the `separator` of this row is placed on the same boundary")]
     separator: SourceSpan,
   },
 
   /// 行結合に覆われる位置へ中身のある区画・`\cell` を書いた場合
-  #[error("行結合に覆われる位置には空の区画しか書けません")]
+  #[error("a slot covered by a row span must be empty")]
   #[diagnostic(
     code(frontend::eval::table_covered_slot_not_empty),
-    help("覆われる位置は & で区切った空の区画（空白・改行・コメントだけ）にしてください。\\cell{{}} も書けません")
+    help(
+      "make a covered slot an empty `&`-separated slot (only spaces, newlines or comments); `\\cell{{}}` is not allowed either"
+    )
   )]
   TableCoveredSlotNotEmpty {
     /// 区画（素の区画はそのセル、`\cell` はそのコマンド）のソース位置
-    #[label("この区画は上の行の結合セルに覆われています")]
+    #[label("this slot is covered by a spanning cell in a row above")]
     span: SourceSpan,
     /// 覆っている結合セルのソース位置
-    #[label("この結合セルが下の行のこの列を覆います")]
+    #[label("this spanning cell covers this column in the rows below")]
     cell: SourceSpan,
   },
 
   /// `rowspan` が同じ行群の残りの行数を超える場合
-  #[error("rowspan={row_span} が残りの行数（{remaining} 行）を超えています")]
+  #[error("rowspan={row_span} exceeds the number of remaining rows ({remaining})")]
   #[diagnostic(
     code(frontend::eval::table_row_span_overflow),
-    help("\\head の中の結合は \\head の最後の行まで、本体の結合は表の最後の行までです。\\head と本体はまたげません")
+    help(
+      "a span in `\\head` may reach the last row of `\\head`, and a span in the body the last row of the table; a span cannot cross between `\\head` and the body"
+    )
   )]
   TableRowSpanOverflow {
     /// セル（`\cell`）のソース位置
-    #[label("このセルの行結合")]
+    #[label("row span of this cell")]
     span: SourceSpan,
     /// 指定された結合数
     row_span: u32,
@@ -701,26 +705,26 @@ pub(crate) enum EvalError {
   },
 
   /// 行結合の内側の境界（結合の 2 行目以降の行の上）に `separator` を置いた場合
-  #[error("行結合の内側の境界には separator を置けません")]
+  #[error("`separator` cannot be placed on a boundary inside a row span")]
   #[diagnostic(
     code(frontend::eval::table_separator_inside_row_span),
-    help("区切りが結合セルを横切ります。separator を外すか、結合の範囲を変えてください")
+    help("the separator would cross a spanning cell; remove `separator` or change the extent of the span")
   )]
   TableSeparatorInsideRowSpan {
     /// 区切りを持つ行（`\row`）のソース位置
-    #[label("この行の上の境界は結合セルの内側です")]
+    #[label("the boundary above this row is inside a spanning cell")]
     span: SourceSpan,
     /// 境界をまたぐ最初の結合セルのソース位置
-    #[label("この結合セルが境界をまたぎます")]
+    #[label("this spanning cell crosses the boundary")]
     cell: SourceSpan,
   },
 
   /// 表の行のセル数（`column_span` 合計）が列数と一致しない場合
-  #[error("表の行のセル数が列数と一致しません（期待: {expected} 列、実際: {actual} 列）")]
+  #[error("number of cells in a table row does not match the number of columns (expected {expected}, found {actual})")]
   #[diagnostic(
     code(frontend::eval::table_row_cell_count_mismatch),
     help(
-      "`&` 区切りのセル数（\\cell[span=N] は N 列分）を columns / widths の列数に揃えてください。行結合に覆われる位置も空の区画 1 つ（1 列）と数えます"
+      "make the number of `&`-separated cells (`\\cell[span=N]` counts as N columns) match the number of columns in `columns` / `widths`; a slot covered by a row span counts as one empty slot (one column)"
     )
   )]
   TableRowCellCountMismatch {
@@ -729,15 +733,15 @@ pub(crate) enum EvalError {
     /// 実際のセル数（`column_span` 合計）
     actual: usize,
     /// 行（`\row`）のソース位置
-    #[label("この行のセル数が一致しません")]
+    #[label("cell count does not match in this row")]
     span: SourceSpan,
   },
 
   /// 表の columns と widths の指定数が一致しない場合
-  #[error("表の columns（{columns} 個）と widths（{widths} 個）の指定数が一致しません")]
+  #[error("`columns` has {} but `widths` has {}", entry_count(*.columns), entry_count(*.widths))]
   #[diagnostic(
     code(frontend::eval::table_columns_widths_mismatch),
-    help("columns と widths を両方指定する場合は同じ個数の空白区切りトークンにしてください")
+    help("when both `columns` and `widths` are given, use the same number of space-separated tokens")
   )]
   TableColumnsWidthsMismatch {
     /// columns のトークン数
@@ -745,28 +749,30 @@ pub(crate) enum EvalError {
     /// widths のトークン数
     widths: usize,
     /// 環境のソース位置
-    #[label("columns と widths の個数が一致しません")]
+    #[label("`columns` and `widths` differ in length")]
     span: SourceSpan,
   },
 
   /// `\cell` とその他の内容が 1 つのセル区画に混在した場合
-  #[error("\\cell コマンドとその他の内容を同じセル区画に混在させることはできません")]
+  #[error("`\\cell` cannot be mixed with other content in the same cell slot")]
   #[diagnostic(
     code(frontend::eval::table_cell_mixed_content),
-    help("特殊属性が必要なセルは区画全体を \\cell[...]{{...}} で書いてください（例: `\\cell[span=2]{{合計}} & 180`）")
+    help(
+      "for a cell that needs special attributes, write the whole slot as `\\cell[...]{{...}}` (e.g. `\\cell[span=2]{{Total}} & 180`)"
+    )
   )]
   TableCellMixedContent {
     /// 混在が検出されたセル区画のソース位置
-    #[label("\\cell と他の内容が混在しています")]
+    #[label("`\\cell` mixed with other content")]
     span: SourceSpan,
   },
 
   /// decimal 列の値のセル（本体行の span 1 のセル）の中身が数値要素の形でない場合
-  #[error("decimal 列のセルには数値（\\num / \\qty）しか書けません")]
+  #[error("a cell in a `decimal` column may contain only a number (`\\num` / `\\qty`)")]
   #[diagnostic(
     code(frontend::eval::table_decimal_cell),
     help(
-      "decimal 列の本体のセルは、空か、\\num{{…}} / \\qty{{…}}{{…}} 1 個（\\color[color=…]{{…}} で 1 段包むのは可）と、その直後に続く \\footnote / \\index だけです（例: `\\num{{-1.5}}`、`\\color[color=#cc0000]{{\\num{{0.25}}}}`、`\\qty{{9.81}}{{m.s^{{-2}}}}\\footnote{{概数}}`）。見出しは \\head に、列をまたぐ内容は \\cell[span=N]{{…}} に書いてください"
+      "a body cell in a `decimal` column must be empty, or contain one `\\num{{…}}` / `\\qty{{…}}{{…}}` (optionally wrapped once in `\\color[color=…]{{…}}`) followed only by `\\footnote` / `\\index` (e.g. `\\num{{-1.5}}`, `\\color[color=#cc0000]{{\\num{{0.25}}}}`, `\\qty{{9.81}}{{m.s^{{-2}}}}\\footnote{{approx.}}`); put headings in `\\head`, and content spanning columns in `\\cell[span=N]{{…}}`"
     )
   )]
   TableDecimalCell {
@@ -780,11 +786,11 @@ pub(crate) enum EvalError {
   /// 書体コマンド（12 装飾・数式の字体コマンド）の引数に、その書体が届く要素が 1 つも無い場合
   ///
   /// どの style でも書体コマンドを外した書き方と同じ出力になる、同じ結果への第 2 の書き方。
-  #[error("{name} の書体が届く字が引数にありません")]
+  #[error("the argument of `{name}` has no character for the typeface to apply to")]
   #[diagnostic(
     code(frontend::eval::ineffective_typeface),
     help(
-      "書体コマンドを外してください。数値・単位・量の書体は style.toml の [quantity].typeface が決め、\\code は等幅に固定です。書体を組み合わせるなら \\sansbold・\\mathsansbold のような 1 つのコマンドで書いてください"
+      "remove the typeface command; the typeface of numbers, units and quantities is set by `[quantity].typeface` in style.toml, and `\\code` is always monospace; to combine typefaces, use a single command such as `\\sansbold` or `\\mathsansbold`"
     )
   )]
   IneffectiveTypeface {
@@ -800,10 +806,10 @@ pub(crate) enum EvalError {
   /// `\color` の引数に、その色が届く要素が 1 つも無い場合
   ///
   /// どの style でも `\color` を外した書き方と同じ出力になる、同じ結果への第 2 の書き方。
-  #[error("\\color の色が届く字が引数にありません")]
+  #[error("the argument of `\\color` has no character for the color to apply to")]
   #[diagnostic(
     code(frontend::eval::ineffective_color),
-    help("\\color を外してください。内側の \\color は外側の色を上書きします")
+    help("remove `\\color`; an inner `\\color` overrides the outer color")
   )]
   IneffectiveColor {
     /// `\color` 呼び出しのソース位置
@@ -814,24 +820,24 @@ pub(crate) enum EvalError {
   },
 
   /// `\image` のパスの拡張子が対応形式のどれでもない場合
-  #[error("画像ファイルの拡張子が未対応です: {path}")]
+  #[error("unsupported image file extension: `{path}`")]
   #[diagnostic(
     code(frontend::eval::unsupported_image_format),
-    help("対応形式は PNG (.png)、JPEG (.jpg / .jpeg)、SVG (.svg)、PDF (.pdf) です。")
+    help("supported formats are PNG (.png), JPEG (.jpg / .jpeg), SVG (.svg) and PDF (.pdf)")
   )]
   UnsupportedImageFormat {
     /// 画像ファイルのパス（ソースの字面）
     path: String,
     /// `\image` コマンドのソース位置
-    #[label("この画像です")]
+    #[label("this image")]
     span: SourceSpan,
   },
 
   /// `\image` の任意引数が、拡張子が宣言する形式に効かない場合
-  #[error("{format} の画像には任意引数 `{key}` を指定できません")]
+  #[error("optional argument `{key}` cannot be used for {format} images")]
   #[diagnostic(
     code(frontend::eval::image_option_not_applicable),
-    help("`{key}` は {applies_to} の画像にだけ効きます。この \\image から外してください。")
+    help("`{key}` only applies to {applies_to} images; remove it from this `\\image`")
   )]
   ImageOptionNotApplicable {
     /// 効かない任意引数のキー
@@ -841,19 +847,25 @@ pub(crate) enum EvalError {
     /// そのキーが効く形式の表示用文字列
     applies_to: String,
     /// `\image` コマンドのソース位置
-    #[label("この画像です")]
+    #[label("this image")]
     span: SourceSpan,
   },
 
   /// 表のセル内に強制改行（`\\`）が出現した場合
-  #[error("表のセル内では強制改行 \\\\ を使用できません")]
+  #[error("forced line break `\\\\` cannot be used in a table cell")]
   #[diagnostic(
     code(frontend::eval::line_break_in_table_cell),
-    help("セル内の改行は現在サポートされていません。行を分けるか内容を短くしてください")
+    help("line breaks in cells are not supported yet; split the row or shorten the content")
   )]
   LineBreakInTableCell {
     /// 強制改行を含む行（`\row`）のソース位置
-    #[label("この行のセルに \\\\ が含まれています")]
+    #[label("this cell in the row contains `\\\\`")]
     span: SourceSpan,
   },
+}
+
+/// 表の指定のトークン数 `count` を、単複を合わせた `1 entry` / `N entries` の形にする
+fn entry_count(count: usize) -> String {
+  let noun = if count == 1 { "entry" } else { "entries" };
+  return format!("{count} {noun}");
 }

@@ -43,7 +43,7 @@ pub(super) fn table(view: &EnvironmentView<'_>, ctx: &EvalContext<'_>, opts: &Op
   if body.head.is_empty() && body.rows.is_empty() {
     return Err(EvalError::MissingEnvironmentArgument {
       name: "table".to_string(),
-      expected: "\\row コマンド".to_string(),
+      expected: "`\\row` commands".to_string(),
       span: view.span().into(),
     });
   }
@@ -472,6 +472,15 @@ mod tests {
   }
 
   #[test]
+  fn columns_widths_mismatch_counts_entries_in_singular_and_plural() {
+    let source = r"\begin{table}[columns=left right, widths=auto]\row{A & B}\end{table}";
+
+    let error = eval_table(source).expect_err("columns と widths の数が違えば失敗する");
+
+    assert_eq!(error.to_string(), "`columns` has 2 entries but `widths` has 1 entry");
+  }
+
+  #[test]
   fn table_rejects_unknown_align_keyword() {
     let source = r"\begin{table}[columns=l r]\row{A & B}\end{table}";
     let result = eval_table(source);
@@ -568,7 +577,7 @@ mod tests {
 
     assert!(
       matches!(result, Err(EvalError::UnexpectedCommandInEnvironment { ref name, ref expected, .. })
-        if name == "bold" && expected == "\\head の中の \\row"),
+        if name == "bold" && expected == "`\\row` inside `\\head`"),
       "{result:?}"
     );
   }
@@ -805,6 +814,6 @@ mod tests {
     assert!(label("1.5").contains(r"\num{…}"));
     assert!(label(r"1.5\footnote{x}").contains(r"\num{…}"), "脚注マークの前の裸の数字も案内する");
     assert!(label(r"$\num{1.5}$").contains('$'));
-    assert!(label("abc").contains("decimal 列の値"));
+    assert!(label("abc").contains("value of a `decimal` column"));
   }
 }

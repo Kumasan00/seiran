@@ -18,10 +18,11 @@ use crate::{
 };
 
 /// 構文から外れた要素の既定の label
-const OUTSIDE_GRAMMAR: &str = "ここで単位の書き方から外れています";
+const OUTSIDE_GRAMMAR: &str = "the unit syntax breaks here";
 
 /// `\unit` の署名（引数は外側によらず数式として読む。本文の機能コマンドと数式の語彙が共有する）
-pub(in crate::frontend::evaluator) const SIGNATURE: Signature<1> = Signature::new([ArgMode::Math], "1 個（単位）", &[]);
+pub(in crate::frontend::evaluator) const SIGNATURE: Signature<1> =
+  Signature::new([ArgMode::Math], "one argument (a unit)", &[]);
 
 /// 引数ノード `arg` を単位の文法で読み、語彙で検証した因子の列（空でない、ソース順）を返す
 ///
@@ -34,7 +35,7 @@ pub(in crate::frontend::evaluator) fn unit_factors_arg(
 ) -> Result<Vec<UnitFactor>, EvalError> {
   let items = arg_items(source, arg)?;
   if items.is_empty() {
-    return Err(syntax(arg.span, "単位がありません"));
+    return Err(syntax(arg.span, "no unit"));
   }
   let factors = read_factors(source, &items)?;
   for (factor, span) in &factors {
@@ -76,7 +77,7 @@ fn arg_items<'a>(source: &str, arg: &'a CstNode<'a>) -> Result<Vec<Item<'a>>, Ev
           Item::Other(token.span, OUTSIDE_GRAMMAR)
         }),
         TokenKind::LBrace | TokenKind::RBrace | TokenKind::Comment => {},
-        TokenKind::Whitespace | TokenKind::Newline => items.push(Item::Other(token.span, "空白は書けません")),
+        TokenKind::Whitespace | TokenKind::Newline => items.push(Item::Other(token.span, "spaces are not allowed")),
         TokenKind::VerbatimText
         | TokenKind::Comma
         | TokenKind::Equals
@@ -140,7 +141,7 @@ fn read_factors(source: &str, items: &[Item<'_>]) -> Result<Vec<(UnitFactor, Spa
     match item {
       Item::Char('.', span) => {
         let Some(range) = symbol_span.take() else {
-          return Err(syntax(*span, "`.` の前に単位がありません"));
+          return Err(syntax(*span, "no unit before `.`"));
         };
         factors.push((
           UnitFactor {
@@ -151,10 +152,12 @@ fn read_factors(source: &str, items: &[Item<'_>]) -> Result<Vec<(UnitFactor, Spa
         ));
         last_separator = Some(*span);
       },
-      Item::Char('/', span) => return Err(syntax(*span, "`/` は使えません。分母は負の指数で書きます")),
+      Item::Char('/', span) => {
+        return Err(syntax(*span, "`/` is not allowed; write a denominator with a negative exponent"));
+      },
       Item::Char(ch, span) => {
         if exponent.is_some() {
-          return Err(syntax(*span, "指数の後には `.` が要ります"));
+          return Err(syntax(*span, "`.` is required after an exponent"));
         }
         symbol.push(*ch);
         symbol_span = Some(symbol_span.map_or(*span, |range| return Span::new(range.start, span.end)));
@@ -163,10 +166,10 @@ fn read_factors(source: &str, items: &[Item<'_>]) -> Result<Vec<(UnitFactor, Spa
         let caret = node.span;
         let caret = Span::new(caret.start, caret.start + 1);
         if symbol_span.is_none() {
-          return Err(syntax(caret, "`^` の前に単位がありません"));
+          return Err(syntax(caret, "no unit before `^`"));
         }
         if exponent.is_some() {
-          return Err(syntax(caret, "指数は 1 つの単位に 1 回までです"));
+          return Err(syntax(caret, "a unit can have at most one exponent"));
         }
         exponent = Some(read_exponent(source, node)?);
       },
@@ -175,7 +178,7 @@ fn read_factors(source: &str, items: &[Item<'_>]) -> Result<Vec<(UnitFactor, Spa
   }
   let Some(range) = symbol_span else {
     let at = last_separator.expect("要素の列は空でなく、区切り以外の要素はどれも記号を足すか呼び元へ誤りを返す");
-    return Err(syntax(at, "`.` の後に単位がありません"));
+    return Err(syntax(at, "no unit after `.`"));
   };
   factors.push((UnitFactor { symbol, exponent }, range));
   return Ok(factors);
@@ -191,7 +194,7 @@ fn read_exponent(source: &str, node: &CstNode<'_>) -> Result<String, EvalError> 
   for child in node.children {
     match child {
       CstElement::Token(token) if matches!(token.kind, TokenKind::Whitespace | TokenKind::Newline) => {
-        return Err(syntax(token.span, "空白は書けません"));
+        return Err(syntax(token.span, "spaces are not allowed"));
       },
       CstElement::Token(_) => {},
       CstElement::Node(inner) => group = Some(*inner),
@@ -209,7 +212,7 @@ fn read_exponent(source: &str, node: &CstNode<'_>) -> Result<String, EvalError> 
       CstElement::Token(token) => match token.kind {
         TokenKind::Text => digits.push_str(token.text(source)),
         TokenKind::LBrace | TokenKind::RBrace | TokenKind::Comment => {},
-        TokenKind::Whitespace | TokenKind::Newline => return Err(syntax(token.span, "空白は書けません")),
+        TokenKind::Whitespace | TokenKind::Newline => return Err(syntax(token.span, "spaces are not allowed")),
         _ => return Err(invalid()),
       },
       CstElement::Node(_) => return Err(invalid()),
@@ -422,7 +425,7 @@ mod tests {
   fn unit_is_rejected_inside_math_text() {
     assert!(matches!(
       eval_error("$\\text{\\unit{m}}$"),
-      EvalError::UnsupportedInMathText { ref what, .. } if what == "\\unit"
+      EvalError::UnsupportedInMathText { ref what, .. } if what == "`\\unit`"
     ));
   }
 

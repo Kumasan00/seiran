@@ -33,7 +33,7 @@ impl From<Color> for [u8; 3] {
 
 /// [`Color`] の文字列パース失敗を表すエラー。
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
-#[error("色は `#rrggbb` 形式の 16 進表記で指定してください: {input:?}")]
+#[error("color must be a hex value in the form `#rrggbb` (got {input:?})")]
 pub struct ParseColorError {
   /// パースに失敗した入力文字列。
   input: String,
@@ -144,6 +144,6 @@ mod tests {
   fn from_str_error_message_names_expected_format() {
     let err = "cc9966".parse::<Color>().unwrap_err();
 
-    assert_eq!(err.to_string(), "色は `#rrggbb` 形式の 16 進表記で指定してください: \"cc9966\"");
+    assert_eq!(err.to_string(), "color must be a hex value in the form `#rrggbb` (got \"cc9966\")");
   }
 }

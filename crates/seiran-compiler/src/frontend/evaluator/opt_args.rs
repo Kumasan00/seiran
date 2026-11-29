@@ -377,12 +377,15 @@ fn invalid(name: &str, key: &str, expected: OptType, span: miette::SourceSpan) -
   };
 }
 
-/// 許可キー一覧の表示用文字列を生成する
+/// 許可キー一覧を、単複を合わせた `allowed keys: `k` = 型, …` の表示用文字列にする（キーが無ければその旨の 1 文）
 fn format_expected(schema: &[OptDecl]) -> String {
-  if schema.is_empty() {
-    return "（このコマンド/環境は任意引数を受け付けません）".to_string();
-  }
-  return schema.iter().map(|decl| format!("{}: {}", decl.name, decl.ty)).join(", ");
+  let noun = match schema.len() {
+    0 => return "this command or environment takes no optional arguments".to_owned(),
+    1 => "key",
+    _ => "keys",
+  };
+  let keys = schema.iter().map(|decl| return format!("`{}` = {}", decl.name, decl.ty)).join(", ");
+  return format!("allowed {noun}: {keys}");
 }
 
 #[cfg(test)]
@@ -604,12 +607,22 @@ mod tests {
     const LABEL: OptKey<String> = string("label");
     const WIDTH: OptKey<Length> = length("width");
 
-    assert_eq!(format_expected(&[LABEL.decl(), WIDTH.decl()]), "label: string, width: length (pt/mm/cm)");
+    assert_eq!(
+      format_expected(&[LABEL.decl(), WIDTH.decl()]),
+      "allowed keys: `label` = string, `width` = length (pt/mm/cm)"
+    );
+  }
+
+  #[test]
+  fn format_expected_reads_one_key_in_the_singular() {
+    const LABEL: OptKey<String> = string("label");
+
+    assert_eq!(format_expected(&[LABEL.decl()]), "allowed key: `label` = string");
   }
 
   #[test]
   fn format_expected_indicates_no_keys_when_empty() {
-    assert_eq!(format_expected(&[]), "（このコマンド/環境は任意引数を受け付けません）");
+    assert_eq!(format_expected(&[]), "this command or environment takes no optional arguments");
   }
 
   #[test]

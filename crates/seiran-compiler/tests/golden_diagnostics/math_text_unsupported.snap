@@ -4,12 +4,12 @@ expression: rendered
 ---
 frontend::eval::unsupported_in_math_text
 
-  × \text の引数では使用できません: \bold
+  × `\bold` cannot be used in the argument of `\text`
    ╭─[tests/text/diagnostics/math_text_unsupported.sei:3:49]
  2 │ 
  3 │ 数式の文章に装飾は書けない: $\text{\bold{if}}$。
    ·                                    ────┬────
-   ·                                        ╰── この要素は \text の中では使用できません
+   ·                                        ╰── not allowed inside `\text`
    ╰────
-  help: \text の引数は数式ではなく文章として読みます。書けるのは字・空白・エスケープと記号コマンド
-        （\alpha 等）だけです
+  help: the argument of `\text` is read as text, not math; it may contain only characters, spaces,
+        escapes and symbol commands (such as `\alpha`)

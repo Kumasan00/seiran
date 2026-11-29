@@ -7,11 +7,8 @@ use thiserror::Error;
 #[derive(Debug, Error, Diagnostic)]
 pub(super) enum WriteError {
   /// 出力ディレクトリの作成エラー
-  #[error("出力ディレクトリを作成できませんでした: {path}")]
-  #[diagnostic(
-    code(cli::create_output_dir),
-    help("親ディレクトリが存在し、書き込み権限があることを確認してください。")
-  )]
+  #[error("failed to create output directory `{path}`")]
+  #[diagnostic(code(cli::create_output_dir), help("check that the parent directory exists and is writable"))]
   CreateOutputDir {
     /// 出力ディレクトリのパス
     path: String,
@@ -21,8 +18,8 @@ pub(super) enum WriteError {
   },
 
   /// PDF ファイルの書き込みエラー
-  #[error("PDF ファイルの保存に失敗しました: {path}")]
-  #[diagnostic(code(cli::write_pdf), help("出力ディレクトリが存在し、書き込み権限があることを確認してください。"))]
+  #[error("failed to save PDF file `{path}`")]
+  #[diagnostic(code(cli::write_pdf), help("check that the output directory exists and is writable"))]
   WritePdf {
     /// 出力パス
     path: String,
@@ -32,10 +29,12 @@ pub(super) enum WriteError {
   },
 
   /// ログの出力先と PDF の保存先の衝突
-  #[error("PDF の保存先がログファイルの出力先と同じです: {path}")]
+  #[error("the PDF would be saved to the same path as the log file: `{path}`")]
   #[diagnostic(
     code(cli::log_path_collision),
-    help("--log-file には成果物と別のパスを指定してください（保存すればログが失われ、記録すれば PDF が壊れます）。")
+    help(
+      "give `--log-file` a path different from the output (saving would lose the log, and logging would corrupt the PDF)"
+    )
   )]
   LogPathCollision {
     /// 衝突した保存先のパス
@@ -43,12 +42,10 @@ pub(super) enum WriteError {
   },
 
   /// 出力先パスの解決エラー（PDF の保存先・ログの出力先のどちらでも起きうる）
-  #[error("パスを解決できませんでした: {path}")]
+  #[error("failed to resolve path `{path}`")]
   #[diagnostic(
     code(cli::resolve_output_path),
-    help(
-      "--log-file の出力先と PDF の出力先ディレクトリの両方について、存在し読み取り権限があることを確認してください。"
-    )
+    help("check that both the `--log-file` destination and the PDF output directory exist and are readable")
   )]
   ResolveOutputPath {
     /// 解決できなかったパス

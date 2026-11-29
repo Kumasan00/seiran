@@ -4,13 +4,13 @@ expression: rendered
 ---
 project::config::parse_toml
 
-  × 設定ファイルの TOML 解析に失敗しました
+  × failed to parse configuration file as TOML
   ╰─▶ unclosed array, expected `]`
       
    ╭─[diagnostics/config.toml:1:19]
  1 │ sources = ["a.sei"
    ·                   ▲
-   ·                   ╰── ここ
+   ·                   ╰── here
    ╰────
-  help: TOML の構文とキー名を確認してください。使えないキー（廃止されたキーを含む）は削除してくだ
-        さい。
+  help: check the TOML syntax and key names; remove keys that are not supported, including removed
+        ones

@@ -1,0 +1,6 @@
+\section{日本語の画像パス}
+
+\begin{figure}[label=fig:missing]
+\image[width=80mm]{./図版/未作成.png}
+\caption{まだ作っていない図}
+\end{figure}

@@ -1,0 +1,9 @@
+---
+source: crates/seiran-compiler/src/compiler/diagnostics.rs
+expression: rendered
+---
+typeset::image::read_image
+
+  × failed to read image file `./図版/未作成.png`
+  ╰─▶ path is not registered in the project
+  help: check the image file path and read permission

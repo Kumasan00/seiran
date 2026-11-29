@@ -19,10 +19,10 @@ use crate::{
 #[derive(Error, Debug, Diagnostic)]
 enum ScriptLangsError {
   /// GSUB テーブルの取得エラー
-  #[error("GSUB テーブルが見つからないか、無効です: {path}")]
+  #[error("GSUB table is missing or invalid: `{path}`")]
   #[diagnostic(
     code(cli::script_langs::gsub_error),
-    help("このフォントには GSUB（グリフ置換）テーブルが含まれていない可能性があります。")
+    help("this font may not contain a GSUB (glyph substitution) table")
   )]
   Gsub {
     /// ファイルパス
@@ -33,10 +33,10 @@ enum ScriptLangsError {
   },
 
   /// GPOS テーブルの取得エラー
-  #[error("GPOS テーブルが見つからないか、無効です: {path}")]
+  #[error("GPOS table is missing or invalid: `{path}`")]
   #[diagnostic(
     code(cli::script_langs::gpos_error),
-    help("このフォントには GPOS（グリフ位置調整）テーブルが含まれていない可能性があります。")
+    help("this font may not contain a GPOS (glyph positioning) table")
   )]
   Gpos {
     /// ファイルパス
@@ -47,10 +47,10 @@ enum ScriptLangsError {
   },
 
   /// Feature リストの取得エラー
-  #[error("{table_name} テーブルから Feature リストの取得に失敗しました: {path}")]
+  #[error("failed to get the feature list from the {table_name} table: `{path}`")]
   #[diagnostic(
     code(cli::script_langs::feature_list_error),
-    help("{table_name} テーブルの構造が破損している可能性があります。フォントファイルを検証してください。")
+    help("the structure of the {table_name} table may be corrupted; validate the font file")
   )]
   FeatureList {
     /// ファイルパス
@@ -63,10 +63,10 @@ enum ScriptLangsError {
   },
 
   /// Script リストの取得エラー
-  #[error("{table_name} テーブルから Script リストの取得に失敗しました: {path}")]
+  #[error("failed to get the script list from the {table_name} table: `{path}`")]
   #[diagnostic(
     code(cli::script_langs::script_list_error),
-    help("{table_name} テーブルの構造が破損している可能性があります。フォントファイルを検証してください。")
+    help("the structure of the {table_name} table may be corrupted; validate the font file")
   )]
   ScriptList {
     /// ファイルパス
@@ -79,10 +79,10 @@ enum ScriptLangsError {
   },
 
   /// Feature の取得エラー
-  #[error("インデックス {index} の Feature の取得に失敗しました: {path}")]
+  #[error("failed to get the feature at index {index}: `{path}`")]
   #[diagnostic(
     code(cli::script_langs::feature_error),
-    help("Feature テーブルエントリが無効である可能性があります。Feature リストのインデックスが範囲外かもしれません。")
+    help("the feature table entry may be invalid; the index in the feature list may be out of range")
   )]
   Feature {
     /// ファイルパス
@@ -95,10 +95,10 @@ enum ScriptLangsError {
   },
 
   /// Feature Parameters の取得エラー
-  #[error("Feature '{feature_tag}' のパラメータの取得に失敗しました: {path}")]
+  #[error("failed to get the parameters of feature `{feature_tag}`: `{path}`")]
   #[diagnostic(
     code(cli::script_langs::feature_params_error),
-    help("Feature パラメータ構造が破損している可能性があります。")
+    help("the feature parameter structure may be corrupted")
   )]
   FeatureParams {
     /// ファイルパス
@@ -239,7 +239,7 @@ fn script_lines(
   let subtable = match script_record.script(scripts.offset_data()) {
     Ok(subtable) => subtable,
     Err(source) => {
-      lines.push(format!("    (Script サブテーブルの読み取りに失敗しました: {source})"));
+      lines.push(format!("    (failed to read the Script subtable: {source})"));
       return Ok(lines);
     },
   };
@@ -253,7 +253,7 @@ fn script_lines(
         lines.push(format!("    Default Language System: {feature_tags:?}"));
       },
       Err(source) => {
-        lines.push(format!("    (既定 Language System の読み取りに失敗しました: {source})"));
+        lines.push(format!("    (failed to read the default Language System: {source})"));
       },
     }
   }
@@ -268,7 +268,7 @@ fn script_lines(
         lines.push(format!("    {lang_tag}: {feature_tags:?}"));
       },
       Err(source) => {
-        lines.push(format!("    {lang_tag}: (Language System の読み取りに失敗しました: {source})"));
+        lines.push(format!("    {lang_tag}: (failed to read the Language System: {source})"));
       },
     }
   }
@@ -451,7 +451,7 @@ mod tests {
     assert_eq!(lines.len(), 2, "script タグの行と失敗を伝えるマーカー行の 2 行が出るはず");
     assert_eq!(lines[0], "  Script: latn");
     assert!(
-      lines[1].starts_with("    (Script サブテーブルの読み取りに失敗しました:"),
+      lines[1].starts_with("    (failed to read the Script subtable:"),
       "黙って飛ばさず読み取り失敗を出力に残すはず: {}",
       lines[1]
     );
@@ -468,7 +468,7 @@ mod tests {
 
     assert_eq!(lines.len(), 2, "既定 Language System の失敗も 1 行として残るはず");
     assert!(
-      lines[1].starts_with("    (既定 Language System の読み取りに失敗しました:"),
+      lines[1].starts_with("    (failed to read the default Language System:"),
       "打ち切らずマーカー行にするはず: {}",
       lines[1]
     );
@@ -484,7 +484,7 @@ mod tests {
     assert_eq!(lines.len(), 3, "script タグの行と言語 2 件の行が出るはず");
     assert_eq!(lines[1], "    JAN : [\"liga\"]", "読めた言語は一覧に出る");
     assert!(
-      lines[2].starts_with("    TRK : (Language System の読み取りに失敗しました:"),
+      lines[2].starts_with("    TRK : (failed to read the Language System:"),
       "読めなかった言語はタグ付きのマーカー行になるはず: {}",
       lines[2]
     );

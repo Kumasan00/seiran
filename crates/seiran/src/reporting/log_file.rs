@@ -257,10 +257,10 @@ fn parent_to_create(path: &Path) -> Option<&Path> {
 #[derive(Debug, Error, Diagnostic)]
 pub(crate) enum LogFileError {
   /// ログファイルの親ディレクトリの作成エラー
-  #[error("ログファイルの出力先ディレクトリを作成できませんでした: {path}")]
+  #[error("failed to create the directory for log file `{path}`")]
   #[diagnostic(
     code(cli::create_log_dir),
-    help("--log-file のパスと、その親ディレクトリの書き込み権限を確認してください。")
+    help("check the `--log-file` path and the write permission of its parent directory")
   )]
   CreateLogDir {
     /// 親ディレクトリのパス
@@ -271,10 +271,10 @@ pub(crate) enum LogFileError {
   },
 
   /// 既に存在するパスへのログ出力の拒否
-  #[error("ログファイルの出力先が既に存在します: {path}")]
+  #[error("log file path already exists: `{path}`")]
   #[diagnostic(
     code(cli::log_file_exists),
-    help("--log-file には毎回新しいパスを指定してください（既存のパスは上書きしません）。")
+    help("give `--log-file` a new path each time (an existing path is never overwritten)")
   )]
   AlreadyExists {
     /// 指定されたログファイルのパス
@@ -282,10 +282,12 @@ pub(crate) enum LogFileError {
   },
 
   /// ログファイルのオープンエラー
-  #[error("ログファイルを開けませんでした: {path}")]
+  #[error("failed to open log file `{path}`")]
   #[diagnostic(
     code(cli::open_log_file),
-    help("--log-file の書き込み権限と、出力先の状態（ディスク容量・ファイルシステムの制約等）を確認してください。")
+    help(
+      "check the write permission of `--log-file` and the state of its destination (disk space, file system limits, etc.)"
+    )
   )]
   Open {
     /// ログファイルのパス

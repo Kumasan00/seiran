@@ -47,11 +47,11 @@ pub(super) enum Generated {
 impl fmt::Display for Generated {
   fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
     return formatter.write_str(match self {
-      Generated::Bibliography => "参考文献",
-      Generated::FrontMatter => "表題ページ",
-      Generated::Toc => "目次",
-      Generated::Index => "索引",
-      Generated::RunningContent => "走り文",
+      Generated::Bibliography => "the bibliography",
+      Generated::FrontMatter => "the title page",
+      Generated::Toc => "the table of contents",
+      Generated::Index => "the index",
+      Generated::RunningContent => "the running heads",
     });
   }
 }
@@ -217,19 +217,19 @@ fn tried_candidates(configs: &FontConfigs, font_type: FontType) -> String {
 
 /// 実体 `face`（パス `font_path`）を `font_configs.<実体> = <パス>` の形にする
 fn tried_face(face: FontFace, font_path: &ProjectPath) -> String {
-  return format!("font_configs.{face} = {}", font_path.as_ref().display());
+  return format!("`font_configs.{face} = {}`", font_path.as_ref().display());
 }
 
 /// 本文の枠のどの候補にも字形が無い字を組んだ箇所
 #[derive(Debug, Error, Diagnostic)]
 #[error(
-  "{slot} のどの候補にも「{cluster}」({}) のグリフがありません{}",
+  "no candidate of `{slot}` has a glyph for `{cluster}` ({}){}",
   code_points(.cluster),
   generated_note(*.generated)
 )]
 #[diagnostic(
   code(typeset::font::missing_glyph),
-  help("config.toml の候補（{tried}）はどれもこの字を持っていません。この字を持つフォントを候補に足してください。")
+  help("none of the candidates in config.toml ({tried}) has this character; add a font that has it to the candidates")
 )]
 pub(crate) struct MissingGlyph {
   /// 組んだ枠の TOML キー
@@ -243,17 +243,17 @@ pub(crate) struct MissingGlyph {
   /// 要素が帰属するソース。生成内容は `None`
   source_id: Option<SourceId>,
   /// 要素の開始位置（`source_id` と同時に `None`）
-  #[label("この要素で使っています")]
+  #[label("used in this element")]
   span: Option<SourceSpan>,
 }
 
 /// 書字方向が先頭の候補の実効方向と異なるため、代替に使えなかった候補
 #[derive(Debug, Error, Diagnostic)]
-#[error("{face} の direction が {primary} の進行方向と異なるため、代替の候補として使えません{}", generated_note(*.generated))]
+#[error("the direction of `{face}` differs from the writing direction of `{primary}`, so it cannot be used as a fallback candidate{}", generated_note(*.generated))]
 #[diagnostic(
   code(typeset::font::fallback_direction),
   help(
-    "代替の候補は先頭の候補の進行方向で組みます。config.toml の font_configs.{face} の direction を外すか、{primary} と同じ方向にしてください。"
+    "fallback candidates are set in the writing direction of the first candidate; remove `direction` from `font_configs.{face}` in config.toml, or make it the same as that of `{primary}`"
   )
 )]
 pub(crate) struct FallbackDirectionMismatch {
@@ -266,14 +266,14 @@ pub(crate) struct FallbackDirectionMismatch {
   /// 要素が帰属するソース。生成内容は `None`
   source_id: Option<SourceId>,
   /// 要素の開始位置（`source_id` と同時に `None`）
-  #[label("この要素の字を組むために試しました")]
+  #[label("tried to set the characters of this element")]
   span: Option<SourceSpan>,
 }
 
 /// 異体字列をどの候補も持たないため、基底の字形で組んだ箇所（本文の枠と数式フォントで共用）
 #[derive(Debug, Error, Diagnostic)]
 #[error(
-  "異体字列「{cluster}」({}) の字形がどの候補にも無いため、基底の字形を {used} で組みました{}",
+  "no candidate has a glyph for the variation sequence `{cluster}` ({}), so the base glyph was set with `{used}`{}",
   code_points(.cluster),
   generated_note(*.generated)
 )]
@@ -281,7 +281,7 @@ pub(crate) struct FallbackDirectionMismatch {
   code(typeset::font::variation_sequence),
   severity(Warning),
   help(
-    "config.toml の候補（{tried}）はどれもこの異体字列を持っていません。異体字の字形が必要なら、この異体字列を持つフォントを候補に足してください。"
+    "none of the candidates in config.toml ({tried}) has this variation sequence; if the variant glyph is needed, add a font that has it to the candidates"
   )
 )]
 pub(crate) struct VariationSequenceFallback {
@@ -296,7 +296,7 @@ pub(crate) struct VariationSequenceFallback {
   /// 要素が帰属するソース。生成内容は `None`
   source_id: Option<SourceId>,
   /// 要素の開始位置（`source_id` と同時に `None`）
-  #[label("この要素で使っています")]
+  #[label("used in this element")]
   span: Option<SourceSpan>,
 }
 
@@ -333,17 +333,15 @@ fn code_points(cluster: &str) -> String {
 
 /// 生成内容の文言の注記（要素なら空）
 fn generated_note(generated: Option<Generated>) -> String {
-  return generated.map_or_else(String::new, |generated| return format!("（{generated}が生成した文字列）"));
+  return generated.map_or_else(String::new, |generated| return format!(" (in text generated for {generated})"));
 }
 
 /// 数式フォントに基本の字形が無い字を数式で使った箇所
 #[derive(Debug, PartialEq, Eq, Error, Diagnostic)]
-#[error("数式フォントに {glyph} (U+{:04X}) のグリフがありません", u32::from(*.glyph))]
+#[error("the math font has no glyph for `{glyph}` (U+{:04X})", u32::from(*.glyph))]
 #[diagnostic(
   code(typeset::math::missing_glyph),
-  help(
-    "config.toml の `math` のフォント（{font_path}）はこの字を持っていません。この字を持つ数式フォントを指定してください。"
-  )
+  help("the `math` font in config.toml (`{font_path}`) does not have this character; use a math font that has it")
 )]
 pub(crate) struct MissingMathGlyph {
   /// 数式フォントで組もうとした字（数式用英数字は写した後の字）
@@ -380,11 +378,11 @@ impl MissingMathGlyph {
 ///
 /// 原因（枠の第 1 候補の指標の欠落）も直し方も 1 つなので、同じソースの箇所は 1 診断のラベルとして並べる。
 #[derive(Debug, Error, Diagnostic)]
-#[error("{face} のフォントに上付きの指標（OS/2 の ySuperscriptYSize）がありません")]
+#[error("the font for `{face}` has no superscript metrics (`ySuperscriptYSize` in OS/2)")]
 #[diagnostic(
   code(typeset::quantity::missing_superscript_metrics),
   help(
-    "style.toml の [quantity].typeface は数値・単位の指数を {face} のフォント（{font_path}）の OS/2 の上付きの指標で組みます。正の ySuperscriptYSize を持つフォントを第 1 候補にするか、typeface を math にしてください。"
+    "`[quantity].typeface` in style.toml sets exponents of numbers and units with the OS/2 superscript metrics of the font for `{face}` (`{font_path}`); make a font with a positive `ySuperscriptYSize` the first candidate, or set `typeface` to `math`"
   )
 )]
 pub(crate) struct MissingSuperscriptMetrics {
@@ -407,7 +405,10 @@ impl MissingSuperscriptMetrics {
       labels: spans
         .iter()
         .map(|&span| {
-          return LabeledSpan::new_with_span(Some("この数値・単位の指数を上付きで組めません".to_string()), span);
+          return LabeledSpan::new_with_span(
+            Some("cannot set the exponent of this number or unit as a superscript".to_string()),
+            span,
+          );
         })
         .collect(),
       source_id,

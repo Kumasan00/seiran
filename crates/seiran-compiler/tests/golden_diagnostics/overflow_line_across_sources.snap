@@ -4,13 +4,13 @@ expression: rendered
 ---
 typeset::overflow::line
 
-  ⚠ 1 ページの行「aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa…」が横に 235.3pt はみ出したまま配置しま
-  │ した
+  ⚠ line `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa…` on page 1 overflows horizontally by 235.3pt;
+  │ placed as is
    ╭─[tests/text/diagnostics/overflow_line_b.sei:3:1]
  2 │ 
  3 │ \code{aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa}
    · ▲
-   · ╰── この要素の行です
+   · ╰── line of this element
    ╰────
-  help: 分割できない長いコードや数式内の文章（\text）を短く分けるか、style.toml の文字サイズ・
-        [page] の余白か config.toml の [pdf] の用紙サイズを見直してください。
+  help: split long code or text in math (`\text`) that cannot be broken, review the font size or
+        the `[page]` margins in style.toml, or the paper size in `[pdf]` of config.toml

@@ -4,20 +4,20 @@ expression: rendered
 ---
 frontend::eval::empty_link_display
 
-  × リンクの表示内容が空です
+  × displayed content of the link is empty
    ╭─[tests/text/diagnostics/empty_link_display_a.sei:1:8]
  1 │ 本文 \href{https://example.com}{ } です。
    ·      ──────────────┬──────────────
-   ·                    ╰── この \href にはクリックできる表示がありません
+   ·                    ╰── this `\href` has nothing to click
    ╰────
-  help: 第 2 引数に表示する文章・数式を書いてください
+  help: write the text or math to display in the second argument
 
 Error: frontend::eval::empty_link_display
 
-  × リンクの表示内容が空です
+  × displayed content of the link is empty
    ╭─[tests/text/diagnostics/empty_link_display_b.sei:1:8]
  1 │ 本文 \hyperref{sec:x}{\\} です。
    ·      ──────────┬─────────
-   ·                ╰── この \hyperref にはクリックできる表示がありません
+   ·                ╰── this `\hyperref` has nothing to click
    ╰────
-  help: 第 2 引数に表示する文章・数式を書いてください
+  help: write the text or math to display in the second argument

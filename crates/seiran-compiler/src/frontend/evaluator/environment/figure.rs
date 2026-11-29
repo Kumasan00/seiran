@@ -63,7 +63,7 @@ pub(super) const SIGNATURE: Signature<0> = Signature::keys_only(FIGURE_KEYS);
 /// `subfigure` 環境の署名
 pub(super) const SUBFIGURE_SIGNATURE: Signature<0> = Signature::keys_only(SUBFIGURE_KEYS);
 /// `\image` の署名
-const IMAGE: Signature<1> = Signature::new([ArgMode::Inherit], "画像ファイルのパス", IMAGE_KEYS);
+const IMAGE: Signature<1> = Signature::new([ArgMode::Inherit], "the path of an image file", IMAGE_KEYS);
 
 /// `figure` / `subfigure` 環境の本体に書けるコマンド
 #[derive(Debug, Clone, Copy)]
@@ -110,7 +110,7 @@ pub(super) fn figure(view: &EnvironmentView<'_>, ctx: &EvalContext<'_>, opts: &O
       "figure",
       FIGURE_COMMANDS,
       FIGURE_ENVIRONMENTS,
-      "\\image・\\caption・subfigure",
+      "`\\image`, `\\caption` and `subfigure`",
     )? {
       match item {
         BodyItem::Command(FigureCommand::Image, cmd_view, Bound { args: [arg], opts }) => {
@@ -180,7 +180,7 @@ pub(super) fn figure(view: &EnvironmentView<'_>, ctx: &EvalContext<'_>, opts: &O
     (None, true) => {
       return Err(EvalError::MissingEnvironmentArgument {
         name: "figure".to_string(),
-        expected: "\\image コマンドか subfigure 環境".to_string(),
+        expected: "an `\\image` command or a `subfigure` environment".to_string(),
         span: view.span().into(),
       });
     },
@@ -220,7 +220,7 @@ fn subfigure(
       body.children,
       "subfigure",
       FIGURE_COMMANDS,
-      "\\image と \\caption",
+      "`\\image` and `\\caption`",
     )? {
       match command {
         FigureCommand::Image => collect_image(&mut image, "subfigure", &cmd_view, arg, &opts, ctx)?,
@@ -237,7 +237,7 @@ fn subfigure(
   let Some(image) = image else {
     return Err(EvalError::MissingEnvironmentArgument {
       name: "subfigure".to_string(),
-      expected: "\\image コマンド".to_string(),
+      expected: "an `\\image` command".to_string(),
       span: view.span().into(),
     });
   };
@@ -321,7 +321,7 @@ fn extract_image(
   if path.is_empty() {
     return Err(EvalError::InvalidCommandArgument {
       name: "image".to_string(),
-      reason: "画像ファイルのパスが空です".to_string(),
+      reason: "the image file path is empty".to_string(),
       span: view.span().into(),
     });
   }

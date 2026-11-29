@@ -416,7 +416,7 @@ impl CounterName {
 /// [`CounterName`] の `FromStr` が受理しないカウンタ名を渡されたときのエラー。
 #[derive(Debug, Error)]
 #[error(
-  "カウンタ名は part / chapter / appendix / section / subsection / paragraph / subparagraph / table / figure / equation のいずれかである必要があります"
+  "counter name must be one of `part`, `chapter`, `appendix`, `section`, `subsection`, `paragraph`, `subparagraph`, `table`, `figure`, `equation`"
 )]
 pub(crate) struct ParseCounterNameError;
 

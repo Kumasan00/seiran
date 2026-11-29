@@ -4,13 +4,13 @@ expression: rendered
 ---
 style::parse_toml
 
-  × スタイル設定の TOML 解析に失敗しました
+  × failed to parse style file as TOML
   ╰─▶ invalid basic string, expected `"`
       
    ╭─[diagnostics/style.toml:2:19]
  1 │ [page]
  2 │ margin_top = "10mm
    ·                   ▲
-   ·                   ╰── ここ
+   ·                   ╰── here
    ╰────
-  help: TOML の構文とフィールドの型を確認してください。
+  help: check the TOML syntax and the value types of the keys

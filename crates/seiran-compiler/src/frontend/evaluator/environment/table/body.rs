@@ -31,9 +31,9 @@ const SEPARATOR: OptKey<String> = opt_args::string("separator");
 const ROW_KEYS: &[OptDecl] = &[SEPARATOR.decl()];
 
 /// `\head` の署名
-const HEAD: Signature<1> = Signature::new([ArgMode::Inherit], "\\row コマンド", &[]);
+const HEAD: Signature<1> = Signature::new([ArgMode::Inherit], "`\\row` commands", &[]);
 /// `\row` の署名（本体とヘッダの中で共有する）
-const ROW: Signature<1> = Signature::new([ArgMode::Inherit], "セル内容", ROW_KEYS);
+const ROW: Signature<1> = Signature::new([ArgMode::Inherit], "cell content", ROW_KEYS);
 
 /// `table` 環境の本体に書けるコマンド
 #[derive(Debug, Clone, Copy)]
@@ -81,7 +81,7 @@ pub(super) fn scan_table_body(view: &EnvironmentView<'_>, ctx: &EvalContext<'_>)
       body.children,
       "table",
       TABLE_COMMANDS,
-      "\\head と \\row と \\caption",
+      "`\\head`, `\\row` and `\\caption`",
     )? {
       match command {
         TableCommand::Head => {
@@ -157,14 +157,14 @@ fn evaluate_head(
       opts,
     },
   ) in
-    body_scan::collect_allowed_commands(source, arg.children, "table", &[("row", (), ROW)], "\\head の中の \\row")?
+    body_scan::collect_allowed_commands(source, arg.children, "table", &[("row", (), ROW)], "`\\row` inside `\\head`")?
   {
     rows.push(evaluate_row(&row_view, row_arg, &opts, ctx, InlinePolicy::RejectIndex, &mut coverage)?);
   }
   if rows.is_empty() {
     return Err(EvalError::MissingCommandArgument {
       name: "head".to_string(),
-      expected: "\\row コマンド".to_string(),
+      expected: "`\\row` commands".to_string(),
       span: view.span().into(),
     });
   }

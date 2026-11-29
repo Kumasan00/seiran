@@ -4,12 +4,12 @@ expression: rendered
 ---
 frontend::syntax::multiple_opt_args
 
-  × 任意引数 [...] は 1 組だけ書けます
+  × only one optional argument `[...]` is allowed
    ╭─[tests/text/diagnostics/multiple_opt_args.sei:1:25]
  1 │ \begin{theorem}[title=A][label=thm:a]
    ·                         ──────┬──────
-   ·                               ╰── この 2 組目の任意引数は書けません
+   ·                               ╰── second optional argument is not allowed
  2 │ 本文。
    ╰────
-  help: 複数のキーは `[label=a, numbered=false]` のように 1 組の中に `,` 区切りで並べてください。
-        文字として `[` を書く場合は \[ とエスケープしてください
+  help: put several keys in one optional argument, separated by `,`, as in `[label=a,
+        numbered=false]`; to write `[` as text, escape it as `\[`

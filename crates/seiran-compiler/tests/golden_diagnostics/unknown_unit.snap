@@ -4,13 +4,13 @@ expression: rendered
 ---
 frontend::eval::unknown_unit
 
-  × 未知の単位です: N·m
+  × unknown unit `N·m`
    ╭─[tests/text/diagnostics/unknown_unit.sei:3:20]
  2 │ 
  3 │ トルクは \unit{N·m} です。
    ·                ─┬─
-   ·                 ╰── この単位は語彙にありません
+   ·                 ╰── unit not in the vocabulary
    ╰────
-  help: 単位の式に書けるのは SI 文書（第 9 版）の単位記号・接頭辞と % で、2 つの単位は `.` で区切
-        ります（例: `km.s^{-1}`、`N.m`）。μ・Ω・°・′・″ は \mu・\Omega・\degree・\prime・
-        \doubleprime でも書けます
+  help: a unit expression may contain the unit symbols and prefixes of the SI Brochure (9th
+        edition) and `%`, with units separated by `.` (e.g. `km.s^{-1}`, `N.m`); μ, Ω, °, ′ and ″
+        can also be written as `\mu`, `\Omega`, `\degree`, `\prime` and `\doubleprime`

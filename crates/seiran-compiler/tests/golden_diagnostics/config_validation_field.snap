@@ -4,6 +4,6 @@ expression: rendered
 ---
 project::config::validation::field
 
-  × crates/seiran-compiler/tests/config/config.toml: 'image.max_dpi': 1 以上 2400 以下である必要が
-  │ あります（受け取った値: 9999）
-  help: config.toml の該当フィールドの値を確認してください。
+  × crates/seiran-compiler/tests/config/config.toml: `image.max_dpi` must be at most 2400 (got
+  │ 9999)
+  help: check the value of this key in config.toml

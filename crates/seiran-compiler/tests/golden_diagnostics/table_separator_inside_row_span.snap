@@ -4,15 +4,16 @@ expression: rendered
 ---
 frontend::eval::table_separator_inside_row_span
 
-  × 行結合の内側の境界には separator を置けません
+  × `separator` cannot be placed on a boundary inside a row span
    ╭─[tests/text/diagnostics/table_separator_inside_row_span.sei:2:6]
  1 │ \begin{table}
  2 │ \row{\cell[rowspan=2]{寸法} & 幅}
    ·      ───────────┬──────────
-   ·                 ╰── この結合セルが境界をまたぎます
+   ·                 ╰── this spanning cell crosses the boundary
  3 │ \row[separator=rule]{ & 10}
    · ─────────────┬─────────────
-   ·              ╰── この行の上の境界は結合セルの内側です
+   ·              ╰── the boundary above this row is inside a spanning cell
  4 │ \end{table}
    ╰────
-  help: 区切りが結合セルを横切ります。separator を外すか、結合の範囲を変えてください
+  help: the separator would cross a spanning cell; remove `separator` or change the extent of the
+        span

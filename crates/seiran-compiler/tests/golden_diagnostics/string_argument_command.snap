@@ -4,11 +4,12 @@ expression: rendered
 ---
 frontend::eval::unsupported_in_string
 
-  × \ref の引数は文字列を取るので、\bold は書けません
+  × the argument of `\ref` takes a string, so `\bold` cannot be used
    ╭─[tests/text/diagnostics/string_argument_command.sei:3:20]
  2 │ 
  3 │ 参照は \ref{sec:\bold{a}} です。
    ·                 ────┬───
-   ·                     ╰── 文字列の中には書けません
+   ·                     ╰── not allowed in a string
    ╰────
-  help: 文字列に書けるのは字・空白とエスケープした特殊文字（\_ \$ など）だけです
+  help: a string may contain only characters, spaces and escaped special characters (such as `\_`
+        or `\$`)

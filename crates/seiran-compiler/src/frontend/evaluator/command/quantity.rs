@@ -14,7 +14,7 @@ use crate::{
 
 /// `\qty` の署名（2 引数とも外側によらず数式として読む。本文の機能コマンドと数式の語彙が共有する）
 pub(in crate::frontend::evaluator) const SIGNATURE: Signature<2> =
-  Signature::new([ArgMode::Math, ArgMode::Math], "2 個（数値と単位）", &[]);
+  Signature::new([ArgMode::Math, ArgMode::Math], "two arguments (a number and a unit)", &[]);
 
 /// `\qty` の 2 引数を数値と単位の式として読む
 ///
@@ -141,7 +141,7 @@ mod tests {
   fn quantity_is_rejected_inside_math_text_and_index() {
     assert!(matches!(
       eval_error("$\\text{\\qty{5}{m}}$"),
-      EvalError::UnsupportedInMathText { ref what, .. } if what == "\\qty"
+      EvalError::UnsupportedInMathText { ref what, .. } if what == "`\\qty`"
     ));
     assert!(matches!(
       eval_error("\\index{\\qty{5}{m}}"),

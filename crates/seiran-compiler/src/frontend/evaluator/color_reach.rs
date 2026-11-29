@@ -7,9 +7,9 @@ use std::slice;
 use crate::document::{HirInline, HirInlineKind, HirMath, HirMathKind, MathDelimiter};
 
 /// 届かない要素が内側の `\color` を含むときのラベル
-const NESTED: &str = "内側の \\color が色を上書きするので、この色は届きません";
+const NESTED: &str = "the color does not reach here, because an inner `\\color` overrides it";
 /// 引数に字が無いときのラベル
-const EMPTY: &str = "引数に字がありません";
+const EMPTY: &str = "the argument has no characters";
 
 /// `\color` の引数 `children` に色が届く要素が無ければ、違反のラベルの文言を返す（`None` は受理）
 pub(in crate::frontend) fn color_violation(children: &[HirInline]) -> Option<&'static str> {

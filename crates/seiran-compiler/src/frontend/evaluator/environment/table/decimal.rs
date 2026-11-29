@@ -63,7 +63,7 @@ pub(in crate::frontend) fn column_value_violation(content: &[HirInline]) -> Opti
     && text.chars().all(|c| return NUMERIC_CHARS.contains(c))
     && text.chars().any(|c| return c.is_ascii_digit())
   {
-    return Some("裸の数字は数値として読みません。\\num{…} で書いてください");
+    return Some("bare digits are not read as a number; write them as `\\num{…}`");
   }
   let math_with_numeric = content.iter().any(|inline| {
     let HirInlineKind::Math(math) = &inline.kind else {
@@ -72,9 +72,11 @@ pub(in crate::frontend) fn column_value_violation(content: &[HirInline]) -> Opti
     return math.iter().any(|m| return matches!(m.kind, HirMathKind::Number(_) | HirMathKind::Quantity { .. }));
   });
   if math_with_numeric {
-    return Some("数式の中の数値は小数点で揃えません。$ を外して \\num / \\qty をそのまま書いてください");
+    return Some(
+      "numbers in math are not aligned on the decimal marker; remove the `$` and write `\\num` / `\\qty` directly",
+    );
   }
-  return Some("このセルは decimal 列の値です");
+  return Some("this cell holds a value of a `decimal` column");
 }
 
 /// 表全体の列の値のセルを検査し、最初の違反 1 件で止める

@@ -80,11 +80,55 @@ fn assert_points_at(warning: &dyn Diagnostic, source: &str, needle: &str) {
 
 /// レンダリング済み診断テキストを `tests/golden_diagnostics/<name>.snap` と比較する。
 fn assert_matches_golden(name: &str, rendered: &str) {
+  assert_english_prose(rendered);
   let _snapshots = test_support::lock_snapshots();
   let mut settings = Settings::clone_current();
   settings.set_snapshot_path("../../tests/golden_diagnostics");
   settings.set_prepend_module_to_snapshot(false);
   settings.bind(|| assert_snapshot!(name, rendered));
+}
+
+/// 描画した診断の説明文（本文・ラベル・help・cause）に日本語の地の文が残っていないことを確かめる。
+///
+/// 入力の引用（スニペットのソース行と見出しのファイル名）は入力どおりなので検査しない。ラベル行は `── ` より後ろの
+/// ラベル文だけを見る。仮名・CJK の句読点・全角の括弧とコロンを日本語の地の文の印とし、漢字は入力の引用でも
+/// 現れるので見ない。
+fn assert_english_prose(rendered: &str) {
+  let is_japanese_mark = |ch: char| {
+    return matches!(ch, '\u{3040}'..='\u{30FF}' | '\u{3000}'..='\u{303F}' | '\u{FF08}' | '\u{FF09}' | '\u{FF1A}');
+  };
+  for line in rendered.lines() {
+    let trimmed = line.trim_start();
+    let is_source_line = trimmed.split_once(" │").is_some_and(|(number, _)| {
+      return !number.is_empty() && number.chars().all(|ch| return ch.is_ascii_digit());
+    });
+    if is_source_line || trimmed.starts_with("╭─[") {
+      continue;
+    }
+    let prose = if trimmed.starts_with('·') {
+      line.rsplit_once("── ").map_or("", |(_, label)| return label)
+    } else {
+      line
+    };
+    assert!(!prose.chars().any(is_japanese_mark), "診断の説明文に日本語が残っている: {line}");
+  }
+}
+
+#[test]
+#[should_panic(expected = "診断の説明文に日本語が残っている")]
+fn english_prose_rejects_japanese_help() {
+  assert_english_prose("  × unknown command `\\x`\n  help: コマンド名を確認してください\n");
+}
+
+#[test]
+#[should_panic(expected = "診断の説明文に日本語が残っている")]
+fn english_prose_rejects_japanese_label() { assert_english_prose("   ·          ╰── ここです\n"); }
+
+#[test]
+fn english_prose_accepts_japanese_source_and_file_name() {
+  assert_english_prose(
+    "  × unknown command `\\boldd`\n   ╭─[tests/text/日本語の原稿.sei:3:1]\n 3 │ 日本語の段落。\\boldd{強調}\n   ·        ╰── unknown command\n",
+  );
 }
 
 /// `sources` だけを差し替えた fixture を `compile` し、`Err` になった [`CompileFailure`] を返す
@@ -512,7 +556,7 @@ fn diagnostic_length_out_of_range_in_style_and_config() {
     render_failure(CompileFailure::from(config_failures)),
   ]
   .join("\n");
-  assert_eq!(rendered.matches("長さ \"1e14mm\" は扱える範囲を超えています").count(), 2, "{rendered}");
+  assert_eq!(rendered.matches("length `1e14mm` is out of range").count(), 2, "{rendered}");
   assert_matches_golden("length_out_of_range_toml", &rendered);
 }
 
@@ -946,6 +990,22 @@ fn diagnostic_missing_image() {
 }
 
 #[test]
+fn diagnostic_japanese_source_name() {
+  // 日本語のファイル名と原稿は入力どおりに引用し、説明だけを英語で出す
+  let failure = compile_err(&["tests/text/diagnostics/日本語の原稿.sei"]);
+
+  assert_matches_golden("japanese_source_name", &render_failure(failure));
+}
+
+#[test]
+fn diagnostic_japanese_image_path() {
+  // 日本語の画像パスはメッセージの中でも入力どおりに出す
+  let failure = compile_err(&["tests/text/diagnostics/japanese_image_path.sei"]);
+
+  assert_matches_golden("japanese_image_path", &render_failure(failure));
+}
+
+#[test]
 fn diagnostic_svg_font_not_found() {
   let failure = TestProject::builder()
     .sources(&["tests/text/diagnostics/svg_font_not_found.sei"])
@@ -1100,8 +1160,8 @@ fn diagnostic_missing_text_glyph() {
     vec![heading, paragraph, paragraph, 0],
     "要素の開始位置を文書順に指すはず: {located:?}"
   );
-  assert!(located[1].1.contains("「ก」(U+0E01)"), "{located:?}");
-  assert!(located[2].1.contains("「ข」(U+0E02)"), "同じ段落の 2 字目も別件で報告するはず: {located:?}");
+  assert!(located[1].1.contains("`ก` (U+0E01)"), "{located:?}");
+  assert!(located[2].1.contains("`ข` (U+0E02)"), "同じ段落の 2 字目も別件で報告するはず: {located:?}");
   assert_matches_golden("missing_text_glyph", &render_failure(failure));
 }
 
@@ -1122,7 +1182,7 @@ fn missing_glyph_in_generated_text_names_the_generator() {
   assert!(missing[0].source_code().is_none(), "生成内容はソースの本文を添えないはず");
   assert_eq!(missing[0].labels().map_or(0, Iterator::count), 0, "位置を捏造しないはず");
   let message = missing[0].to_string();
-  assert!(message.contains("目次"), "生成元を名乗るはず: {message}");
+  assert!(message.contains("the table of contents"), "生成元を名乗るはず: {message}");
 }
 
 #[test]
@@ -1141,7 +1201,7 @@ fn missing_glyph_in_toc_title_points_at_the_heading() {
     assert!(diagnostic.source_code().is_some(), "要素の位置の本文を添えるはず: {diagnostic}");
     let label = diagnostic.labels().and_then(|mut labels| return labels.next()).expect("要素の位置を指すはず");
     assert_eq!(label.offset(), 0, "見出しの開始位置を指すはず: {diagnostic}");
-    assert!(!diagnostic.to_string().contains("目次"), "生成元を名乗らないはず: {diagnostic}");
+    assert!(!diagnostic.to_string().contains("table of contents"), "生成元を名乗らないはず: {diagnostic}");
   }
 }
 
@@ -1161,7 +1221,7 @@ fn missing_glyph_in_running_title_points_at_the_heading() {
     assert!(diagnostic.source_code().is_some(), "要素の位置の本文を添えるはず: {diagnostic}");
     let label = diagnostic.labels().and_then(|mut labels| return labels.next()).expect("要素の位置を指すはず");
     assert_eq!(label.offset(), 0, "見出しの開始位置を指すはず: {diagnostic}");
-    assert!(!diagnostic.to_string().contains("走り文"), "生成元を名乗らないはず: {diagnostic}");
+    assert!(!diagnostic.to_string().contains("running heads"), "生成元を名乗らないはず: {diagnostic}");
   }
 }
 
@@ -1267,7 +1327,7 @@ fn diagnostic_fallback_direction() {
   assert!(direction.source_code().is_some(), "要素の位置の本文を添えるはず");
   assert_eq!(
     direction.to_string(),
-    "serif[1] の direction が serif[0] の進行方向と異なるため、代替の候補として使えません"
+    "the direction of `serif[1]` differs from the writing direction of `serif[0]`, so it cannot be used as a fallback candidate"
   );
 }
 
@@ -1319,18 +1379,6 @@ fn golden_diagnostics_show_no_aggregate_or_phase_wrapper() {
     "typeset::font::validation::multiple_errors",
     "typeset::font::validation::error",
   ];
-  let forbidden_messages = [
-    "複数のソースファイルでエラーが発生しました",
-    "複数の引用箇所で未定義の引用キーがあります",
-    "ラベル・参照・引用の解決に失敗しました",
-    "構文解析に失敗しました",
-    "評価に失敗しました",
-    "ページレイアウトの検証に失敗しました",
-    "複数のバリデーションエラーが発生しました",
-    "スタイル設定のバリデーションに失敗しました",
-    "複数のフォント設定にエラーがあります",
-    "フォントの検証に失敗しました",
-  ];
 
   let entries = fs::read_dir(diagnostic_golden_dir()).expect("golden ディレクトリを読めるはず");
   let mut checked = 0usize;
@@ -1343,13 +1391,6 @@ fn golden_diagnostics_show_no_aggregate_or_phase_wrapper() {
     let (_, rendered) = snapshot.split_once("\n---\n").expect("insta のスナップショットはヘッダを持つはず");
     for code in forbidden_codes {
       assert!(!rendered.contains(code), "{}: 集約・段 wrapper の code が表示に現れている: {code}", path.display());
-    }
-    for message in forbidden_messages {
-      assert!(
-        !rendered.contains(message),
-        "{}: 集約・段 wrapper のメッセージが表示に現れている: {message}",
-        path.display()
-      );
     }
     checked += 1;
   }
@@ -1375,7 +1416,7 @@ fn diagnostic_config_validation_field() {
 
   assert_eq!(codes(&failure), vec!["project::config::validation::field".to_string()]);
   let rendered = render_failure(failure);
-  assert!(rendered.contains(&format!("{config_path}: 'image.max_dpi'")), "{rendered}");
+  assert!(rendered.contains(&format!("{config_path}: `image.max_dpi`")), "{rendered}");
   assert_matches_golden("config_validation_field", &rendered);
 }
 
@@ -1631,8 +1672,8 @@ fn diagnostic_footnote_overflow_labels_each_footnote() {
     assert_eq!(
       labels,
       vec![
-        (first, 0, Some("脚注 1".to_owned())),
-        (second, 0, Some("脚注 2".to_owned()))
+        (first, 0, Some("footnote 1".to_owned())),
+        (second, 0, Some("footnote 2".to_owned()))
       ],
       "{numbering}: 各 \\footnote の開始を指すはず"
     );
@@ -1683,5 +1724,5 @@ fn index_line_overflow_points_only_at_the_page() {
   assert_eq!(warnings[0].labels().map_or(0, Iterator::count), 0, "ラベルを持たないはず");
   assert!(warnings[0].source_code().is_none(), "ソースの本文を添えないはず");
   let message = warnings[0].to_string();
-  assert!(message.contains(" ページの行「"), "既存の文言のままのはず: {message}");
+  assert!(message.contains("line `"), "既存の文言のままのはず: {message}");
 }

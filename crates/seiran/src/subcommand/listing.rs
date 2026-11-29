@@ -7,10 +7,10 @@ use thiserror::Error;
 
 /// 一覧を書き出せなかったときのエラー（受け手の終了は含まない）。
 #[derive(Debug, Error, Diagnostic)]
-#[error("一覧を標準出力へ書き込めませんでした")]
+#[error("failed to write the listing to standard output")]
 #[diagnostic(
   code(cli::write_stdout),
-  help("標準出力の出力先（リダイレクト先のファイルやデバイス）の空き容量と書き込み権限を確認してください。")
+  help("check the free space and write permission of the standard output destination (the redirected file or device)")
 )]
 pub(super) struct WriteListingError {
   /// 元の I/O エラー

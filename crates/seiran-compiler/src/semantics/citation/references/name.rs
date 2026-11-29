@@ -41,11 +41,11 @@ pub(crate) enum Name {
 enum NameError {
   /// `family` と `literal` が同時に指定された
   #[error(
-    "`family` と `literal` の両方を指定することはできません。個人著者には `family` を、組織著者には `literal` を使用してください"
+    "`family` and `literal` cannot both be set; use `family` for a personal author and `literal` for an organization"
   )]
   BothFamilyAndLiteral,
   /// `family` と `literal` のいずれも指定されていない
-  #[error("`family`（個人著者）または `literal`（組織著者）のいずれかが必要です")]
+  #[error("either `family` (personal author) or `literal` (organization) is required")]
   NeitherFamilyNorLiteral,
 }
 
@@ -61,7 +61,7 @@ impl<'de> Deserialize<'de> for Name {
       type Value = Name;
 
       fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        return formatter.write_str("CSL の name オブジェクト");
+        return formatter.write_str("a CSL name object");
       }
 
       fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error>

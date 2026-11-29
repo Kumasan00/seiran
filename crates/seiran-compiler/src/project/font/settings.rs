@@ -56,9 +56,7 @@ pub(crate) enum TextDirection {
 
 /// [`TextDirection`] の `FromStr` 実装が受理しない方向文字列を渡されたときのエラー。
 #[derive(Debug, Error)]
-#[error(
-  "direction は 'left-to-right' / 'right-to-left' / 'top-to-bottom' / 'bottom-to-top' のいずれかである必要があります"
-)]
+#[error("must be one of `left-to-right`, `right-to-left`, `top-to-bottom`, `bottom-to-top`")]
 pub(crate) struct ParseTextDirectionError;
 
 impl FromStr for TextDirection {

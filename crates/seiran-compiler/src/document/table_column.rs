@@ -25,7 +25,7 @@ pub(crate) enum ColumnAlign {
 
 /// [`ColumnAlign`] の `FromStr` が受理しないキーワードを渡されたときのエラー。
 #[derive(Debug, Error)]
-#[error("列の揃えは left / center / right / decimal のいずれかである必要があります")]
+#[error("column alignment must be one of `left`, `center`, `right`, `decimal`")]
 pub(crate) struct ParseColumnAlignError;
 
 impl FromStr for ColumnAlign {
@@ -74,7 +74,7 @@ pub(crate) enum RowSeparator {
 
 /// [`RowSeparator`] の `FromStr` が受理しない値を渡されたときのエラー。
 #[derive(Debug, Error)]
-#[error("区切りは rule / gap のいずれかである必要があります")]
+#[error("separator must be one of `rule`, `gap`")]
 pub(crate) struct ParseRowSeparatorError;
 
 impl FromStr for RowSeparator {

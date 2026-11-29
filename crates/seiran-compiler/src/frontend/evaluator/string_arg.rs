@@ -23,7 +23,7 @@ use crate::frontend::{
 /// 引数に字以外の要素がある場合に [`EvalError::UnsupportedInString`]、空行がある場合に
 /// [`EvalError::ParagraphBreakInArgument`] を返します。
 pub(super) fn text(view: &CommandView<'_>, arg: &CstNode<'_>) -> Result<String, EvalError> {
-  return flatten(view.source(), arg.children, &format!("\\{} の引数", view.name()));
+  return flatten(view.source(), arg.children, &format!("the argument of `\\{}`", view.name()));
 }
 
 /// `,` 区切りの必須引数を直下の構造トークン `,` で区間に割り、各区間を文字列として読む
@@ -34,7 +34,7 @@ pub(super) fn text(view: &CommandView<'_>, arg: &CstNode<'_>) -> Result<String, 
 ///
 /// [`text`] と同じ。
 pub(super) fn comma_items(view: &CommandView<'_>, arg: &CstNode<'_>) -> Result<Vec<String>, EvalError> {
-  let target = format!("\\{} の引数", view.name());
+  let target = format!("the argument of `\\{}`", view.name());
   return arg
     .children
     .split(|element| return is_token(element, TokenKind::Comma))
@@ -62,7 +62,7 @@ pub(super) fn opt_arg_entries(
     SyntaxKind::OptArg,
     "key=value に分ける対象は OptArg ノードだけ（呼び出し元が OptArg を選んで渡す）"
   );
-  let key_target = format!("{name} の任意引数のキー");
+  let key_target = format!("the key in the optional argument of `{name}`");
   let mut entries = Vec::new();
   // 境界の `[` `]` はエントリの先頭・末尾に入るが、`flatten` が文字列に含めない
   for entry in opt_arg.children.split(|element| return is_token(element, TokenKind::Comma)) {
@@ -79,7 +79,11 @@ pub(super) fn opt_arg_entries(
     };
     let key = flatten(source, key_part, &key_target)?.trim().to_string();
     let value = match value_part {
-      Some(value_part) => flatten(source, value_part, &format!("{name} の任意引数 `{key}` の値"))?.trim().to_string(),
+      Some(value_part) => {
+        flatten(source, value_part, &format!("the value of `{key}` in the optional argument of `{name}`"))?
+          .trim()
+          .to_string()
+      },
       None => "true".to_string(),
     };
     if key.is_empty() {
@@ -117,7 +121,7 @@ fn flatten(source: &str, elements: &[CstElement<'_>], target: &str) -> Result<St
         TokenKind::Escaped => text.push_str(&token.text(source)[1..]),
         // 引数の境界とコメントは字ではない
         TokenKind::LBrace | TokenKind::RBrace | TokenKind::LBracket | TokenKind::RBracket | TokenKind::Comment => {},
-        TokenKind::LineBreak => return Err(unsupported(r"\\（強制改行）".to_string(), token.span.into())),
+        TokenKind::LineBreak => return Err(unsupported(r"`\\` (forced line break)".to_string(), token.span.into())),
         TokenKind::ParagraphBreak => {
           return Err(EvalError::ParagraphBreakInArgument {
             span: token.span.into(),
@@ -138,12 +142,12 @@ fn flatten(source: &str, elements: &[CstElement<'_>], target: &str) -> Result<St
       },
       CstElement::Node(node) => {
         let what = match node.kind {
-          SyntaxKind::CommandCall => format!("\\{}", CommandView::new(node, source).name()),
-          SyntaxKind::Environment => format!("環境 {}", EnvironmentView::new(node, source).name()),
-          SyntaxKind::InlineMath => "インライン数式 $...$".to_string(),
-          SyntaxKind::MathGroup => "数式のグループ {...}".to_string(),
-          SyntaxKind::MathSubscript => "下付き _".to_string(),
-          SyntaxKind::MathSuperscript => "上付き ^".to_string(),
+          SyntaxKind::CommandCall => format!("`\\{}`", CommandView::new(node, source).name()),
+          SyntaxKind::Environment => format!("environment `{}`", EnvironmentView::new(node, source).name()),
+          SyntaxKind::InlineMath => "inline math `$...$`".to_string(),
+          SyntaxKind::MathGroup => "a math group `{...}`".to_string(),
+          SyntaxKind::MathSubscript => "a subscript `_`".to_string(),
+          SyntaxKind::MathSuperscript => "a superscript `^`".to_string(),
           SyntaxKind::Root
           | SyntaxKind::EnvironmentBegin
           | SyntaxKind::EnvironmentEnd
@@ -211,23 +215,58 @@ mod tests {
   #[test]
   fn rejects_markup_in_mandatory_string_args() {
     let cases = [
-      (r"\ref{a\bold{b}}", r"\ref の引数", r"\bold", r"\bold{b}"),
-      (r"\ref{a\foo b}", r"\ref の引数", r"\foo", r"\foo"),
-      (r"\ref{a$x$}", r"\ref の引数", "インライン数式 $...$", "$x$"),
-      (r"\ref{a\\b}", r"\ref の引数", r"\\（強制改行）", r"\\"),
-      (r"\ref{\begin{center}x\end{center}}", r"\ref の引数", "環境 center", r"\begin{center}x\end{center}"),
-      (r"\cite{a\bold{b}}", r"\cite の引数", r"\bold", r"\bold{b}"),
-      (r"\cite{a\foo b}", r"\cite の引数", r"\foo", r"\foo"),
-      (r"\cite{a$x$}", r"\cite の引数", "インライン数式 $...$", "$x$"),
-      (r"\cite{\bold{a,b}, c}", r"\cite の引数", r"\bold", r"\bold{a,b}"),
-      (r"\begin{figure}\image{a\bold{b}.png}\end{figure}", r"\image の引数", r"\bold", r"\bold{b}"),
-      (r"\space{5\bold{m}m}", r"\space の引数", r"\bold", r"\bold{m}"),
-      (r"\space{5\foo mm}", r"\space の引数", r"\foo", r"\foo"),
-      (r"\begin{align}c &= d \label{eq:a\foo b}\end{align}", r"\label の引数", r"\foo", r"\foo"),
-      (r"\begin{align}c &= d \label{eq:\alpha}\end{align}", r"\label の引数", r"\alpha", r"\alpha"),
-      (r"\begin{align}c &= d \label{eq:a_{b}}\end{align}", r"\label の引数", "下付き _", "_{b}"),
-      (r"\begin{align}c &= d \label{eq:a^{b}}\end{align}", r"\label の引数", "上付き ^", "^{b}"),
-      (r"\begin{align}c &= d \label{eq:{a}}\end{align}", r"\label の引数", "数式のグループ {...}", "{a}"),
+      (r"\ref{a\bold{b}}", r"the argument of `\ref`", r"`\bold`", r"\bold{b}"),
+      (r"\ref{a\foo b}", r"the argument of `\ref`", r"`\foo`", r"\foo"),
+      (r"\ref{a$x$}", r"the argument of `\ref`", "inline math `$...$`", "$x$"),
+      (r"\ref{a\\b}", r"the argument of `\ref`", r"`\\` (forced line break)", r"\\"),
+      (
+        r"\ref{\begin{center}x\end{center}}",
+        r"the argument of `\ref`",
+        "environment `center`",
+        r"\begin{center}x\end{center}",
+      ),
+      (r"\cite{a\bold{b}}", r"the argument of `\cite`", r"`\bold`", r"\bold{b}"),
+      (r"\cite{a\foo b}", r"the argument of `\cite`", r"`\foo`", r"\foo"),
+      (r"\cite{a$x$}", r"the argument of `\cite`", "inline math `$...$`", "$x$"),
+      (r"\cite{\bold{a,b}, c}", r"the argument of `\cite`", r"`\bold`", r"\bold{a,b}"),
+      (
+        r"\begin{figure}\image{a\bold{b}.png}\end{figure}",
+        r"the argument of `\image`",
+        r"`\bold`",
+        r"\bold{b}",
+      ),
+      (r"\space{5\bold{m}m}", r"the argument of `\space`", r"`\bold`", r"\bold{m}"),
+      (r"\space{5\foo mm}", r"the argument of `\space`", r"`\foo`", r"\foo"),
+      (
+        r"\begin{align}c &= d \label{eq:a\foo b}\end{align}",
+        r"the argument of `\label`",
+        r"`\foo`",
+        r"\foo",
+      ),
+      (
+        r"\begin{align}c &= d \label{eq:\alpha}\end{align}",
+        r"the argument of `\label`",
+        r"`\alpha`",
+        r"\alpha",
+      ),
+      (
+        r"\begin{align}c &= d \label{eq:a_{b}}\end{align}",
+        r"the argument of `\label`",
+        "a subscript `_`",
+        "_{b}",
+      ),
+      (
+        r"\begin{align}c &= d \label{eq:a^{b}}\end{align}",
+        r"the argument of `\label`",
+        "a superscript `^`",
+        "^{b}",
+      ),
+      (
+        r"\begin{align}c &= d \label{eq:{a}}\end{align}",
+        r"the argument of `\label`",
+        "a math group `{...}`",
+        "{a}",
+      ),
     ];
     for (source, target, what, spanned) in cases {
       assert_eq!(rejection(source), (target.to_string(), what.to_string(), spanned.to_string()), "{source}");
@@ -237,36 +276,60 @@ mod tests {
   #[test]
   fn rejects_markup_in_opt_arg_values_of_every_string_key() {
     let cases = [
-      (r"\begin{equation}[label=eq:a\bold{b}]x\end{equation}", "equation の任意引数 `label` の値", r"\bold"),
-      (r"\begin{equation}[label=eq:a\foo b]x\end{equation}", "equation の任意引数 `label` の値", r"\foo"),
-      (r"\index[reading=a\foo b]{word}", "index の任意引数 `reading` の値", r"\foo"),
-      (r"\begin{theorem}[title=a\bold{b}]本文\end{theorem}", "theorem の任意引数 `title` の値", r"\bold"),
-      (r"\begin{theorem}[title=\bold{a, b}]本文\end{theorem}", "theorem の任意引数 `title` の値", r"\bold"),
+      (
+        r"\begin{equation}[label=eq:a\bold{b}]x\end{equation}",
+        "the value of `label` in the optional argument of `equation`",
+        r"`\bold`",
+      ),
+      (
+        r"\begin{equation}[label=eq:a\foo b]x\end{equation}",
+        "the value of `label` in the optional argument of `equation`",
+        r"`\foo`",
+      ),
+      (
+        r"\index[reading=a\foo b]{word}",
+        "the value of `reading` in the optional argument of `index`",
+        r"`\foo`",
+      ),
+      (
+        r"\begin{theorem}[title=a\bold{b}]本文\end{theorem}",
+        "the value of `title` in the optional argument of `theorem`",
+        r"`\bold`",
+      ),
+      (
+        r"\begin{theorem}[title=\bold{a, b}]本文\end{theorem}",
+        "the value of `title` in the optional argument of `theorem`",
+        r"`\bold`",
+      ),
       (
         r"\begin{theorem}[label=thm:p]本文\end{theorem}\begin{proof}[of=thm:\foo]証明\end{proof}",
-        "proof の任意引数 `of` の値",
-        r"\foo",
+        "the value of `of` in the optional argument of `proof`",
+        r"`\foo`",
       ),
       (
         r"\begin{itemize}\item[marker=$x$]{A}\end{itemize}",
-        "item の任意引数 `marker` の値",
-        "インライン数式 $...$",
+        "the value of `marker` in the optional argument of `item`",
+        "inline math `$...$`",
       ),
-      (r"$\begin{matrix}[delimiter=\foo]a\end{matrix}$", "matrix の任意引数 `delimiter` の値", r"\foo"),
+      (
+        r"$\begin{matrix}[delimiter=\foo]a\end{matrix}$",
+        "the value of `delimiter` in the optional argument of `matrix`",
+        r"`\foo`",
+      ),
       (
         r"\begin{table}\row{A}\row[separator=a\\b]{B}\end{table}",
-        "row の任意引数 `separator` の値",
-        r"\\（強制改行）",
+        "the value of `separator` in the optional argument of `row`",
+        r"`\\` (forced line break)",
       ),
       (
         r"\begin{table}[columns=left \bold{x}]\row{A}\end{table}",
-        "table の任意引数 `columns` の値",
-        r"\bold",
+        "the value of `columns` in the optional argument of `table`",
+        r"`\bold`",
       ),
       (
         r"\begin{figure}\image[width=5\bold{c}m]{a.png}\end{figure}",
-        "image の任意引数 `width` の値",
-        r"\bold",
+        "the value of `width` in the optional argument of `image`",
+        r"`\bold`",
       ),
     ];
     for (source, target, what) in cases {
@@ -279,8 +342,8 @@ mod tests {
   fn rejects_markup_in_opt_arg_key() {
     let (target, what, spanned) = rejection(r"\section[\bold{label}=x]{T}");
 
-    assert_eq!(target, "section の任意引数のキー");
-    assert_eq!(what, r"\bold");
+    assert_eq!(target, "the key in the optional argument of `section`");
+    assert_eq!(what, r"`\bold`");
     assert_eq!(spanned, r"\bold{label}");
   }
 

@@ -84,7 +84,7 @@ pub(super) fn evaluate_grid(
         TokenKind::Ampersand => {
           if !spec.allow_column_breaks {
             return Err(EvalError::UnsupportedInMath {
-              what: "&（列区切り）".to_string(),
+              what: "`&` (column separator)".to_string(),
               span: token.span.into(),
             });
           }
@@ -97,7 +97,7 @@ pub(super) fn evaluate_grid(
         TokenKind::LineBreak => {
           if !spec.allow_row_breaks {
             return Err(EvalError::UnsupportedInMath {
-              what: r"\\（行区切り）".to_string(),
+              what: r"`\\` (row separator)".to_string(),
               span: token.span.into(),
             });
           }

@@ -157,7 +157,8 @@ fn summary_line(pdf_path: &Path, page_count: usize, elapsed_ms: u64, ansi: bool)
 }
 
 /// 診断を描けなかったときの簡略表示の 1 行目。
-const FALLBACK_HEADER: &str = "診断を描けなかったため、本文と code だけを示します（seiran の不具合です）";
+const FALLBACK_HEADER: &str =
+  "could not render the diagnostic; showing only the message and code (this is a bug in seiran)";
 
 /// 借用した診断を `handler` で描く表示用ラッパ。
 ///

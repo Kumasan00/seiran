@@ -4,13 +4,13 @@ expression: rendered
 ---
 frontend::eval::invalid_unit_syntax
 
-  × 単位の書き方が正しくありません
+  × invalid unit syntax
    ╭─[tests/text/diagnostics/invalid_unit_syntax.sei:3:18]
  2 │ 
  3 │ 速度は \unit{m/s} です。
    ·               ┬
-   ·               ╰── `/` は使えません。分母は負の指数で書きます
+   ·               ╰── `/` is not allowed; write a denominator with a negative exponent
    ╰────
-  help: 単位の式は単位の記号を `.` で区切って並べ、指数は `^{n}` で付けます（空白は書けません）。
-        分母は負の指数で書き（例: `m.s^{-1}`）、`/` で組むかは style.toml の
-        [quantity].negative_exponent が決めます
+  help: write a unit expression as unit symbols separated by `.`, with exponents attached as `^{n}
+        ` (no spaces); write a denominator with a negative exponent (e.g. `m.s^{-1}`); whether it
+        is set with `/` is decided by `[quantity].negative_exponent` in style.toml

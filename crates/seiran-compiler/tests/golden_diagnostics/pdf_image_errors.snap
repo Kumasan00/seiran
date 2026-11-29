@@ -4,84 +4,85 @@ expression: rendered
 ---
 typeset::image::corrupt_pdf_encryption
 
-  × PDF の暗号化情報が壊れています: ./tests/image/encrypted_corrupt.pdf
-  help: ファイルを修復するか、作成元のアプリケーションから PDF を書き出し直してください。
+  × the encryption data of PDF `./tests/image/encrypted_corrupt.pdf` is corrupted
+  help: repair the file, or export the PDF again from the application that created it
 
 Error: typeset::image::encrypted_pdf
 
-  × 暗号化された PDF を開けませんでした: ./tests/image/encrypted_unsupported.pdf（未対応の暗号化方
-  │ 式です）
-  help: 暗号化を外して保存し直してください。
+  × failed to open encrypted PDF `./tests/image/encrypted_unsupported.pdf` (unsupported encryption
+  │ method)
+  help: remove the encryption and save the file again
 
 Error: typeset::image::encrypted_pdf
 
-  × 暗号化された PDF を開けませんでした: ./tests/image/encrypted_user.pdf（パスワードが必要です）
-  help: 暗号化を外して保存し直してください。
+  × failed to open encrypted PDF `./tests/image/encrypted_user.pdf` (a password is required)
+  help: remove the encryption and save the file again
 
 Error: typeset::image::empty_pdf
 
-  × ページが 1 枚も無い PDF です: ./tests/image/no_pages.pdf
-  help: 図にするページを含む PDF を指定してください。
+  × PDF `./tests/image/no_pages.pdf` has no pages
+  help: use a PDF that contains the page to show as the figure
 
 Error: typeset::image::unsupported_pdf_version
 
-  × PDF 2.0 の図版は取り込めません: ./tests/image/pdf20_catalog.pdf
-  help: 出力は PDF 1.7 です。図版を PDF 1.7 以下で書き出し直してください。
+  × PDF 2.0 figures cannot be included: `./tests/image/pdf20_catalog.pdf`
+  help: the output is PDF 1.7; export the figure as PDF 1.7 or earlier
 
 Error: typeset::image::unsupported_pdf_version
 
-  × PDF 2.0 の図版は取り込めません: ./tests/image/pdf20_header.pdf
-  help: 出力は PDF 1.7 です。図版を PDF 1.7 以下で書き出し直してください。
+  × PDF 2.0 figures cannot be included: `./tests/image/pdf20_header.pdf`
+  help: the output is PDF 1.7; export the figure as PDF 1.7 or earlier
 
 Error: typeset::image::parse_pdf
 
-  × PDF として読み込めませんでした: ./tests/image/png_bytes.pdf
-  help: ファイルが破損していないか、拡張子が .pdf の別形式のファイルでないか確認してください。
+  × failed to read `./tests/image/png_bytes.pdf` as PDF
+  help: check that the file is not corrupted and is not a file of another format with a .pdf
+        extension
 
 Error: typeset::image::pdf_page_required
 
-  × ./tests/image/vector2.pdf は 2 ページあるため、使うページを指定する必要があります
+  × `./tests/image/vector2.pdf` has 2 pages, so the page to use must be specified
     ╭─[tests/text/diagnostics/pdf_image_errors.sei:36:1]
  35 │ \begin{figure}
  36 │ \image{./tests/image/vector2.pdf}
     · ▲
-    · ╰── この画像です
+    · ╰── this image
  37 │ \end{figure}
     ╰────
-  help: \image[page=N] で 1〜2 のページ番号を指定してください。
+  help: specify a page number between 1 and 2 with `\image[page=N]`
 
 Error: typeset::image::pdf_page_required
 
-  × ./tests/image/vector2.pdf は 2 ページあるため、使うページを指定する必要があります
+  × `./tests/image/vector2.pdf` has 2 pages, so the page to use must be specified
    ╭─[tests/text/diagnostics/pdf_image_errors_b.sei:4:1]
  3 │ \begin{figure}
  4 │ \image{./tests/image/vector2.pdf}
    · ▲
-   · ╰── この画像です
+   · ╰── this image
  5 │ \end{figure}
    ╰────
-  help: \image[page=N] で 1〜2 のページ番号を指定してください。
+  help: specify a page number between 1 and 2 with `\image[page=N]`
 
 Error: typeset::image::pdf_page_out_of_range
 
-  × ./tests/image/vector2.pdf に 5 ページ目はありません（2 ページの PDF です）
+  × `./tests/image/vector2.pdf` has no page 5 (the PDF has 2 pages)
     ╭─[tests/text/diagnostics/pdf_image_errors.sei:40:1]
  39 │ \begin{figure}
  40 │ \image[page=5]{./tests/image/vector2.pdf}
     · ▲
-    · ╰── この画像です
+    · ╰── this image
  41 │ \end{figure}
     ╰────
-  help: page には 1〜2 を指定してください。
+  help: set `page` to at most 2
 
 Error: typeset::image::empty_pdf_page
 
-  × ./tests/image/zero_area.pdf の 1 ページ目は表示範囲の面積が 0 です
+  × page 1 of `./tests/image/zero_area.pdf` has a visible area of zero
     ╭─[tests/text/diagnostics/pdf_image_errors.sei:32:1]
  31 │ \begin{figure}
  32 │ \image{./tests/image/zero_area.pdf}
     · ▲
-    · ╰── この画像です
+    · ╰── this image
  33 │ \end{figure}
     ╰────
-  help: 表示範囲（CropBox と MediaBox の共通部分）が面積を持つページを指定してください。
+  help: choose a page whose visible area (the intersection of CropBox and MediaBox) is not empty

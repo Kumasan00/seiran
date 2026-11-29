@@ -47,16 +47,17 @@ pub(super) type SemanticFailures = Failures<SemanticError>;
 pub(super) fn group_unknown_citations(sites: &[UnknownCitationSite]) -> Vec<(NodeId, SemanticError)> {
   // ソースごとの（最初の引用箇所, ラベル列, 未定義キーに `,` を含むものがあったか）。
   // `BTreeMap` の反復順が `SourceId` の順序（宣言順）そのもの。
-  let mut per_source: BTreeMap<SourceId, (NodeId, Vec<LabeledSpan>, bool)> = BTreeMap::new();
+  let mut per_source: BTreeMap<SourceId, (NodeId, Vec<LabeledSpan>, bool, usize)> = BTreeMap::new();
   for site in sites {
-    let (_, labels, has_comma_key) =
-      per_source.entry(site.source_id).or_insert_with(|| return (site.site, Vec::new(), false));
+    let (_, labels, has_comma_key, key_count) =
+      per_source.entry(site.source_id).or_insert_with(|| return (site.site, Vec::new(), false, 0));
     labels.push(LabeledSpan::new_with_span(Some(unknown_keys_label(&site.keys)), site.span));
     *has_comma_key |= site.keys.iter().any(|key| return key.contains(','));
+    *key_count += site.keys.len();
   }
   return per_source
     .into_iter()
-    .map(|(source_id, (first_site, labels, has_comma_key))| {
+    .map(|(source_id, (first_site, labels, has_comma_key, key_count))| {
       let comma_hint = if has_comma_key {
         ESCAPED_COMMA_HINT
       } else {
@@ -68,6 +69,7 @@ pub(super) fn group_unknown_citations(sites: &[UnknownCitationSite]) -> Vec<(Nod
           source_id,
           labels,
           comma_hint,
+          key_count,
         },
       );
     })
@@ -77,17 +79,23 @@ pub(super) fn group_unknown_citations(sites: &[UnknownCitationSite]) -> Vec<(Nod
 /// 未定義キーに `,` を含むとき help の末尾に足す案内
 ///
 /// `,` を含むキーは `\,` で書いたもの（エスケープしない `,` はキーの区切りなのでキーに残らない）。
-/// 先頭の句点は基本文との継ぎ目。
-const ESCAPED_COMMA_HINT: &str =
-  "。`\\,` はキーの中の文字 `,` です。キーを区切るにはエスケープしない `,` を使ってください";
+/// 先頭の `; ` は基本文との継ぎ目。
+const ESCAPED_COMMA_HINT: &str = "; `\\,` is the character `,` inside a key; to separate keys, use an unescaped `,`";
 
 /// 引用箇所 1 件の未定義キーを並べたラベル文字列を組み立てる。
 ///
 /// キーは `\,` で書いた `,` を含みうるので、区切りの `, ` だけでは `,` を含む 1 キーと
 /// 複数キーの境目が読めない。各キーをバッククォートで括り、境目を字面から一意にする。
 fn unknown_keys_label(keys: &[String]) -> String {
-  return format!("未定義の引用キー: {}", keys.iter().map(|key| return format!("`{key}`")).join(", "));
+  return format!(
+    "undefined citation {}: {}",
+    citation_key_noun(keys.len()),
+    keys.iter().map(|key| return format!("`{key}`")).join(", ")
+  );
 }
+
+/// 未定義キーの個数に単複を合わせた名詞
+fn citation_key_noun(count: usize) -> &'static str { return if count == 1 { "key" } else { "keys" }; }
 
 /// 未定義キーを含む引用箇所 1 件
 #[derive(Debug, Clone)]
@@ -106,10 +114,10 @@ pub(super) struct UnknownCitationSite {
 #[derive(Debug, Error, Diagnostic)]
 pub(crate) enum SemanticError {
   /// `\cite{...}` のキーが参照定義に存在しない場合（1 ソース分をまとめて 1 度に報告する）
-  #[error("未定義の引用キーがあります")]
+  #[error("undefined citation {}", citation_key_noun(*.key_count))]
   #[diagnostic(
     code(semantics::unknown_citation_key),
-    help("\\cite のキーが references.toml / .json の参照 ID と一致しているか確認してください{comma_hint}")
+    help("check that the keys of `\\cite` match the reference IDs in references.toml / .json{comma_hint}")
   )]
   UnknownCitationKeys {
     /// この診断が属するソース
@@ -119,16 +127,18 @@ pub(crate) enum SemanticError {
     labels: Vec<LabeledSpan>,
     /// help の末尾に足す `\,` の案内（このソースの未定義キーに `,` を含むものが無ければ空文字列）
     comma_hint: &'static str,
+    /// このソースの未定義キーの延べ個数（本文の名詞の単複を決める。1 以上）
+    key_count: usize,
   },
 
   /// `\ref{label}` / `\hyperref{label}{...}` / `proof` の `[of=...]` が参照するラベルが未定義の場合
-  #[error("未解決の参照です: ラベル `{label}`")]
-  #[diagnostic(code(semantics::unresolved_ref), help("対応する label が定義されているか確認してください。"))]
+  #[error("unresolved reference to label `{label}`")]
+  #[diagnostic(code(semantics::unresolved_ref), help("check that a matching label is defined"))]
   UnresolvedRef {
     /// 解決できなかったラベル名
     label: String,
     /// `\ref{...}` のソース位置
-    #[label("この参照が未解決です")]
+    #[label("unresolved reference")]
     span: miette::SourceSpan,
     /// この参照が属するソース
     source_id: SourceId,
@@ -139,8 +149,8 @@ pub(crate) enum SemanticError {
   /// 構築は [`SemanticError::duplicate_label`] だけ。最初の定義が別ソースにあるときは 1 診断が
   /// `source_code` を 1 つしか持てないので、[`SemanticError::related_elsewhere`] が返す
   /// 関連診断で示す。
-  #[error("ラベルが重複しています: {label}")]
-  #[diagnostic(code(semantics::duplicate_label), help("label=... の値はドキュメント全体で一意にしてください"))]
+  #[error("duplicate label `{label}`")]
+  #[diagnostic(code(semantics::duplicate_label), help("make each `label=...` value unique in the whole document"))]
   DuplicateLabel {
     /// 重複したラベル名
     label: String,
@@ -154,11 +164,11 @@ pub(crate) enum SemanticError {
   },
 
   /// `\refs{...}` の参照先に種類（カウンタ名、または定理クラス）の違う項目が混ざっている場合
-  #[error("1 つの \\refs の参照先の種類が揃っていません")]
+  #[error("the targets of one `\\refs` are of different kinds")]
   #[diagnostic(
     code(semantics::mixed_ref_kinds),
     help(
-      "\\refs に並べられるのは同じ種類（同じ見出しレベル・図・表・数式、または同じ定理クラス）の参照先だけです。種類ごとに \\refs / \\ref を分けて書いてください"
+      "`\\refs` can only list targets of the same kind (the same heading level, figures, tables, equations, or the same theorem class); split them into separate `\\refs` / `\\ref` by kind"
     )
   )]
   MixedRefKinds {
@@ -167,25 +177,25 @@ pub(crate) enum SemanticError {
     /// 先頭と種類の違う最初のラベル
     other: String,
     /// `\refs{...}` のソース位置
-    #[label("`{first}` と `{other}` は種類が違います")]
+    #[label("`{first}` and `{other}` are of different kinds")]
     span: miette::SourceSpan,
     /// この参照が属するソース
     source_id: SourceId,
   },
 
   /// `\refrange{...}{...}` の両端が、同じ種類で番号が途切れずに続く区間の始点と終点になっていない場合
-  #[error("範囲参照が不正です: {reason}")]
+  #[error("invalid range reference: {reason}")]
   #[diagnostic(
     code(semantics::invalid_ref_range),
     help(
-      "\\refrange の 2 つのラベルには、同じ種類で番号が途切れずに続く項目の始点と終点を、始点を先にして指定してください"
+      "give the two labels of `\\refrange` as the start and end of consecutively numbered items of the same kind, with the start first"
     )
   )]
   InvalidRefRange {
     /// 範囲が成り立たない理由（両端のラベル名を含む）
     reason: String,
     /// `\refrange{...}{...}` のソース位置
-    #[label("この範囲は成り立ちません")]
+    #[label("this range is invalid")]
     span: miette::SourceSpan,
     /// この参照が属するソース
     source_id: SourceId,
@@ -195,11 +205,11 @@ pub(crate) enum SemanticError {
   ///
   /// 付録の下では章番号の位置に付録番号が入るので、付録の後ろの章は番号の先頭が章番号か付録番号かが一意でなくなる。
   /// 構築は [`SemanticError::heading_after_appendix`] だけ。
-  #[error("付録の後ろに \\{level} は置けません")]
+  #[error("`\\{level}` cannot be placed after the appendix")]
   #[diagnostic(
     code(semantics::heading_after_appendix),
     help(
-      "付録（\\appendix）は本文の部・章をすべて書いた後ろに置いてください。付録の中の区分は \\section 以下で書きます"
+      "place the appendix (`\\appendix`) after all parts and chapters of the main text; divide the appendix with `\\section` and below"
     )
   )]
   HeadingAfterAppendix {
@@ -235,11 +245,11 @@ impl SemanticError {
   /// ラベル `label` の重複定義 `duplicate` を、最初の定義 `first` とともに報告する診断を作る。
   pub(super) fn duplicate_label(label: &str, duplicate: SourceLocation, first: SourceLocation) -> Self {
     let mut labels = vec![LabeledSpan::new_primary_with_span(
-      Some("このラベルは既に定義されています".to_string()),
+      Some("this label is already defined".to_string()),
       duplicate.span,
     )];
     if first.source_id == duplicate.source_id {
-      labels.push(LabeledSpan::new_with_span(Some("最初の定義はここです".to_string()), first.span));
+      labels.push(LabeledSpan::new_with_span(Some("first defined here".to_string()), first.span));
     }
     return SemanticError::DuplicateLabel {
       label: label.to_string(),
@@ -256,11 +266,11 @@ impl SemanticError {
     first_appendix: SourceLocation,
   ) -> Self {
     let mut labels = vec![LabeledSpan::new_primary_with_span(
-      Some("この見出しは最初の付録より後ろにあります".to_string()),
+      Some("this heading comes after the first appendix".to_string()),
       at.span,
     )];
     if first_appendix.source_id == at.source_id {
-      labels.push(LabeledSpan::new_with_span(Some("最初の付録はここです".to_string()), first_appendix.span));
+      labels.push(LabeledSpan::new_with_span(Some("first appendix here".to_string()), first_appendix.span));
     }
     return SemanticError::HeadingAfterAppendix {
       level,
@@ -280,8 +290,8 @@ impl SemanticError {
         first_definition,
         ..
       } if first_definition.source_id != *source_id => Some(RelatedElsewhere {
-        title: format!("ラベル `{label}` の最初の定義"),
-        note: "最初の定義はここです",
+        title: format!("first definition of label `{label}`"),
+        note: "first defined here",
         span: first_definition.span.into(),
         source_id: first_definition.source_id,
       }),
@@ -290,8 +300,8 @@ impl SemanticError {
         first_appendix,
         ..
       } if first_appendix.source_id != *source_id => Some(RelatedElsewhere {
-        title: "最初の付録".to_string(),
-        note: "最初の付録はここです",
+        title: "first appendix".to_string(),
+        note: "first appendix here",
         span: first_appendix.span.into(),
         source_id: first_appendix.source_id,
       }),
@@ -338,7 +348,7 @@ mod tests {
   fn unknown_keys_label_separates_keys_containing_comma() {
     let keys = ["kwan2014,doe2020".to_string(), "x".to_string()];
 
-    assert_eq!(unknown_keys_label(&keys), "未定義の引用キー: `kwan2014,doe2020`, `x`");
+    assert_eq!(unknown_keys_label(&keys), "undefined citation keys: `kwan2014,doe2020`, `x`");
   }
 
   /// テスト用の未定義引用箇所 1 件（span は位置合わせだけに使うので local から機械的に作る）
@@ -350,6 +360,21 @@ mod tests {
       span: Span::new(local, local + 1),
       keys: vec![key.to_string()],
     };
+  }
+
+  #[test]
+  fn one_undefined_key_reads_in_the_singular() {
+    let grouped = group_unknown_citations(&[site(0, 3, "a")]);
+
+    assert_eq!(grouped[0].1.to_string(), "undefined citation key");
+    assert_eq!(unknown_keys_label(&["a".to_string()]), "undefined citation key: `a`");
+  }
+
+  #[test]
+  fn undefined_keys_across_sites_of_one_source_read_in_the_plural() {
+    let grouped = group_unknown_citations(&[site(0, 3, "a"), site(0, 7, "b")]);
+
+    assert_eq!(grouped[0].1.to_string(), "undefined citation keys");
   }
 
   #[test]

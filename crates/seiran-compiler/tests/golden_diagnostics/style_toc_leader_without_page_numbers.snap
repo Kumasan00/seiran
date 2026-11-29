@@ -4,6 +4,6 @@ expression: rendered
 ---
 style::validation::field
 
-  × diagnostics/style.toml: 'toc.leader': リーダーの指定には show_page_numbers = true が必要です
-  │ （ページ番号を出さない目次ではリーダーは描かれません）
-  help: style.toml の該当フィールドの値を確認してください。
+  × diagnostics/style.toml: `toc.leader` requires `show_page_numbers = true`, because the leader
+  │ is not drawn without page numbers
+  help: check the value of this key in style.toml

@@ -4,11 +4,10 @@ expression: rendered
 ---
 style::validation::field
 
-  × diagnostics/style.toml: 'heading.chapter.font_size': 正値である必要があります（受け取った値:
-  │ -1pt）
-  help: style.toml の該当フィールドの値を確認してください。
+  × diagnostics/style.toml: `heading.chapter.font_size` must be positive (got -1pt)
+  help: check the value of this key in style.toml
 
 Error: style::validation::field
 
-  × diagnostics/style.toml: 'text.font_size': 正値である必要があります（受け取った値: 0pt）
-  help: style.toml の該当フィールドの値を確認してください。
+  × diagnostics/style.toml: `text.font_size` must be positive (got 0pt)
+  help: check the value of this key in style.toml

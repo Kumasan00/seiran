@@ -58,7 +58,7 @@ pub(crate) enum MathDelimiter {
 
 /// [`MathDelimiter`] の `FromStr` が受理しない値を渡されたときのエラー。
 #[derive(Debug, Error)]
-#[error("区切り括弧は none / paren / bracket / brace / bar / dbar のいずれかである必要があります")]
+#[error("delimiter must be one of `none`, `paren`, `bracket`, `brace`, `bar`, `dbar`")]
 pub(crate) struct ParseMathDelimiterError;
 
 impl FromStr for MathDelimiter {

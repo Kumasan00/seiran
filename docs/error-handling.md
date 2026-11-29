@@ -8,7 +8,7 @@ warning と tracing の分担・内部不変条件違反の扱い・garde バリ
 ## エラー型の定義
 
 - 各クレートの `lib.rs`（または該当モジュール）に `thiserror::Error` + `miette::Diagnostic` 派生のエラー列挙型を定義する。ユーザーへ出す診断は `#[derive(Debug, Error, Diagnostic)]` を併用する（`Diagnostic` を実装しない低水準 cause と段の制御フロー型は下の項と「診断 `code` の規約」節）
-- バリアントごとに `#[error("...")]`（メッセージ、日本語）と `#[diagnostic(code(...), help("..."))]` を付与する。`code` の付け方は次節の規約に従う
+- バリアントごとに `#[error("...")]`（メッセージ、英語。文体は「診断の文言」節）と `#[diagnostic(code(...), help("..."))]` を付与する。`code` の付け方は「診断 `code` の規約」節に従う
 - `Diagnostic` を手書きするのは derive（`transparent` / `forward(...)` による委譲を含む）で書けないときだけ
   （derive が書けるのはメソッドごとに静的な属性か 1 フィールドへの転送で、複数の値は組み合わせられない）。例は内側の
   `related` に別の診断を連結する `compiler::source_diagnostic::SourceDiagnostic` / `CompileFailure`。`code` を選ぶ
@@ -26,6 +26,27 @@ warning と tracing の分担・内部不変条件違反の扱い・garde バリ
   伝える。`Diagnostic` を実装しないので入れ子の診断ブロックは生まれず、cause chain と元の
   `io::ErrorKind` は変換後も残る。`ProjectSourceError::Io` は `#[error(transparent)]` なので、
   最頻ケースの表示は所有段のメッセージ + 元の I/O エラー 1 行のまま変わらない
+
+## 診断の文言
+
+ユーザーへ出す診断（本文・ラベル・help・関連診断・`#[source]` に載る低水準 cause）は英語で書く。日本語を読まない
+利用者とも診断をそのまま共有できるようにするため。panic / `expect` / `unreachable!` / `assert!` のメッセージ、
+tracing のイベント、doc コメントは開発者向けで、日本語のまま（`docs/coding-conventions.md` 必須ルール 4〜6）。
+
+- rustc / miette の慣行に揃える: 小文字で始め（先頭が識別子や `PDF` 等の固有名ならそのまま）、末尾に句点を付けない。
+  help が複数の文になるときは `; ` で繋ぐ。`please` は使わない。米綴り
+- コード片・キー・パス・コマンド・環境変数・CLI フラグ・受け取った文字列はバッククォートで囲む。受け取った数値は
+  `(got 3000)` と添える。一覧は `` `a`, `b` ``、範囲は `between 1 and 31` と書き、`、` `〜` や全角括弧を使わない
+- 個数は綴りで書いて単複を合わせる（`one argument (text)` / `two arguments (numerator and denominator)`）
+- 設定値検証の `garde::Error` の文言は、キー名の直後に読む述語句にする。`*ValidationError::Field` が
+  `` `{path}` {message} `` として本文を組み、`InFile` が読んだファイルのパスを前置する
+  （例: `` config.toml: `image.max_dpi` must be at most 2400 (got 3000) ``）
+- 引用する入力（原稿・ファイル名・設定値・フォント名）は入力どおりに出す
+- 同じ概念には同じ語を当てる（原稿 = source、本文 = body text、任意引数 = optional argument、フォント種別 =
+  font type、候補 = candidate、字形 = glyph、異体字列 = variation sequence、版面 = text area、はみ出す = overflows）
+
+diagnostic golden の比較関数（`compiler::diagnostics` の `assert_matches_golden`）は、スニペットのソース行と
+ファイル名を除いた説明文に仮名・CJK の句読点・全角の括弧が残っていないことも検査する。
 
 ## 診断 `code` の規約
 
@@ -237,8 +258,8 @@ use thiserror::Error;
 #[derive(Debug, Error, Diagnostic)]
 pub enum MyError {
   /// I/O 失敗: 外部エラーを #[source] で連鎖
-  #[error("ファイルを読み込めませんでした: {path}")]
-  #[diagnostic(code(project::config::read_file), help("ファイルのパスと読み取り権限を確認してください。"))]
+  #[error("failed to read configuration file `{path}`")]
+  #[diagnostic(code(project::config::read_file), help("check the file path and read permission"))]
   ReadFile {
     path: String,
     #[source]
@@ -246,11 +267,11 @@ pub enum MyError {
   },
 
   /// ソース位置付きエラー: #[label] + SourceSpan、NamedSource は呼び出し側で添付
-  #[error("不明なコマンドです: \\{name}")]
-  #[diagnostic(code(frontend::eval::unknown_command), help("コマンド名のスペルを確認してください。"))]
+  #[error("unknown command `\\{name}`")]
+  #[diagnostic(code(frontend::eval::unknown_command), help("check the spelling of the command name"))]
   UnknownCommand {
     name: String,
-    #[label("このコマンドは定義されていません")]
+    #[label("unknown command")]
     span: SourceSpan,
   },
 
@@ -264,6 +285,6 @@ pub enum MyError {
 
 ## バリデーション（garde）
 
-設定ファイルの値検証は `garde` の `#[derive(Validate)]` + フィールド属性（`dive` / `inner` / `custom`）で宣言的に記述する。値の制約は `custom` に `project::validators`（文字列の非空・配列の非空・整数の範囲・`f32` の正 / 非負の有限値）と `length`（`Length` の正 / 非負）の検証器を渡して書き、garde 組込の値ルール（`length` / `range` 等）は使わない — 組込ルールの文言は英語で受け取った値も載らず、`message` がそのまま診断の本文になるため。属性の中身は clippy から見えず機械的な検出手段が無いので、レビューで守る。複雑な相互制約は `custom` バリデーターで補い、検出した不正は `*ValidationError::Field { path, message }` に変換し、`Failures<Read*Error>`（各違反は `Read*Error::Validation` が `project::InFile<*ValidationError>` として読んだファイルのパスを添えて透過）としてすべての違反を 1 度に報告する（`project::config` の `ConfigValidationError` / `style` の `StyleValidationError` で同パターン）。集約自身の診断（旧 `MultipleValidationErrors`）は作らない — ユーザーが最初に読むのは「どのフィールドをどう直すか」であるべきだから（#376）。
+設定ファイルの値検証は `garde` の `#[derive(Validate)]` + フィールド属性（`dive` / `inner` / `custom`）で宣言的に記述する。値の制約は `custom` に `project::validators`（文字列の非空・配列の非空・整数の範囲・`f32` の正 / 非負の有限値）と `length`（`Length` の正 / 非負）の検証器を渡して書き、garde 組込の値ルール（`length` / `range` 等）は使わない — 組込ルールの文言は受け取った値を載せず「キー + 述語」の形（「診断の文言」節）にも揃わないうえ、`message` がそのまま診断の本文になるため。属性の中身は clippy から見えず機械的な検出手段が無いので、レビューで守る。複雑な相互制約は `custom` バリデーターで補い、検出した不正は `*ValidationError::Field { path, message }` に変換し、`Failures<Read*Error>`（各違反は `Read*Error::Validation` が `project::InFile<*ValidationError>` として読んだファイルのパスを添えて透過）としてすべての違反を 1 度に報告する（`project::config` の `ConfigValidationError` / `style` の `StyleValidationError` で同パターン）。集約自身の診断（旧 `MultipleValidationErrors`）は作らない — ユーザーが最初に読むのは「どのフィールドをどう直すか」であるべきだから（#376）。
 
 例外: references 読込（`semantics::citation::references` の `load_references`）は集約せず deserialize 時に fail-fast（著者名の family/literal 排他・空 / 空白 / 重複 ID・日付の `raw` / `literal` 拒否と `date-parts` の必須・単一日付・1〜3 要素・年は整数 -32768〜32767（i16）・月は整数 1〜12・日は整数 1〜31、`season` の整数 1〜4・月の無い日付のみ、`circa` の真偽値のみ、数値変数の整数・有限の数・文字列のみ＝`nan` / `inf` の拒否）。理由: (1) 名前・ID 不正は稀な編集ミスで集約の価値が薄く、旧実装の集約は全構造体ジェネリック + 2 相変換（約 100 行）を要していた、(2) この module の他のエラー（`deny_unknown_fields`・未知日付キー・拡張子）は元々すべて fail-fast で一貫する、(3) fail-fast なら TOML / JSON パーサの行・列位置が診断に付き、手編集する references ファイルにはむしろ良い。検証は確定型側の手書き `Deserialize`（`name.rs` / `date.rs` / `reference.rs` の `NumberOrString` の方式）に置き、`RawName` 相当の生表現・全構造体ジェネリックは作らない。将来エントリをまたぐ検証を足す場合も後段 `resolve` 集約で足りる（`date-parts` の形と年・月・日の範囲・`season` の範囲と月との併記は日付 1 個の内側で閉じる検査なので `date.rs` の deserialize に置いた）。#376 の基準に対する意図的例外として維持し、集約方式に戻さない。

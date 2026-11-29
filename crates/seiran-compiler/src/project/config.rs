@@ -857,8 +857,8 @@ mod tests {
   #[test]
   fn validate_and_convert_reports_sources_violation_only_when_empty() {
     let cases: [(&str, &[&str]); 3] = [
-      ("", &["sources は最低 1 つのファイルを指定する必要があります"]),
-      ("sources = []\n\n", &["sources は最低 1 つのファイルを指定する必要があります"]),
+      ("", &["must list at least one file"]),
+      ("sources = []\n\n", &["must list at least one file"]),
       ("sources = [\"a.sei\"]\n\n", &[]),
     ];
     for (sources_line, expected) in cases {
@@ -902,9 +902,9 @@ mod tests {
   #[test]
   fn validate_and_convert_reports_invalid_output_name_as_output_file_name() {
     let cases = [
-      ("", "出力ファイル名は空にできません"),
-      ("a/b", "出力ファイル名にパスセパレータ ('/' または '\\') を含めることはできません"),
-      ("..", "出力ファイル名を '.' または '..' にすることはできません"),
+      ("", "must not be empty"),
+      ("a/b", "must not contain a path separator (`/` or `\\`)"),
+      ("..", "must not be `.` or `..`"),
     ];
     for (name, expected) in cases {
       let toml = format!("{}{}{}", valid_output_section(name, "out"), valid_pdf_section(), font_sections("dummy.ttf"));
@@ -1049,7 +1049,7 @@ mod tests {
           error,
           ConfigValidationError::Field { path, message }
             if *path == format!("font_configs.serif[0].{field}")
-              && message == "OpenType タグは 4 文字の ASCII である必要があります"
+              && message == "must use OpenType tags of 4 ASCII characters"
         )),
         "{field}: {errors:?}"
       );
@@ -1281,7 +1281,7 @@ mod tests {
 
     assert!(errors.iter().any(|error| matches!(
       error,
-      ConfigValidationError::Field { path, message } if path.contains("keywords") && message.contains("空")
+      ConfigValidationError::Field { path, message } if path.contains("keywords") && message.contains("empty keyword")
     )));
   }
 

@@ -21,13 +21,13 @@ const KEYS: &[OptDecl] = &[LABEL.decl()];
 /// 見出しコマンドの署名（不足時の説明だけが階層ごとに違う）
 pub(super) const fn signature(level: HeadingLevel) -> Signature<1> {
   let expected = match level {
-    HeadingLevel::Part => "部名",
-    HeadingLevel::Chapter => "章名",
-    HeadingLevel::Appendix => "付録の題目",
-    HeadingLevel::Section => "セクション名",
-    HeadingLevel::Subsection => "サブセクション名",
-    HeadingLevel::Paragraph => "段落名",
-    HeadingLevel::Subparagraph => "小節名",
+    HeadingLevel::Part => "the part title",
+    HeadingLevel::Chapter => "the chapter title",
+    HeadingLevel::Appendix => "the appendix title",
+    HeadingLevel::Section => "the section title",
+    HeadingLevel::Subsection => "the subsection title",
+    HeadingLevel::Paragraph => "the paragraph title",
+    HeadingLevel::Subparagraph => "the subparagraph title",
   };
   return Signature::new([ArgMode::Inherit], expected, KEYS);
 }
@@ -117,7 +117,7 @@ mod tests {
 
     assert!(
       matches!(result, Err(EvalError::MissingCommandArgument { ref name, ref expected, .. })
-        if name == "appendix" && expected == "付録の題目"),
+        if name == "appendix" && expected == "the appendix title"),
       "{result:?}"
     );
   }

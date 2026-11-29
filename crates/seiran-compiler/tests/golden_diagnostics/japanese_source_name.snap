@@ -1,0 +1,14 @@
+---
+source: crates/seiran-compiler/src/compiler/diagnostics.rs
+expression: rendered
+---
+frontend::eval::unknown_command
+
+  × unknown command `\boldd`
+   ╭─[tests/text/diagnostics/日本語の原稿.sei:5:17]
+ 4 │ 
+ 5 │ 次の段落に \boldd{強調} という未知のコマンドがあります。
+   ·            ──────┬─────
+   ·                  ╰── unknown command
+   ╰────
+  help: check the spelling of the command name; see the documentation for the available commands

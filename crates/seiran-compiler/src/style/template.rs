@@ -68,7 +68,7 @@ impl<P: Placeholder> Analyzed<P> {
 
     while let Some((index, ch)) = chars.next() {
       if ch == '}' {
-        problems.push("対応する '{' のない '}' があります".to_string());
+        problems.push("has an unmatched `}`".to_string());
         continue;
       }
       if ch != '{' {
@@ -100,22 +100,22 @@ impl<P: Placeholder> Analyzed<P> {
       literal_start = index;
       if nested {
         // 内側の '{' は外側ループが改めて処理する（そこでも未閉じ等として検出される）。
-        problems.push("プレースホルダがネストしています（'{' の内側に '{' があります）".to_string());
+        problems.push("has a nested placeholder (`{` inside `{`)".to_string());
         continue;
       }
       if !closed {
-        problems.push("閉じられていない '{' があります".to_string());
+        problems.push("has an unclosed `{`".to_string());
         // 以降は構文として解釈できないため走査を打ち切る。
         break;
       }
 
       let name = &source[name_start..name_end];
       if name.is_empty() {
-        problems.push("空のプレースホルダ '{}' があります".to_string());
+        problems.push("has an empty placeholder `{}`".to_string());
         continue;
       }
       let Some(placeholder) = P::from_name(name) else {
-        problems.push(format!("未知のプレースホルダ '{{{name}}}' があります"));
+        problems.push(format!("has an unknown placeholder `{{{name}}}`"));
         continue;
       };
       parts.push(Part::Placeholder(placeholder));
@@ -130,7 +130,7 @@ impl<P: Placeholder> Analyzed<P> {
         .iter()
         .any(|part| return matches!(part, Part::Placeholder(found) if *found == required_placeholder));
       if !present {
-        problems.push(format!("必須のプレースホルダ '{{{required}}}' がありません"));
+        problems.push(format!("is missing the required placeholder `{{{required}}}`"));
       }
     }
     return Analyzed {
@@ -145,7 +145,7 @@ impl<P: Placeholder> Analyzed<P> {
   /// 1 テンプレート ＝ 違反 1 件にまとめる（複数の問題は `"; "` 区切りで 1 メッセージに繋ぐ）。
   fn validate_into(&self, parent: &mut dyn FnMut() -> Path, report: &mut Report) {
     if !P::ALLOW_EMPTY && self.source.is_empty() {
-      report.append(parent(), garde::Error::new("テンプレートが空です"));
+      report.append(parent(), garde::Error::new("must not be empty"));
       return;
     }
     if self.problems.is_empty() {
@@ -826,40 +826,36 @@ mod tests {
 
   #[test]
   fn rejects_unclosed_brace() {
-    assert_eq!(violation(&NumberTemplate::parse("{number")).unwrap(), "閉じられていない '{' があります");
+    assert_eq!(violation(&NumberTemplate::parse("{number")).unwrap(), "has an unclosed `{`");
   }
 
   #[test]
   fn rejects_stray_closing_brace() {
-    assert_eq!(violation(&NumberTemplate::parse("x}y")).unwrap(), "対応する '{' のない '}' があります");
+    assert_eq!(violation(&NumberTemplate::parse("x}y")).unwrap(), "has an unmatched `}`");
   }
 
   #[test]
   fn rejects_empty_placeholder() {
-    assert_eq!(violation(&NumberTemplate::parse("{}")).unwrap(), "空のプレースホルダ '{}' があります");
+    assert_eq!(violation(&NumberTemplate::parse("{}")).unwrap(), "has an empty placeholder `{}`");
   }
 
   #[test]
   fn rejects_nested_braces() {
     let message = violation(&NumberTemplate::parse("{a{b}}")).unwrap();
 
-    assert!(message.starts_with("プレースホルダがネストしています"), "{message}");
+    assert!(message.starts_with("has a nested placeholder"), "{message}");
   }
 
   #[test]
   fn rejects_unknown_placeholder_by_name() {
-    assert_eq!(violation(&NumberTemplate::parse("{nubmer}")).unwrap(), "未知のプレースホルダ '{nubmer}' があります");
+    assert_eq!(violation(&NumberTemplate::parse("{nubmer}")).unwrap(), "has an unknown placeholder `{nubmer}`");
   }
 
   #[test]
   fn reports_multiple_problems_in_one_violation_in_source_order() {
     let message = violation(&NumberTemplate::parse("{a} } {b}")).unwrap();
 
-    assert_eq!(
-      message,
-      "未知のプレースホルダ '{a}' があります; 対応する '{' のない '}' があります; \
-       未知のプレースホルダ '{b}' があります"
-    );
+    assert_eq!(message, "has an unknown placeholder `{a}`; has an unmatched `}`; has an unknown placeholder `{b}`");
   }
 
   #[test]
@@ -926,14 +922,14 @@ mod tests {
   fn ref_template_requires_number_placeholder() {
     let message = violation(&RefTemplate::parse("{display_name}")).unwrap();
 
-    assert!(message.contains("必須のプレースホルダ '{number}' がありません"), "{message}");
+    assert!(message.contains("is missing the required placeholder `{number}`"), "{message}");
   }
 
   #[test]
   fn ref_number_template_requires_number_placeholder() {
     let message = violation(&RefNumberTemplate::parse("()")).unwrap();
 
-    assert!(message.contains("必須のプレースホルダ '{number}' がありません"), "{message}");
+    assert!(message.contains("is missing the required placeholder `{number}`"), "{message}");
     assert!(violation(&RefNumberTemplate::parse("({number})")).is_none());
   }
 
@@ -950,7 +946,7 @@ mod tests {
   #[test]
   fn only_the_running_template_accepts_an_empty_source() {
     assert!(violation(&RunningTemplate::parse("")).is_none());
-    assert_eq!(violation(&NumberTemplate::parse("")).unwrap(), "テンプレートが空です");
+    assert_eq!(violation(&NumberTemplate::parse("")).unwrap(), "must not be empty");
     assert!(violation(&NumberTitleTemplate::parse("")).is_some());
     assert!(violation(&CounterTemplate::parse("")).is_some());
     assert!(violation(&RefTemplate::parse("")).is_some());

@@ -4,12 +4,12 @@ expression: rendered
 ---
 frontend::eval::invalid_unit_exponent
 
-  × 単位の指数が正しくありません
+  × invalid unit exponent
    ╭─[tests/text/diagnostics/invalid_unit_exponent.sei:3:19]
  2 │ 
  3 │ 面積は \unit{m^{02}} です。
    ·                ──┬─
-   ·                  ╰── この指数は書けません
+   ·                  ╰── exponent not allowed
    ╰────
-  help: 指数は `^{n}` の形で、n は 0 で始まらない整数（負なら前に `-`）です（例: `m^{2}`、`s^{-1}
-        `）。1・0・+・分数・U+2212 は書けません
+  help: write an exponent as `^{n}`, where n is an integer without a leading zero (with a leading
+        `-` if negative; e.g. `m^{2}`, `s^{-1}`); 1, 0, `+`, fractions and U+2212 are not allowed

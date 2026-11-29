@@ -364,10 +364,10 @@ fn invalid_range_reason(
   let (end, end_value) = numbered(facts, last);
   let (first, last) = (first.as_str(), last.as_str());
   if !start_value.same_kind(end_value) {
-    return Some(format!("始点 `{first}` と終点 `{last}` の種類が違います"));
+    return Some(format!("start `{first}` and end `{last}` are of different kinds"));
   }
   if start > end {
-    return Some(format!("始点 `{first}` が終点 `{last}` より後ろにあります"));
+    return Some(format!("start `{first}` comes after end `{last}`"));
   }
   let series: Vec<&CounterValue> = facts
     .counters
@@ -378,10 +378,10 @@ fn invalid_range_reason(
     .filter(|value| return value.same_series(start_value, policy))
     .collect();
   if series.windows(2).any(|pair| return pair[1].own() != pair[0].own() + 1) {
-    return Some(format!("始点 `{first}` から終点 `{last}` までの間で番号がリセットされています"));
+    return Some(format!("numbering restarts between start `{first}` and end `{last}`"));
   }
   if series.iter().any(|value| return !value.same_kind(start_value)) {
-    return Some(format!("始点 `{first}` から終点 `{last}` までの間に別の定理クラスの項目があります"));
+    return Some(format!("an item of another theorem class lies between start `{first}` and end `{last}`"));
   }
   return None;
 }
@@ -966,7 +966,7 @@ mod tests {
 
     let reported = invalid_range(&[&source]);
 
-    assert_eq!(reported, ("始点 `e3` が終点 `e1` より後ろにあります".to_string(), r"\refrange{e3}{e1}".to_string()));
+    assert_eq!(reported, ("start `e3` comes after end `e1`".to_string(), r"\refrange{e3}{e1}".to_string()));
   }
 
   #[test]
@@ -976,7 +976,7 @@ mod tests {
 
     let reported = invalid_range(&[&first, &second]);
 
-    assert_eq!(reported, ("始点 `e2` が終点 `e1` より後ろにあります".to_string(), r"\refrange{e2}{e1}".to_string()));
+    assert_eq!(reported, ("start `e2` comes after end `e1`".to_string(), r"\refrange{e2}{e1}".to_string()));
   }
 
   #[test]
@@ -985,7 +985,7 @@ mod tests {
 
     let (reason, _) = invalid_range(&[&source]);
 
-    assert_eq!(reason, "始点 `f1` と終点 `e1` の種類が違います");
+    assert_eq!(reason, "start `f1` and end `e1` are of different kinds");
   }
 
   #[test]
@@ -998,7 +998,7 @@ mod tests {
 
     let (reason, _) = invalid_range(&[&source]);
 
-    assert_eq!(reason, "始点 `f1` から終点 `f2` までの間で番号がリセットされています");
+    assert_eq!(reason, "numbering restarts between start `f1` and end `f2`");
   }
 
   #[test]
@@ -1014,7 +1014,7 @@ mod tests {
 
     let (reason, _) = invalid_range(&[&source]);
 
-    assert_eq!(reason, "始点 `f2` から終点 `f4` までの間で番号がリセットされています");
+    assert_eq!(reason, "numbering restarts between start `f2` and end `f4`");
   }
 
   #[test]
@@ -1023,7 +1023,7 @@ mod tests {
 
     let (reason, _) = invalid_range(&[&source]);
 
-    assert_eq!(reason, "始点 `t1` から終点 `t3` までの間に別の定理クラスの項目があります");
+    assert_eq!(reason, "an item of another theorem class lies between start `t1` and end `t3`");
   }
 
   #[test]
@@ -1313,7 +1313,7 @@ mod tests {
     let error = failures.first();
     assert_eq!(
       error.help().map(|help| return help.to_string()).as_deref(),
-      Some("\\cite のキーが references.toml / .json の参照 ID と一致しているか確認してください"),
+      Some("check that the keys of `\\cite` match the reference IDs in references.toml / .json"),
       "`,` を含まないキーの help は基本文だけのはず"
     );
     let SemanticError::UnknownCitationKeys {
@@ -1324,7 +1324,7 @@ mod tests {
     };
     assert_eq!(*source_id, SourceId::new(0));
     assert_eq!(labels.len(), 1);
-    assert_eq!(labels[0].label(), Some("未定義の引用キー: `missing-key`"));
+    assert_eq!(labels[0].label(), Some("undefined citation key: `missing-key`"));
     let start = labels[0].offset();
     let end = start + labels[0].len();
     assert!(
@@ -1346,8 +1346,8 @@ mod tests {
     assert_eq!(
       failures.first().help().map(|help| return help.to_string()).as_deref(),
       Some(
-        "\\cite のキーが references.toml / .json の参照 ID と一致しているか確認してください。\
-         `\\,` はキーの中の文字 `,` です。キーを区切るにはエスケープしない `,` を使ってください"
+        "check that the keys of `\\cite` match the reference IDs in references.toml / .json; `\\,` is the character \
+         `,` inside a key; to separate keys, use an unescaped `,`"
       ),
       "`,` を含む未定義キーには `\\,` の案内が付くはず"
     );
@@ -1367,7 +1367,7 @@ mod tests {
       .iter()
       .map(|error| {
         let help = error.help().expect("未定義引用キーの診断は help を持つはず").to_string();
-        return (error.source_id(), help.contains("`\\,` はキーの中の文字"));
+        return (error.source_id(), help.contains("`\\,` is the character `,` inside a key"));
       })
       .collect();
     assert_eq!(helps, vec![(SourceId::new(0), true), (SourceId::new(1), false)]);
