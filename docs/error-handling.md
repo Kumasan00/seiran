@@ -34,7 +34,9 @@ warning と tracing の分担・内部不変条件違反の扱い・garde バリ
 panic / `expect` / `unreachable!` / `assert!` のメッセージ）も英語で、下の文体が及ぶ。tracing の完了イベントは過去形
 （`built the CST`）、工程の開始は `-ing` 形（`loading the config and input files`）。実行時に出ないもの（doc コメント
 （clap 項目を除く）・`//`・`#[expect(reason)]`・テストの assert / expect の文言）は日本語（`docs/coding-conventions.md`
-必須ルール 4〜6）。
+必須ルール 4〜6）。fuzz 専用の module（`frontend::fuzzing` / `frontend::hir_invariants` /
+`frontend::syntax::preservation`。`cfg(any(test, feature = "fuzzing"))` で本番ビルドに入らない）もこの規則ではテストコード
+扱いで、メッセージは日本語のまま。
 
 - rustc / miette の慣行に揃える: 小文字で始め（先頭が識別子や `PDF` 等の固有名ならそのまま）、末尾に句点を付けない。
   help が複数の文になるときは `; ` で繋ぐ。`please` は使わない。米綴り

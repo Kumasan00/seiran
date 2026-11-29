@@ -117,7 +117,7 @@ miette 診断エラーにする（`docs/error-handling.md`）。本体コード�
   条件の言い換えではなく「なぜ落ちないか」＝上流のどの検証・型設計が保証するかを英語で書く
   （`unwrap_used`。`unreachable!` / assert メッセージと同じ書き方）。同じ根拠が何箇所にも並ぶなら、根拠ごと
   ヘルパ関数へ畳んで 1 箇所にする（`frontend::syntax::parser` の `take_peeked` / `peeked`）。
-- **assert にもメッセージ**: `assert!` / `debug_assert!` 系にもメッセージが必須（`missing_assert_message`。
+- **assert にもメッセージ**: `assert!` / `debug_assert!` 系にもメッセージが必須（`missing_assert_message`。本体ではメッセージは英語。
   テストコードでは発火しないので素の `assert_eq!` でよい）。
 - **`-> Result` の中では panic しない**（`panic_in_result_fn`）: 入力由来で到達しうる状態は miette 診断
   エラーにして `Err` で返す。この lint が見るのは `panic!` / `todo!` / `unimplemented!` と `assert!` 系で、

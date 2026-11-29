@@ -161,7 +161,7 @@ seiran-fuzz        frontend の fuzz target（cargo-fuzz）。seiran-compiler �
 4. **ドキュメントコメント**: すべてのモジュール・型・関数に**日本語**で（`--help` を兼ねる clap 項目の `///` だけ英語。`missing_docs*` は有無だけ検査。日本語かと長さは人が見る。長さの規律は「簡潔さ」節）。doc が正典を兼ねる箇所（`//!`・設定キー・`--help`）を lint 1 枚で守る代価として、名前の日本語化だけの 1 行は可。名前・型に無い情報（単位・由来・値域・`None` の意味）はその 1 行へ載せる
 5. **`unreachable!` は積極的に使う**: 型で表現不能にできない「絶対に到達しない」分岐は `_ => {}` / `Default::default()` / 黙って `Ok` でごまかさず `unreachable!`。入力（ソース・設定）由来で到達しうる状態は miette 診断エラー。メッセージは英語で、「なぜ到達しないか」＝上流のどの検証が保証するかを書く
 6. **panic は根拠を書いてから落とす**
-   - 本体で `.unwrap()` は使わず `.expect("why this cannot fail")`（メッセージは英語。条件の言い換えは不可。同じ根拠が並ぶならヘルパへ畳む）。`assert!` 系にもメッセージ必須（テストでは発火しないので素の `assert_eq!` でよい）
+   - 本体で `.unwrap()` は使わず `.expect("why this cannot fail")`（メッセージは英語。条件の言い換えは不可。同じ根拠が並ぶならヘルパへ畳む）。`assert!` 系にもメッセージ必須（本体ではメッセージは英語。テストでは発火しないので素の `assert_eq!` でよい）
    - `-> Result` の中では panic しない（`panic_in_result_fn`。`unreachable!` / `debug_assert!` は対象外）。裸の `panic!` は書かない（`panic`。`tests/` から使うヘルパは cfg(test) 外なので効く）
    - `-> Result` / `-> Option` の関数で返り値と同じ型ファミリを `unwrap` / `expect` したら `#[expect(clippy::unwrap_in_result, reason = ...)]` — テストの中でも発火する。`reason` に書けるのは「panic が必要」か「panic し得ない」だけで、どちらも書けないなら診断エラー化かリファクタ。lint は網羅ではないので属性が無い ≠ 根拠検討済み
 7. **unsafe は 1 操作 1 ブロック 1 SAFETY**: 既定で拒否（`unsafe_code`。要る箇所だけ `#[expect]`）。`unsafe {}` 1 つに操作 1 つ、直上に `// SAFETY:`（間に文を挟まない）。unsafe を含まない箇所へ SAFETY コメント・`# Safety` doc は書かない（`// NOTE:` 等を使う）。`unsafe fn` の本体でも `unsafe {}`
@@ -195,7 +195,7 @@ seiran-fuzz        frontend の fuzz target（cargo-fuzz）。seiran-compiler �
 | 全フィールドが `default()` / `None` だけの `Default` は `#[derive(Default)]`、手書き `impl Default` は非既定値を持つ型の印（`derivable_impls` は `return Self { .. };` 形で沈黙するので lint は再発を止めない）。型引数を持つ型は derive が `T: Default` 境界を足すので手書きのまま（`NodeMap<T>`） | —（人が守る）                          |
 | 数値リテラルの型サフィックスは `1u32` 形                                                                                                                                                                                                                                                            | `separated_literal_suffix`             |
 | エスケープの要らない文字列に `r"…"` を付けない                                                                                                                                                                                                                                                      | `needless_raw_strings`                 |
-| 識別子は ASCII（テスト名も）。日本語は doc とテストの assert・expect 文言へ（実行時に出る文言は英語）                                                                                                                                                                                                                      | `non_ascii_idents`                     |
+| 識別子は ASCII（テスト名も）。日本語は doc とテストの assert・expect 文言へ（実行時に出る文言は英語）                                                                                                                                                                                               | `non_ascii_idents`                     |
 
 - **enum match の wildcard（人が守る）**: 「入力 enum に variant を追加したら、この処理の判断を必ず見直すべきか」で決める
   - **Yes なら全 variant を明示**（意味的な対応表・parser / evaluator の dispatch・状態遷移・段間語彙の完全走査・新 variant がアルゴリズムへ参加するか判断すべき分類。同じ結果は `|` でまとめる）
