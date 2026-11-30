@@ -41,12 +41,14 @@ pub(crate) use crate::style::{
   counter::CounterName,
   error::ReadStyleError,
   footnote::{FootnoteNumbering, FootnoteStyle},
+  heading::HeadingStyle,
   math::NumberSide,
   page_numbering::PageNumberingStyle,
   quantity::{
     DecimalMarker, DigitGroupSeparator, ExponentProduct, NegativeExponent, NumberUnitSeparator, QuantityStyle,
     UnitProduct,
   },
+  reference::ReferenceStyle,
   running::RunningContentStyle,
   template::{
     CounterPlaceholder, CounterTemplate, NumberTemplate, NumberTitleTemplate, RefNumberTemplate, RefTemplate,
@@ -66,8 +68,8 @@ use crate::{
   style::{
     columns::ColumnsStyle, counter::CounterStyles, cross_reference::CrossReferenceStyle, error::StyleValidationError,
     figure::FigureStyle, heading::HeadingStyles, hyperref::HyperrefStyle, index::IndexStyle, list::ListStyle,
-    math::MathStyle, page::PageStyle, quote::QuoteStyle, reference::ReferenceStyle, table::TableStyle,
-    template::TheoremHeadingTemplate, text::TextBlockStyle, theorem::TheoremStyles,
+    math::MathStyle, page::PageStyle, quote::QuoteStyle, table::TableStyle, template::TheoremHeadingTemplate,
+    text::TextBlockStyle, theorem::TheoremStyles,
   },
 };
 

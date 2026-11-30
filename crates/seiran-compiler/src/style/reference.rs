@@ -4,23 +4,32 @@ use garde::Validate;
 use serde::Deserialize;
 
 use crate::{
+  document::TextAlignment,
   length::{Length, non_negative, positive},
   project::{ProjectPath, non_empty_text},
 };
 
 /// 参考文献セクションのスタイル設定
+///
+/// 書誌の見出しのしおり・目次での位置（深さ）は本文の見出しから決まり、このキーでは変えない。
 #[derive(Debug, Clone, Deserialize, Validate)]
 #[serde(deny_unknown_fields, default)]
 pub(crate) struct ReferenceStyle {
   /// 参考文献セクションのタイトル文字列
   #[garde(custom(non_empty_text))]
   pub title: String,
-  /// セクションのフォントサイズ
+  /// 書誌の見出しのフォントサイズ（エントリには効かない）
   #[garde(custom(positive))]
-  pub font_size: Length,
-  /// セクションブロックの下余白
+  pub title_font_size: Length,
+  /// 書誌の見出しとエントリ列の間の下余白
   #[garde(custom(non_negative))]
-  pub bottom_margin: Length,
+  pub title_bottom_margin: Length,
+  /// 書誌の見出し行の揃え。`None` は外側の縦リストの揃え（既定では `[text].alignment`）に従う
+  #[garde(skip)]
+  pub title_alignment: Option<TextAlignment>,
+  /// 書誌の見出しの直前で改ページするか。見出しの書体は `SerifBold` で固定し、直後では改ページしない
+  #[garde(skip)]
+  pub title_page_break_before: bool,
   /// 引用整形に用いる CSL スタイルファイル（`.csl`）のパス。
   ///
   /// `None`（既定）で引用（`\cite`）が存在する場合は `semantics::citation` がエラーを報告する。
@@ -47,8 +56,10 @@ impl Default for ReferenceStyle {
   fn default() -> Self {
     return Self {
       title: "References".to_string(),
-      font_size: Length::pt(12.0),
-      bottom_margin: Length::pt(10.0),
+      title_font_size: Length::pt(20.0),
+      title_bottom_margin: Length::pt(10.0),
+      title_alignment: None,
+      title_page_break_before: false,
       csl_path: None,
       locale_path: None,
       locale: None,
@@ -88,7 +99,7 @@ mod tests {
   use garde::Validate;
 
   use super::ReferenceStyle;
-  use crate::{project::ProjectPath, style::parse};
+  use crate::{document::TextAlignment, length::Length, project::ProjectPath, style::parse};
 
   #[test]
   fn validate_rejects_empty_format() {
@@ -155,5 +166,42 @@ mod tests {
     };
     style.normalize();
     assert_eq!(style.locale.as_deref(), Some("ja-JP"));
+  }
+
+  #[test]
+  fn parse_accepts_reference_title_keys() {
+    let toml = "[reference]\n\
+                title_font_size = \"30pt\"\n\
+                title_bottom_margin = \"40pt\"\n\
+                title_alignment = \"center\"\n\
+                title_page_break_before = true\n";
+
+    let style = parse(toml, "style.toml").expect("題目キーを含む [reference] はパースできるはず");
+
+    assert_eq!(style.reference.title_font_size, Length::pt(30.0));
+    assert_eq!(style.reference.title_bottom_margin, Length::pt(40.0));
+    assert_eq!(style.reference.title_alignment, Some(TextAlignment::Center));
+    assert!(style.reference.title_page_break_before);
+  }
+
+  #[test]
+  fn parse_rejects_untitled_reference_font_size() {
+    // 書誌の見出しにだけ効くことを名前で示す `title_` 付きのキーだけを受け付ける。旧名を黙って無視しない
+    for key in ["font_size = \"30pt\"", "bottom_margin = \"40pt\""] {
+      assert!(
+        parse(&format!("[reference]\n{key}\n"), "style.toml").is_err(),
+        "{key} は未知キーとして拒否されるはず"
+      );
+    }
+  }
+
+  #[test]
+  fn validate_rejects_zero_title_font_size() {
+    let style = ReferenceStyle {
+      title_font_size: Length::pt(0.0),
+      ..ReferenceStyle::default()
+    };
+
+    assert!(style.validate().is_err());
   }
 }

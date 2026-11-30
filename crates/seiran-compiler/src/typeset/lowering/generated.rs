@@ -7,6 +7,7 @@
 use crate::{
   document::HeadingLevel,
   semantics::{BibliographyEntry, GeneratedInline, HeadingKey},
+  style::{HeadingStyle, ReferenceStyle},
   typeset::{
     boxes::{AnchorId, LinkTarget},
     lowering::{
@@ -32,11 +33,25 @@ pub(super) fn bibliography_level(body: impl IntoIterator<Item = HeadingLevel>) -
   };
 }
 
+/// `[reference]` の題目キーを、書誌の見出しの体裁へ写す
+///
+/// 書誌の見出しの体裁は見出しレベルの `[heading.<level>]` によらない。書体は既定（`SerifBold`）で固定し、直後では
+/// 改ページしない。`format` は [`heading::heading_block`] が読まないので既定のまま。
+fn bibliography_heading_look(reference: &ReferenceStyle) -> HeadingStyle {
+  return HeadingStyle {
+    font_size: reference.title_font_size,
+    bottom_margin: reference.title_bottom_margin,
+    page_break_before: reference.title_page_break_before,
+    alignment: reference.title_alignment,
+    ..HeadingStyle::default()
+  };
+}
+
 /// 書誌（CSL 整形の生成物）をレイアウトノードと見出し記録へ変換する
 ///
 /// `bibliography` が `None`（文書に引用が無い、または CSL が書誌を定義していない）のときは
-/// 見出しも出さない。`level` は書誌の見出しのレベル（[`bibliography_level`]）。`footnote_count` は本文の脚注総数で、
-/// 書誌の見出しの記録の `footnote_start` になる。
+/// 見出しも出さない。`level` は書誌の見出しのしおり・目次での位置のレベル（[`bibliography_level`]）で、体裁は
+/// `[reference]` の題目キーから決まる。`footnote_count` は本文の脚注総数で、書誌の見出しの記録の `footnote_start` になる。
 pub(super) fn lower_bibliography(
   ctx: &LoweringContext<'_>,
   bibliography: Option<&[BibliographyEntry]>,
@@ -49,12 +64,13 @@ pub(super) fn lower_bibliography(
   };
 
   let key = HeadingKey::new(next_heading_index);
-  // 書誌の見出しは無採番なので、レベルの `format` を通さず題目だけを組む
+  // 書誌の見出しは無採番なので、`format` を通さず題目だけを組む
+  let look = bibliography_heading_look(&ctx.style.reference);
   let title = vec![InlineNode::Text(
     ctx.style.reference.title.clone(),
-    title_style(ctx, level),
+    title_style(&look),
   )];
-  let mut layout = heading::heading_block(ctx, level, title, None, key, None);
+  let mut layout = heading::heading_block(&look, title, None, key, None);
   let headings = vec![HeadingRecord {
     node: None,
     index: key.index(),
@@ -120,7 +136,8 @@ fn lower_generated_inline(
 mod tests {
   use super::*;
   use crate::{
-    document::Typeface,
+    document::{TextAlignment, Typeface},
+    length::Length,
     semantics::CitationId,
     style::{NumberTitleTemplate, RunningTemplate, Style as ReadStyle},
     typeset::lowering::{
@@ -326,15 +343,89 @@ mod tests {
     assert_eq!(bibliography_heading_text(&layout), "References", "format の番号まわりの字を出さない");
   }
 
+  /// 書誌の見出しの `VBox` の体裁（下余白・揃え）と題目の字の大きさ
+  #[derive(Debug)]
+  struct HeadingVBox {
+    margin_bottom: Length,
+    alignment: Option<TextAlignment>,
+    font_size: Length,
+  }
+
+  /// 最初の見出し `VBox` の体裁を返す
+  fn heading_vbox(layout: &[LayoutNode]) -> HeadingVBox {
+    let (children, margin_bottom, alignment) = layout
+      .iter()
+      .find_map(|node| match node {
+        LayoutNode::VBox {
+          children,
+          margin_bottom,
+          alignment,
+          ..
+        } => return Some((children, *margin_bottom, *alignment)),
+        _ => return None,
+      })
+      .expect("書誌の見出しの VBox があるはず");
+    let font_size = inlines(children)
+      .find_map(|inline| match inline {
+        InlineNode::Text(_, style) => return Some(style.font_size),
+        _ => return None,
+      })
+      .expect("見出しの題目の字があるはず");
+    return HeadingVBox {
+      margin_bottom,
+      alignment,
+      font_size,
+    };
+  }
+
   #[test]
-  fn chapter_level_bibliography_heading_is_the_title_alone() {
+  fn bibliography_heading_ignores_level_heading_style() {
+    // 位置が部でも、部の体裁（前後改ページ・40pt）を受け継がない
     let style = ReadStyle::default();
 
-    let (layout, headings) = lower_bibliography(&context(&style), Some(&bibliography()), HeadingLevel::Chapter, 0, 0);
+    let (layout, headings) = lower_bibliography(&context(&style), Some(&bibliography()), HeadingLevel::Part, 0, 0);
 
-    assert_eq!(bibliography_heading_text(&layout), "References", "章の format の Chapter : を出さない");
-    assert!(matches!(layout.first(), Some(LayoutNode::PageBreak)), "章の体裁で前改ページ: {layout:?}");
-    assert_eq!(headings[0].level, HeadingLevel::Chapter);
+    assert_eq!(bibliography_heading_text(&layout), "References", "部の format の Part : を出さない");
+    assert!(
+      !layout.iter().any(|node| matches!(node, LayoutNode::PageBreak)),
+      "既定では改ページしない: {layout:?}"
+    );
+    let vbox = heading_vbox(&layout);
+    assert_eq!(vbox.margin_bottom, Length::pt(10.0));
+    assert_eq!(vbox.font_size, Length::pt(20.0));
+    assert_eq!(headings[0].level, HeadingLevel::Part, "位置は渡したレベルのまま");
+  }
+
+  #[test]
+  fn bibliography_heading_follows_reference_title_keys() {
+    let mut style = ReadStyle::default();
+    style.reference.title_font_size = Length::pt(30.0);
+    style.reference.title_bottom_margin = Length::pt(40.0);
+    style.reference.title_alignment = Some(TextAlignment::Center);
+    style.reference.title_page_break_before = true;
+
+    let (layout, _headings) = lower_bibliography(&context(&style), Some(&bibliography()), HeadingLevel::Part, 0, 0);
+
+    assert!(matches!(layout.first(), Some(LayoutNode::PageBreak)), "{layout:?}");
+    assert_eq!(
+      layout.iter().filter(|node| matches!(node, LayoutNode::PageBreak)).count(),
+      1,
+      "部の改ページを上乗せしない: {layout:?}"
+    );
+    let vbox = heading_vbox(&layout);
+    assert_eq!(vbox.margin_bottom, Length::pt(40.0));
+    assert_eq!(vbox.alignment, Some(TextAlignment::Center));
+    assert_eq!(vbox.font_size, Length::pt(30.0));
+    // 見出しの直後は後ろ改ページではなく keep-with-next
+    assert!(layout.iter().any(|node| matches!(node, LayoutNode::KeepWithNext)), "{layout:?}");
+  }
+
+  #[test]
+  fn bibliography_heading_alignment_defaults_to_outer() {
+    let (layout, _headings) =
+      lower_bibliography(&context(&ReadStyle::default()), Some(&bibliography()), HeadingLevel::Section, 0, 0);
+
+    assert_eq!(heading_vbox(&layout).alignment, None, "未指定なら [text].alignment に従う");
   }
 
   #[test]
