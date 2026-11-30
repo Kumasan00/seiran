@@ -720,8 +720,8 @@ fn plan_atomic(block: &Block, cursor: RegionCursor, geom: &PageGeometry) -> Resu
 /// keep グループを現在のカーソルから配置したとき、末尾の内容ブロックの先頭が見出しと別リージョンに
 /// 落ちる（= 見出しが孤立する）かを返す純粋関数。リージョン改は行わず、孤立するなら `true`。判定は実配置と同じ計画
 /// （段落は `plan_paragraph_lines`、それ以外は [`plan_atomic`]）を空回しして `starts_region` を読むだけで、実効下限や
-/// 行送りを自前で導き直さない（脚注予約のあるリージョンでも実配置と食い違わない）。計画は分割できる表の先頭行で
-/// 打ち切る（表の後ろに続く内容は [`place_table`] が表の最終行と同じリージョンに置く）。
+/// 行送りを自前で導き直さない（脚注予約のあるリージョンでも実配置と食い違わない）。計画は本体行が 2 行以上の
+/// 分割できる表の先頭行で打ち切る（表の後ろに続く内容は [`place_table`] が表の最終行と同じリージョンに置く）。
 fn keep_group_orphaned(
   mut cursor: RegionCursor,
   mut carry_pending: bool,
@@ -781,9 +781,10 @@ fn keep_group_orphaned(
       },
       _ if is_content_block(block) => {
         let placement = plan_atomic(block, cursor, geom)?;
-        // 分割できる表は割れると `cursor_after` が成り立たない。表の後ろの keep は表の最終行との連結で、`place_table` が
-        // 最終行を置く時点で判定する
-        let breakable_table = matches!(block, Block::Table { table, .. } if table.breakable);
+        // 本体行が 2 行以上の分割できる表は割れると `cursor_after` が成り立たない。表の後ろの keep は表の最終行との連結で、
+        // `place_table` が最終行を置く時点で判定する（本体行が 1 行以下なら最終行を送ると前に見出しかヘッダだけが残るので、
+        // 表全体を計画する）
+        let breakable_table = matches!(block, Block::Table { table, .. } if moves_last_row_for_kept(table));
         if gi == last_content || placement.starts_region || breakable_table {
           return Ok(placement.starts_region);
         }
@@ -1294,8 +1295,8 @@ impl<'a> FragmentFrame<'a> {
 /// 行分割済み。未解決アンカーは行を持つ最初の断片の着地（[`PageDraft::place_table_fragment`]）で、その断片の上端に
 /// 解決する。先頭行の fit 判定より前に解決すると、先頭行が次リージョンへ送られたときアンカーが前リージョンに残る。
 ///
-/// 分割できる表は、最終行を後ろに分割禁止で連結されたブロック `kept_after`（無ければ空）と同じリージョンへ置く
-/// （[`defers_last_row_for_kept`]）。
+/// 本体行が 2 行以上の分割できる表は、最終行を後ろに分割禁止で連結されたブロック `kept_after`（無ければ空）と同じ
+/// リージョンへ置く（[`defers_last_row_for_kept`]）。
 fn place_table(
   composer: &mut PageComposer,
   table: TableBox,
@@ -1312,6 +1313,7 @@ fn place_table(
   };
   // 揃えオフセットは段内のもの（字下げを含む）。段オフセットは着地段が決まる flush 時に断片ごとに足す
   let align_offset = indent.try_add(align.offset(available, table.width).map_err(at)?).map_err(at)?;
+  let moves_last_row = moves_last_row_for_kept(&table);
   if !table.breakable {
     let demands: Vec<FootnoteDemand> = table
       .head
@@ -1334,7 +1336,7 @@ fn place_table(
     head,
     repeated_head,
     rows,
-    breakable,
+    ..
   } = table;
   let body_frame = FragmentFrame {
     top,
@@ -1357,7 +1359,7 @@ fn place_table(
     return (row, &body_frame);
   }));
   for (index, (row, frame)) in framed_rows.enumerate() {
-    if breakable
+    if moves_last_row
       && index + 1 == row_count
       && defers_last_row_for_kept(composer, &row, frame, pending.is_none(), kept_after)?
     {
@@ -1415,6 +1417,11 @@ fn stack_row(fragment: &mut PendingTableFragment, row: TableRowFragment, top: Le
   fragment.rows.push((row, top));
   return Ok(());
 }
+
+/// 表 `table` の後ろに分割禁止で連結された内容を、表の最終行との連結として扱うか（[`defers_last_row_for_kept`]）。
+///
+/// 分割できて、最終行を送っても前に本体行が残る表だけ。それ以外の表は keep グループの計画が表全体を通す。
+fn moves_last_row_for_kept(table: &TableBox) -> bool { return table.breakable && table.rows.len() >= 2; }
 
 /// 表の最終行 `row` を、後ろに分割禁止で連結されたブロック `kept_after` がこのリージョンで孤立しないよう次リージョンへ
 /// 送るべきか。`opening` は `row` が新しい断片を開くか。
@@ -3104,6 +3111,45 @@ mod tests {
 
     assert!(row_tops(&pages[0]).is_empty(), "前ページに表の断片を残さない: {:?}", row_tops(&pages[0]));
     assert!(all_close(&row_tops(&pages[1]), &[10.0]), "{:?}", row_tops(&pages[1]));
+  }
+
+  #[test]
+  fn heading_moves_with_a_single_row_breakable_table_and_its_caption() {
+    // 段落 1 行・見出し 1 行（カーソル 34）、R0 34〜44、キャプション下端 54 > 50。本体行が 1 行の表は最終行を送ると見出しが
+    // 孤立するので、keep グループの計画が表全体を通し、見出し・表・キャプションをまとめて次ページへ送る
+    let mut blocks = vec![
+      paragraph_of_lines(1),
+      paragraph_of_lines(1),
+      Block::KeepWithNext,
+      table_block(vec![table_row("R0")]),
+    ];
+    blocks.extend(kept_caption(1));
+
+    let (pages, _) = break_pages_in_range(blocks, &test_geometry());
+
+    assert_eq!(page_baselines(&pages[0]), pts(&[10.0]), "1 ページ目は前の段落だけ");
+    assert!(row_tops(&pages[0]).is_empty(), "{:?}", row_tops(&pages[0]));
+    assert!(all_close(&row_tops(&pages[1]), &[22.0]), "{:?}", row_tops(&pages[1]));
+    assert_eq!(page_baselines(&pages[1]), pts(&[10.0, 40.0]), "見出し 10、キャプション 32 + 8");
+  }
+
+  #[test]
+  fn header_is_not_left_alone_when_the_only_body_row_keeps_with_the_caption() {
+    // 段落 1 行（カーソル 22）、ヘッダ H 22〜32・本体 R0 32〜42、キャプション下端 52 > 50。R0 だけを送るとヘッダだけの断片が
+    // 残るので、表全体をキャプションと次ページへ送る
+    let table = Block::Table {
+      table: table_box(vec![table_row("H")], vec![table_row("R0")]),
+      indent: Length::ZERO,
+      right_indent: Length::ZERO,
+      align: Align::Left,
+    };
+    let mut blocks = vec![paragraph_of_lines(1), table];
+    blocks.extend(kept_caption(1));
+
+    let (pages, _) = break_pages_in_range(blocks, &test_geometry());
+
+    assert!(row_tops(&pages[0]).is_empty(), "ヘッダだけの断片を残さない: {:?}", row_tops(&pages[0]));
+    assert!(all_close(&row_tops(&pages[1]), &[10.0, 20.0]), "{:?}", row_tops(&pages[1]));
   }
 
   #[test]

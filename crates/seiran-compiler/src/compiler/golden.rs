@@ -538,6 +538,19 @@ fn heading_figure_and_caption_share_a_page() {
   }
 }
 
+/// 見出し → 本体行 1 行の表 → 下キャプションは、見出しを前ページに残さず 3 つが同じページに置かれる
+#[test]
+fn heading_single_row_table_and_caption_share_a_page() {
+  let tail = "\\section{見出し}\n\n\\begin{table}\n\\row{Z0}\n\\caption{キャプション}\n\\end{table}\n";
+  for count in 0..=24 {
+    let pages = short_pages(&paragraphs_then(count, tail));
+
+    let rows = pages_with_row(&pages, "Z0");
+    assert_eq!(pages_with_line_text(&pages, "見出し"), rows, "count={count}");
+    assert_eq!(pages_with_line_text(&pages, "キャプション"), rows, "count={count}");
+  }
+}
+
 /// 分割しない表のキャプションは、上下どちらに置いても表の行と同じページに置かれる
 #[test]
 fn unbreakable_table_caption_lands_on_the_page_of_its_rows() {

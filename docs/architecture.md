@@ -827,8 +827,7 @@ style は届かない。
 
 **改ページ制御は glue と 2 つの制御**（強制改ページ `Block::PageBreak`・分割禁止 `Block::KeepWithNext`）で、widow / orphan・keep-with-next・下端揃え（`flush_bottom`）を扱う。
 
-図表は本体とキャプションの間に分割禁止を置く。分割できる表の後ろに続く keep グループは表の最終行に連結し、keep グループの
-計画は表の先頭行で打ち切って、最終行を送るかを `place_table` が判定する。
+図表は lowering が本体とキャプションの間に分割禁止を置き、`break_pages` は分割できる表の下キャプションを表の最終行に連結する。
 
 **強制改ページは冪等**: `Block::PageBreak`（見出しの `page_break_before` / `page_break_after`・
 `\pagebreak`・タイトルページ末尾のどれが発行しても同じ 1 variant）は、内容（本文ブロック
