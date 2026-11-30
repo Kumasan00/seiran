@@ -3301,6 +3301,23 @@ mod tests {
   }
 
   #[test]
+  fn head_footnote_reservation_counts_when_planning_the_first_body_row() {
+    // 段落 1 行（カーソル 22）、H（1 行の脚注付き）22〜32 で予約 14 → 下限 36。R0 32〜42 は単独なら入るが予約で
+    // 押し出される。空のページなら H 10〜20・R0 20〜30 が予約 14 と入るので、表の先頭から送る
+    let blocks = vec![
+      paragraph_of_lines(1),
+      headed_table_block(vec![with_footnote(table_row("H"), one_line_footnote(1))], vec![table_row("R0")]),
+    ];
+
+    let (pages, _) = break_pages_in_range(blocks, &test_geometry());
+
+    assert!(row_tops(&pages[0]).is_empty(), "ヘッダだけの断片を残さない: {:?}", row_tops(&pages[0]));
+    assert!(pages[0].footnotes.is_empty(), "{:?}", pages[0].footnotes);
+    assert!(all_close(&row_tops(&pages[1]), &[10.0, 20.0]), "{:?}", row_tops(&pages[1]));
+    assert_eq!(table_footnote_indices(&pages[1]), vec![(0, false)]);
+  }
+
+  #[test]
   fn head_stays_when_its_own_footnote_would_leave_it_alone_on_any_page() {
     // 段落 1 行（カーソル 22）、H（4 行の脚注付き）22〜32。脚注はここで 1 行（予約 14）、空のページでも 2 行（予約 26）
     // だけ入り、どちらでも予約が R0 を押し出す。送ってもヘッダだけの断片が送り先へ移るだけなので、その場に置く
