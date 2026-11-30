@@ -635,13 +635,14 @@ fn block_origin(block: &Block) -> Option<NodeId> {
 struct AtomicPlacement {
   /// ブロックを次リージョンへ送るか
   starts_region: bool,
-  /// 送らずに置いた場合の配置後カーソル
-  cursor_after: RegionCursor,
+  /// 送らずに置いた場合の配置後カーソル。ブロックの後ろへ続く内容をこのカーソルから計画できないときは `None`
+  cursor_after: Option<RegionCursor>,
 }
 
 /// 段落以外の内容ブロック（画像・副図の並び・数式・合成行・表）をカーソル `cursor` から置くときの判定（純粋関数）。
 ///
-/// 表と副図の並びの脚注本体（行分割済みの行の `footnotes`）は判定に含める（実配置と同じ判定関数を通す）。
+/// 表と副図の並びの脚注本体（行分割済みの行の `footnotes`）は、送るかの判定と、置いた後のカーソルの脚注予約に含める
+/// （実配置と同じ判定関数を通す）。
 fn plan_atomic(block: &Block, cursor: RegionCursor, geom: &PageGeometry) -> Result<AtomicPlacement, ElementOverflow> {
   let at = |LengthOverflow| {
     return ElementOverflow {
@@ -652,47 +653,50 @@ fn plan_atomic(block: &Block, cursor: RegionCursor, geom: &PageGeometry) -> Resu
     Block::Image { height, .. } => {
       return Ok(AtomicPlacement {
         starts_region: cursor.overflows(*height, geom).map_err(at)?,
-        cursor_after: cursor.below(*height).map_err(at)?,
+        cursor_after: Some(cursor.below(*height).map_err(at)?),
       });
     },
     Block::Subfigures { grid, .. } => {
+      let demands = subfigure_footnote_demands(grid)?;
       return Ok(AtomicPlacement {
-        starts_region: defers_subfigures(cursor, grid, geom)?,
-        cursor_after: cursor.below(grid.height).map_err(at)?,
+        starts_region: defers_unbreakable_table(cursor, grid.height, &demands, geom).map_err(at)?,
+        cursor_after: below_with_footnotes(cursor, grid.height, &demands, geom).map_err(at)?,
       });
     },
     Block::Math { body, .. } => {
       let height = body.height.try_add(body.depth).map_err(at)?;
       return Ok(AtomicPlacement {
         starts_region: cursor.defers_unbreakable(height, geom).map_err(at)?,
-        cursor_after: cursor.below(height).map_err(at)?,
+        cursor_after: Some(cursor.below(height).map_err(at)?),
       });
     },
     Block::ComposedLine { line, leading, .. } => {
       return Ok(AtomicPlacement {
         starts_region: cursor.line_overflows(line, geom).map_err(at)?,
-        cursor_after: cursor.after_line(cursor.line_baseline(line).map_err(at)?, *leading).map_err(at)?,
+        cursor_after: Some(cursor.after_line(cursor.line_baseline(line).map_err(at)?, *leading).map_err(at)?),
       });
     },
     Block::Table { table, .. } => {
       let total = table.height().map_err(at)?;
+      let demands = table_footnote_demands(table)?;
       // 分割可能な表は、先頭行が送られるか、ヘッダ行だけの断片が残るので表の先頭から送るかで決まる（`place_table` と
       // 同じ判定）
       let starts_region = if table.breakable {
         first_deferred_opening_row(cursor, table, geom)? == Some(0) || defers_table_head(cursor, table, geom)?
       } else {
-        let demands: Vec<FootnoteDemand> = table
-          .head
-          .iter()
-          .chain(&table.rows)
-          .flat_map(|row| return &row.footnotes)
-          .map(footnote_demand)
-          .collect::<Result<_, _>>()?;
         defers_unbreakable_table(cursor, total, &demands, geom).map_err(at)?
+      };
+      // 本体行が 2 行以上の分割できる表は割れると配置後のカーソルが成り立たない。表の後ろの keep は表の最終行との連結で、
+      // `place_table` が最終行を置く時点で判定する（本体行が 1 行以下なら最終行を送ると前に見出しかヘッダだけが残るので、
+      // 表全体を計画する）
+      let cursor_after = if moves_last_row_for_kept(table) {
+        None
+      } else {
+        below_with_footnotes(cursor, total, &demands, geom).map_err(at)?
       };
       return Ok(AtomicPlacement {
         starts_region,
-        cursor_after: cursor.below(total).map_err(at)?,
+        cursor_after,
       });
     },
     Block::Paragraph { .. } => {
@@ -707,9 +711,8 @@ fn plan_atomic(block: &Block, cursor: RegionCursor, geom: &PageGeometry) -> Resu
 /// keep グループを現在のカーソルから配置したとき、末尾の内容ブロックの先頭が見出しと別リージョンに
 /// 落ちる（= 見出しが孤立する）かを返す純粋関数。リージョン改は行わず、孤立するなら `true`。判定は実配置と同じ計画
 /// （段落は `plan_paragraph_lines`、それ以外は [`plan_atomic`]）を空回しして `starts_region` を読むだけで、実効下限や
-/// 行送りを自前で導き直さない（脚注予約のあるリージョンでも実配置と食い違わない）。計画は本体行が 2 行以上の
-/// 分割できる表で打ち切り、表の先頭が送られるか（断片の頭の単位の判定）だけを読む（表の後ろに続く内容は
-/// [`place_table`] が表の最終行と同じリージョンに置く）。
+/// 行送りを自前で導き直さない（脚注予約のあるリージョンでも実配置と食い違わない）。計画は配置後のカーソルを持たない
+/// ブロック（[`AtomicPlacement::cursor_after`] が `None`）で打ち切り、そのブロックが送られるかだけを読む。
 fn keep_group_orphaned(
   mut cursor: RegionCursor,
   mut carry_pending: bool,
@@ -769,14 +772,10 @@ fn keep_group_orphaned(
       },
       _ if is_content_block(block) => {
         let placement = plan_atomic(block, cursor, geom)?;
-        // 本体行が 2 行以上の分割できる表は割れると `cursor_after` が成り立たない。表の後ろの keep は表の最終行との連結で、
-        // `place_table` が最終行を置く時点で判定する（本体行が 1 行以下なら最終行を送ると前に見出しかヘッダだけが残るので、
-        // 表全体を計画する）
-        let breakable_table = matches!(block, Block::Table { table, .. } if moves_last_row_for_kept(table));
-        if gi == last_content || placement.starts_region || breakable_table {
-          return Ok(placement.starts_region);
+        match placement.cursor_after {
+          Some(after) if gi != last_content && !placement.starts_region => cursor = after,
+          _ => return Ok(placement.starts_region),
         }
-        cursor = placement.cursor_after;
       },
       _ => {},
     }
@@ -1029,6 +1028,35 @@ fn footnote_area_after_row(
   };
 }
 
+/// 高さ `height` の塊を、全行の脚注の需要 `demands` を 1 行の脚注とみなした判定（[`fit_table_row`]）どおりに
+/// カーソル `cursor` から置いた後のカーソル。塊だけなら予約の無い新しいリージョンに入るが、脚注を全部入れると入らない
+/// ときは `None`（脚注はどのリージョンでも分割されるので、後ろへ続く内容を塊と同じリージョンへ揃えられない）。
+///
+/// 副図の並びは実配置（[`place_subfigures`]）と同じ判定そのもの。表は実配置（[`place_table_row`]）が行ごとに脚注を
+/// 積むが、断片を開く行の上の境界は空なので最終行を置いた下端は `cursor.y + height` と一致し、前の行の脚注が全部入る
+/// 限り脚注エリアも出現順の同じ詰め込みで一致する。需要が空なら予約は変わらない。
+fn below_with_footnotes(
+  cursor: RegionCursor,
+  height: Length,
+  demands: &[FootnoteDemand],
+  geom: &PageGeometry,
+) -> Result<Option<RegionCursor>, LengthOverflow> {
+  let fresh = RegionCursor {
+    y: geom.margin_top,
+    footnote_reserved: Length::ZERO,
+    ..cursor
+  };
+  let fits_alone = matches!(fit_table_row(fresh, height, &[], geom)?, LineFootnoteFit::Full(_));
+  if fits_alone && !matches!(fit_table_row(fresh, height, demands, geom)?, LineFootnoteFit::Full(_)) {
+    return Ok(None);
+  }
+  let fit = fit_table_row(cursor, height, demands, geom)?;
+  return Ok(Some(RegionCursor {
+    footnote_reserved: footnote_area_after_row(&fit, demands, cursor, geom)?,
+    ..cursor.below(height)?
+  }));
+}
+
 /// 分割可能な表の行 1 本を次リージョンへ送るべきか。`here` は現在リージョンで行を置くのに要る高さ、`fresh` は予約の
 /// 無い新しいリージョンで断片を開いて置くのに要る高さ（どちらも [`FragmentFrame::row_need`]）、`demands` は行の脚注の
 /// 需要。
@@ -1094,12 +1122,7 @@ fn place_subfigures(
   };
   // 副キャプションの脚注は並び全体を脚注付きの 1 行とみなして、表の行（`place_table_row`）と同じ順で予約・分割・繰越する
   let charges = FootnoteCharges::of(&composer.geom);
-  let demands: Vec<FootnoteDemand> = grid
-    .lines
-    .iter()
-    .flat_map(|line| return &line.line.footnotes)
-    .map(footnote_demand)
-    .collect::<Result<_, _>>()?;
+  let demands = subfigure_footnote_demands(&grid)?;
   // 脚注は行から外して渡す。着地する行は脚注を持たない
   let bodies: Vec<PendingFootnote> = grid
     .lines
@@ -1218,19 +1241,20 @@ fn place_subfigures(
   return Ok(());
 }
 
-/// 副図の並び `grid` を次リージョンへ送るべきか（分割しない表と同じ判定で、副キャプションの全行の脚注を含める）
-fn defers_subfigures(cursor: RegionCursor, grid: &SubfiguresBox, geom: &PageGeometry) -> Result<bool, ElementOverflow> {
-  let demands: Vec<FootnoteDemand> = grid
-    .lines
+/// 副図の並び `grid` の副キャプションの全行の脚注の需要（出現順）
+fn subfigure_footnote_demands(grid: &SubfiguresBox) -> Result<Vec<FootnoteDemand>, ElementOverflow> {
+  return grid.lines.iter().flat_map(|line| return &line.line.footnotes).map(footnote_demand).collect();
+}
+
+/// 表 `table` のヘッダ行と本体行の全脚注の需要（出現順）
+fn table_footnote_demands(table: &TableBox) -> Result<Vec<FootnoteDemand>, ElementOverflow> {
+  return table
+    .head
     .iter()
-    .flat_map(|line| return &line.line.footnotes)
+    .chain(&table.rows)
+    .flat_map(|row| return &row.footnotes)
     .map(footnote_demand)
-    .collect::<Result<_, _>>()?;
-  return defers_unbreakable_table(cursor, grid.height, &demands, geom).map_err(|LengthOverflow| {
-    return ElementOverflow {
-      origin: Some(grid.origin),
-    };
-  });
+    .collect();
 }
 
 /// 表の断片の枠 — 断片を開くときに行の前へ積むもの（上端の枠罫と、本体行なら再掲ヘッダとヘッダ下の罫線）と、
@@ -1325,13 +1349,7 @@ fn place_table(
   let defers = if table.breakable {
     defers_table_head(composer.cursor, &table, &composer.geom)?
   } else {
-    let demands: Vec<FootnoteDemand> = table
-      .head
-      .iter()
-      .chain(&table.rows)
-      .flat_map(|row| return &row.footnotes)
-      .map(footnote_demand)
-      .collect::<Result<_, _>>()?;
+    let demands = table_footnote_demands(&table)?;
     defers_unbreakable_table(composer.cursor, table.height().map_err(at)?, &demands, &composer.geom).map_err(at)?
   };
   if defers {
@@ -3368,6 +3386,100 @@ mod tests {
 
     assert!(all_close(&row_tops(&pages[0]), &[10.0, 20.0, 30.0, 40.0]), "{:?}", row_tops(&pages[0]));
     assert_eq!(pages.len(), 2, "{pages:?}");
+  }
+
+  #[test]
+  fn unbreakable_table_with_a_footnote_moves_with_the_caption_below() {
+    // 段落 1 行（カーソル 22）、R0 22〜32 と脚注の予約 14 → 下限 36。キャプション下端 42 > 36。空のページなら
+    // R0 10〜20・キャプション下端 30 が入るので、表・脚注・キャプションをまとめて送る
+    let mut blocks = vec![
+      paragraph_of_lines(1),
+      unbreakable_table_block(vec![with_footnote(table_row("R0"), one_line_footnote(1))]),
+    ];
+    blocks.extend(kept_caption(1));
+
+    let (pages, _) = break_pages_in_range(blocks, &test_geometry());
+
+    assert!(row_tops(&pages[0]).is_empty(), "{:?}", row_tops(&pages[0]));
+    assert!(footnote_numbered(&pages[0], 1).is_none());
+    assert!(all_close(&row_tops(&pages[1]), &[10.0]), "{:?}", row_tops(&pages[1]));
+    assert!(footnote_numbered(&pages[1], 1).is_some());
+    assert_eq!(page_baselines(&pages[1]), pts(&[28.0]), "キャプションは R0 の下（20 + 8）");
+  }
+
+  #[test]
+  fn heading_moves_with_a_footnoted_unbreakable_table_and_its_caption() {
+    // 下限 62 のページ。段落 1 行・見出し 1 行（カーソル 34）、R0 34〜44 と予約 14 → 下限 48。キャプション下端 54 > 48。
+    // 空のページなら見出し 10・R0 22〜32・キャプション下端 42 が入る
+    let geom = PageGeometry {
+      page_limit: pt(62.0),
+      ..test_geometry()
+    };
+    let mut blocks = vec![
+      paragraph_of_lines(1),
+      paragraph_of_lines(1),
+      Block::KeepWithNext,
+      unbreakable_table_block(vec![with_footnote(table_row("R0"), one_line_footnote(1))]),
+    ];
+    blocks.extend(kept_caption(1));
+
+    let (pages, _) = break_pages_in_range(blocks, &geom);
+
+    assert_eq!(page_baselines(&pages[0]), pts(&[10.0]), "1 ページ目は前の段落だけ");
+    assert!(all_close(&row_tops(&pages[1]), &[22.0]), "{:?}", row_tops(&pages[1]));
+    assert_eq!(page_baselines(&pages[1]), pts(&[10.0, 40.0]), "見出し 10、キャプション 32 + 8");
+    assert!(footnote_numbered(&pages[1], 1).is_some());
+  }
+
+  #[test]
+  fn single_row_breakable_table_with_a_footnote_moves_with_the_caption_below() {
+    // unbreakable_table_with_a_footnote_moves_with_the_caption_below と同じ並びの分割できる表（本体行 1 行なので
+    // keep の計画が表全体を通す）
+    let mut blocks = vec![
+      paragraph_of_lines(1),
+      table_block(vec![with_footnote(table_row("R0"), one_line_footnote(1))]),
+    ];
+    blocks.extend(kept_caption(1));
+
+    let (pages, _) = break_pages_in_range(blocks, &test_geometry());
+
+    assert!(row_tops(&pages[0]).is_empty(), "{:?}", row_tops(&pages[0]));
+    assert!(all_close(&row_tops(&pages[1]), &[10.0]), "{:?}", row_tops(&pages[1]));
+    assert_eq!(page_baselines(&pages[1]), pts(&[28.0]));
+  }
+
+  #[test]
+  fn table_whose_footnote_splits_on_any_page_is_not_moved_for_the_caption() {
+    // 4 行の脚注は空のページでも 2 行しか入らないので、表を送ってもキャプションと同じページに揃わない。表は送らずに
+    // R0 22〜32 へ置き、脚注の残りとキャプションが次ページへ（送って 1 ページ増やさない）
+    let mut blocks = vec![
+      paragraph_of_lines(1),
+      unbreakable_table_block(vec![with_footnote(table_row("R0"), footnote_of_lines(1, 4))]),
+    ];
+    blocks.extend(kept_caption(1));
+
+    let (pages, overflows) = break_pages_in_range(blocks, &test_geometry());
+
+    assert!(
+      !overflows.iter().any(|overflow| matches!(overflow.kind, OverflowKind::FootnoteLine { .. })),
+      "{overflows:?}"
+    );
+    assert_eq!(pages.len(), 2, "{pages:?}");
+    assert!(all_close(&row_tops(&pages[0]), &[22.0]), "{:?}", row_tops(&pages[0]));
+  }
+
+  #[test]
+  fn breakable_table_whose_footnote_splits_on_any_page_is_not_moved_for_the_caption() {
+    // 行帯 3 の 1 行表に 3 行の脚注。空のページでも R0 10〜13 の下に脚注が全部は入らないので、表は送らずに R0 22〜25 へ
+    // 置く（キャプション 2 行は 1 行目だけが 1 ページ目に入る）
+    let row = with_footnote(table_fragment(table_text_box("R0"), 3.0, 3.0), footnote_of_lines(1, 3));
+    let mut blocks = vec![paragraph_of_lines(1), table_block(vec![row])];
+    blocks.extend(kept_caption(2));
+
+    let (pages, _) = break_pages_in_range(blocks, &test_geometry());
+
+    assert_eq!(pages.len(), 2, "{pages:?}");
+    assert!(all_close(&row_tops(&pages[0]), &[22.0]), "{:?}", row_tops(&pages[0]));
   }
 
   #[test]
@@ -5474,6 +5586,19 @@ mod tests {
     };
   }
 
+  /// 本文行の表（ヘッダなし・分割禁止）1 個のブロック
+  fn unbreakable_table_block(rows: Vec<TableRowFragment>) -> Block {
+    return Block::Table {
+      table: TableBox {
+        breakable: false,
+        ..table_box(Vec::new(), rows)
+      },
+      indent: Length::ZERO,
+      right_indent: Length::ZERO,
+      align: Align::Left,
+    };
+  }
+
   /// 本文行の表（ヘッダ付き・分割可能）1 個のブロック
   fn headed_table_block(head: Vec<TableRowFragment>, rows: Vec<TableRowFragment>) -> Block {
     return Block::Table {
@@ -6195,6 +6320,28 @@ mod tests {
     assert!(footnote_numbered(&pages[0], 1).is_none());
     assert!(footnote_numbered(&pages[1], 1).is_some());
     assert_eq!(page_baselines(&pages[1]), [pt(13.0)]);
+  }
+
+  #[test]
+  fn subfigures_with_a_footnote_move_with_the_caption_below() {
+    // 段落 1 行（カーソル 22）、並び 22〜27 と脚注の予約 14 → 下限 36。キャプション下端 37 > 36。空のページなら
+    // 並び 10〜15・キャプション下端 25 が入る
+    let footnoted = Line {
+      footnotes: vec![one_line_footnote(1)],
+      ..body_line()
+    };
+    let mut blocks = vec![
+      paragraph_of_lines(1),
+      subfigures_block(Vec::new(), vec![grid_line(footnoted, 0.0, 3.0)], 5.0, 45.0, 0.0),
+    ];
+    blocks.extend(kept_caption(1));
+
+    let (pages, _) = break_pages_in_range(blocks, &test_geometry());
+
+    assert_eq!(page_baselines(&pages[0]), pts(&[10.0]));
+    assert!(footnote_numbered(&pages[0], 1).is_none());
+    assert_eq!(page_baselines(&pages[1]), pts(&[13.0, 23.0]), "副キャプション 10 + 3、キャプション 15 + 8");
+    assert!(footnote_numbered(&pages[1], 1).is_some());
   }
 
   #[test]
