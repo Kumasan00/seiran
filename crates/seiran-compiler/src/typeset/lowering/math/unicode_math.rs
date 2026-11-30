@@ -396,16 +396,20 @@ fn shape(node: &HirMath) -> Shape {
         Shape::Ord
       }
     },
-    // 指数表記は `仮数 × 10^指数` で積の記号を含む（quantity::number_pieces）
-    HirMathKind::Number(numeral) | HirMathKind::Quantity { numeral, .. } if numeral.exponent.is_some() => Shape::Other,
-    HirMathKind::Number(_) | HirMathKind::Unit(_) | HirMathKind::Quantity { .. } => Shape::Ord,
+    // 指数表記の数値（`仮数 × 10^指数`）と 2 因子以上の単位（積のアキか U+22C5、slash 書式なら `/`）は、裸の被演算子だと
+    // 一部だけが項に読める（quantity::number_pieces / unit_pieces）
+    HirMathKind::Number(numeral) if numeral.exponent.is_some() => Shape::Other,
+    HirMathKind::Unit(factors) if factors.len() >= 2 => Shape::Other,
+    HirMathKind::Number(_) | HirMathKind::Unit(_) => Shape::Ord,
     HirMathKind::Group(children) | HirMathKind::Styled { children, .. } => list_shape(&flatten(children)),
     HirMathKind::Fenced { .. }
     | HirMathKind::Sqrt { .. }
     | HirMathKind::Binom { .. }
     | HirMathKind::Matrix { .. }
     | HirMathKind::Cases { .. } => Shape::Closed,
-    HirMathKind::Space(_)
+    // 量は数値と単位の積で、アキの無い書式・平面角（`2m` / `30°`）でも裸だと `(1/2)m` と読める
+    HirMathKind::Quantity { .. }
+    | HirMathKind::Space(_)
     | HirMathKind::Prose(_)
     | HirMathKind::Frac { .. }
     | HirMathKind::Superscript(_)

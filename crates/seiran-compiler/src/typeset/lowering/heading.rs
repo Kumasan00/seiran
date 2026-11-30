@@ -336,7 +336,7 @@ mod tests {
     color::Color,
     document::TextAlignment,
     semantics::CitationId,
-    style::{NumberTitleTemplate, RunningTemplate, Style as ReadStyle},
+    style::{NegativeExponent, NumberTitleTemplate, RunningTemplate, Style as ReadStyle, UnitProduct},
     typeset::{
       boxes::{AnchorId, LinkTarget},
       lowering::{
@@ -879,8 +879,11 @@ mod tests {
   }
 
   /// `\section{title}` のしおりの題目（番号を除く平文）
-  fn bookmark(title: &str) -> String {
-    return heading_records(&ReadStyle::default(), &format!("\\section{{{title}}}\n"))[0].title_plain.clone();
+  fn bookmark(title: &str) -> String { return bookmark_in(&ReadStyle::default(), title); }
+
+  /// `style` で lower した `\section{title}` のしおりの題目（番号を除く平文）
+  fn bookmark_in(style: &ReadStyle, title: &str) -> String {
+    return heading_records(style, &format!("\\section{{{title}}}\n"))[0].title_plain.clone();
   }
 
   #[test]
@@ -1146,6 +1149,46 @@ mod tests {
   fn bookmark_math_number_without_exponent_stays_bare() {
     assert_eq!(bookmark(r"$\frac{1}{\num{2}}$"), "1/2");
     assert_eq!(bookmark(r"$\frac{1}{\num{1.5}}$"), "1/1.5");
+    // 桁区切りのアキは 1 個の数の内側で、数字の並びは積に読めないので包まない
     assert_eq!(bookmark(r"$\frac{1}{\num{12345}}$"), "1/12\u{202F}345");
+  }
+
+  #[test]
+  fn bookmark_math_unit_product_and_quantity_are_wrapped_as_operand() {
+    // 2 因子以上の単位は積、量は数値と単位の積なので、被演算子では 1 個に読めるよう包む
+    assert_eq!(bookmark(r"$\frac{1}{\qty{2}{m}}$"), "1/(2\u{202F}m)");
+    assert_eq!(bookmark(r"$\frac{1}{\unit{m.s}}$"), "1/(m\u{202F}s)");
+    assert_eq!(bookmark(r"$\frac{1}{\qty{3}{m.s^{-1}}}$"), "1/(3\u{202F}m\u{202F}s\u{207B}\u{00B9})");
+    assert_eq!(bookmark(r"$\frac{\unit{m.s}}{2}$"), "(m\u{202F}s)/2");
+    assert_eq!(bookmark(r"$a\frac{\qty{2}{m}}{3}$"), "a(2\u{202F}m)/3");
+    assert_eq!(bookmark(r"$\sqrt{\qty{2}{m}}$"), "\u{221A}(2\u{202F}m)");
+    assert_eq!(bookmark(r"$\overline{\unit{m.s}}$"), "\u{00AF}(m\u{202F}s)");
+    assert_eq!(bookmark(r"$x^{\unit{m.s}}$"), "x^(m\u{202F}s)");
+    assert_eq!(bookmark(r"$\unit{m.s}^{2}$"), "(m\u{202F}s)\u{00B2}");
+    assert_eq!(bookmark(r"$\qty{2}{m}^{2}$"), "(2\u{202F}m)\u{00B2}");
+    // 平面角はアキが無くても量で、裸だと (1/30)° と読める
+    assert_eq!(bookmark(r"$\frac{1}{\qty{30}{\degree}}$"), "1/(30\u{00B0})");
+  }
+
+  #[test]
+  fn bookmark_math_unit_product_is_wrapped_by_structure() {
+    // 判定は出力した字でなく因子の数で決まる（slash の `/` も U+22C5 の積も包む）
+    let mut slash = ReadStyle::default();
+    slash.quantity.negative_exponent = NegativeExponent::Slash;
+    let mut dot = ReadStyle::default();
+    dot.quantity.unit_product = UnitProduct::Dot;
+
+    assert_eq!(bookmark_in(&slash, r"$\frac{1}{\unit{m.s^{-1}}}$"), "1/(m/s)");
+    assert_eq!(bookmark_in(&dot, r"$\frac{1}{\unit{m.s}}$"), "1/(m\u{22C5}s)");
+  }
+
+  #[test]
+  fn bookmark_math_single_factor_unit_stays_bare() {
+    let mut slash = ReadStyle::default();
+    slash.quantity.negative_exponent = NegativeExponent::Slash;
+
+    assert_eq!(bookmark(r"$\frac{1}{\unit{m}}$"), "1/m");
+    assert_eq!(bookmark(r"$\frac{1}{\unit{m^{2}}}$"), "1/m\u{00B2}");
+    assert_eq!(bookmark_in(&slash, r"$\frac{1}{\unit{s^{-1}}}$"), "1/s\u{207B}\u{00B9}");
   }
 }
