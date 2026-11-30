@@ -288,7 +288,9 @@ TOML パース時に弾く。**キーの一覧と既定値はここへ複製せ�
   `display_name_plural` は、カウンタ・定理クラスとも `display_name` から導出しない。どの字をリンクにするかは style の値では
   なく表示の構造で決まる（1 つの参照先にだけ属する番号 1 個ずつ。`typeset::lowering`）。読むのは `typeset::lowering` だけで、
   `SemanticPolicy` には写さない。文献の `[reference]` とは別の表
-- **文献**: `[reference]` は `semantics::citation` が参照。`csl_path` / `locale_path` は `ProjectPath` で、
+- **文献**: `[reference]` の CSL 関係（`csl_path` / `locale_path` / `locale`）は `semantics::citation`、書誌の見出しの
+  題目と体裁（`title` / `title_*`）は `typeset::lowering` が参照する。書誌の見出しのしおり・目次での位置は style では決めず
+  本文の見出しから導く（`semantics` の `citation` 節「見出しは生成物に入れない」）。`csl_path` / `locale_path` は `ProjectPath` で、
   相対は config と同じ `base_dir` 基準。ロケールは内蔵ロケールに overlay（同一言語コードはカスタム優先）
 - **巻末索引**: `[index]` は `enabled` を持たない（`\index` マーカーが 1 個以上あるときだけ自動出力）。
   ページ番号の範囲畳み `collapse_page_ranges` と区分見出し `group_headings` はオプトインで、区切り記号・
