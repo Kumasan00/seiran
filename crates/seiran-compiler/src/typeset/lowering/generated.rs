@@ -7,6 +7,7 @@
 use crate::{
   document::HeadingLevel,
   semantics::{BibliographyEntry, GeneratedInline, HeadingKey},
+  style::{HeadingStyle, ReferenceStyle},
   typeset::{
     boxes::{AnchorId, LinkTarget},
     lowering::{
@@ -19,24 +20,41 @@ use crate::{
   },
 };
 
-/// 本文の見出しのレベル列 `body` から書誌の見出しのレベルを決める
+/// 本文の見出しのレベル列 `body` から、書誌の見出しのしおり・目次での位置のレベルを決める
 ///
-/// 書誌はどの章・付録にも属さないので、本文に章と同じ深さの見出し（章・付録）があれば `Chapter`、
-/// 無ければ `Section`。しおりの入れ子・目次の字下げ・見出しの体裁がこのレベルに従う。
+/// 書誌はどの部・章・付録にも属さないので、本文の最も浅い見出しと同じ深さに置く（節より深くはしない）。部があれば
+/// `Part`、章・付録があれば `Chapter`、それ以外は `Section`。しおりの入れ子と目次の字下げ・収録判定がこのレベルに
+/// 従い、体裁は従わない（[`bibliography_heading_look`]）。
 pub(super) fn bibliography_level(body: impl IntoIterator<Item = HeadingLevel>) -> HeadingLevel {
-  let has_chapter_depth = body.into_iter().any(|level| return level.depth() == HeadingLevel::Chapter.depth());
-  return if has_chapter_depth {
-    HeadingLevel::Chapter
-  } else {
-    HeadingLevel::Section
+  let shallowest = body.into_iter().min_by_key(|level| return level.depth()).unwrap_or(HeadingLevel::Section);
+  return match shallowest {
+    HeadingLevel::Part => HeadingLevel::Part,
+    HeadingLevel::Chapter | HeadingLevel::Appendix => HeadingLevel::Chapter,
+    HeadingLevel::Section | HeadingLevel::Subsection | HeadingLevel::Paragraph | HeadingLevel::Subparagraph => {
+      HeadingLevel::Section
+    },
+  };
+}
+
+/// `[reference]` の題目キーを、書誌の見出しの体裁へ写す
+///
+/// 書誌の見出しの体裁は見出しレベルの `[heading.<level>]` によらない。書体は既定（`SerifBold`）で固定し、直後では
+/// 改ページしない。`format` は [`heading::heading_block`] が読まないので既定のまま。
+fn bibliography_heading_look(reference: &ReferenceStyle) -> HeadingStyle {
+  return HeadingStyle {
+    font_size: reference.title_font_size,
+    bottom_margin: reference.title_bottom_margin,
+    page_break_before: reference.title_page_break_before,
+    alignment: reference.title_alignment,
+    ..HeadingStyle::default()
   };
 }
 
 /// 書誌（CSL 整形の生成物）をレイアウトノードと見出し記録へ変換する
 ///
 /// `bibliography` が `None`（文書に引用が無い、または CSL が書誌を定義していない）のときは
-/// 見出しも出さない。`level` は書誌の見出しのレベル（[`bibliography_level`]）。`footnote_count` は本文の脚注総数で、
-/// 書誌の見出しの記録の `footnote_start` になる。
+/// 見出しも出さない。`level` は書誌の見出しのしおり・目次での位置のレベル（[`bibliography_level`]）で、体裁は
+/// `[reference]` の題目キーから決まる。`footnote_count` は本文の脚注総数で、書誌の見出しの記録の `footnote_start` になる。
 pub(super) fn lower_bibliography(
   ctx: &LoweringContext<'_>,
   bibliography: Option<&[BibliographyEntry]>,
@@ -49,12 +67,13 @@ pub(super) fn lower_bibliography(
   };
 
   let key = HeadingKey::new(next_heading_index);
-  // 書誌の見出しは無採番なので、レベルの `format` を通さず題目だけを組む
+  // 書誌の見出しは無採番なので、`format` を通さず題目だけを組む
+  let look = bibliography_heading_look(&ctx.style.reference);
   let title = vec![InlineNode::Text(
     ctx.style.reference.title.clone(),
-    title_style(ctx, level),
+    title_style(&look),
   )];
-  let mut layout = heading::heading_block(ctx, level, title, None, key, None);
+  let mut layout = heading::heading_block(&look, title, None, key, None);
   let headings = vec![HeadingRecord {
     node: None,
     index: key.index(),
@@ -120,7 +139,8 @@ fn lower_generated_inline(
 mod tests {
   use super::*;
   use crate::{
-    document::Typeface,
+    document::{TextAlignment, Typeface},
+    length::Length,
     semantics::CitationId,
     style::{NumberTitleTemplate, RunningTemplate, Style as ReadStyle},
     typeset::lowering::{
@@ -326,22 +346,102 @@ mod tests {
     assert_eq!(bibliography_heading_text(&layout), "References", "format の番号まわりの字を出さない");
   }
 
-  #[test]
-  fn chapter_level_bibliography_heading_is_the_title_alone() {
-    let style = ReadStyle::default();
+  /// 書誌の見出しの `VBox` の体裁（下余白・揃え）と題目の字の大きさ
+  #[derive(Debug)]
+  struct HeadingVBox {
+    margin_bottom: Length,
+    alignment: Option<TextAlignment>,
+    font_size: Length,
+  }
 
-    let (layout, headings) = lower_bibliography(&context(&style), Some(&bibliography()), HeadingLevel::Chapter, 0, 0);
-
-    assert_eq!(bibliography_heading_text(&layout), "References", "章の format の Chapter : を出さない");
-    assert!(matches!(layout.first(), Some(LayoutNode::PageBreak)), "章の体裁で前改ページ: {layout:?}");
-    assert_eq!(headings[0].level, HeadingLevel::Chapter);
+  /// 最初の見出し `VBox` の体裁を返す
+  fn heading_vbox(layout: &[LayoutNode]) -> HeadingVBox {
+    let (children, margin_bottom, alignment) = layout
+      .iter()
+      .find_map(|node| match node {
+        LayoutNode::VBox {
+          children,
+          margin_bottom,
+          alignment,
+          ..
+        } => return Some((children, *margin_bottom, *alignment)),
+        _ => return None,
+      })
+      .expect("書誌の見出しの VBox があるはず");
+    let font_size = inlines(children)
+      .find_map(|inline| match inline {
+        InlineNode::Text(_, style) => return Some(style.font_size),
+        _ => return None,
+      })
+      .expect("見出しの題目の字があるはず");
+    return HeadingVBox {
+      margin_bottom,
+      alignment,
+      font_size,
+    };
   }
 
   #[test]
-  fn bibliography_level_follows_chapter_depth_headings() {
-    let cases: [(&[HeadingLevel], HeadingLevel); 6] = [
+  fn bibliography_heading_ignores_level_heading_style() {
+    // 位置が部でも、部の体裁（前後改ページ・40pt）を受け継がない
+    let style = ReadStyle::default();
+
+    let (layout, headings) = lower_bibliography(&context(&style), Some(&bibliography()), HeadingLevel::Part, 0, 0);
+
+    assert_eq!(bibliography_heading_text(&layout), "References", "部の format の Part : を出さない");
+    assert!(
+      !layout.iter().any(|node| matches!(node, LayoutNode::PageBreak)),
+      "既定では改ページしない: {layout:?}"
+    );
+    let vbox = heading_vbox(&layout);
+    assert_eq!(vbox.margin_bottom, Length::pt(10.0));
+    assert_eq!(vbox.font_size, Length::pt(20.0));
+    assert_eq!(headings[0].level, HeadingLevel::Part, "位置は渡したレベルのまま");
+  }
+
+  #[test]
+  fn bibliography_heading_follows_reference_title_keys() {
+    let mut style = ReadStyle::default();
+    style.reference.title_font_size = Length::pt(30.0);
+    style.reference.title_bottom_margin = Length::pt(40.0);
+    style.reference.title_alignment = Some(TextAlignment::Center);
+    style.reference.title_page_break_before = true;
+
+    let (layout, _headings) = lower_bibliography(&context(&style), Some(&bibliography()), HeadingLevel::Part, 0, 0);
+
+    assert!(matches!(layout.first(), Some(LayoutNode::PageBreak)), "{layout:?}");
+    assert_eq!(
+      layout.iter().filter(|node| matches!(node, LayoutNode::PageBreak)).count(),
+      1,
+      "部の改ページを上乗せしない: {layout:?}"
+    );
+    let vbox = heading_vbox(&layout);
+    assert_eq!(vbox.margin_bottom, Length::pt(40.0));
+    assert_eq!(vbox.alignment, Some(TextAlignment::Center));
+    assert_eq!(vbox.font_size, Length::pt(30.0));
+    // 見出しの直後は後ろ改ページではなく keep-with-next
+    let vbox_index = layout
+      .iter()
+      .position(|node| matches!(node, LayoutNode::VBox { .. }))
+      .expect("書誌の見出しの VBox があるはず");
+    assert!(matches!(layout.get(vbox_index + 1), Some(LayoutNode::KeepWithNext)), "{layout:?}");
+  }
+
+  #[test]
+  fn bibliography_heading_alignment_defaults_to_outer() {
+    let (layout, _headings) =
+      lower_bibliography(&context(&ReadStyle::default()), Some(&bibliography()), HeadingLevel::Section, 0, 0);
+
+    assert_eq!(heading_vbox(&layout).alignment, None, "未指定なら [text].alignment に従う");
+  }
+
+  #[test]
+  fn bibliography_level_is_the_shallowest_body_depth() {
+    let cases: [(&[HeadingLevel], HeadingLevel); 10] = [
       (&[], HeadingLevel::Section),
       (&[HeadingLevel::Section, HeadingLevel::Subsection], HeadingLevel::Section),
+      // 節より深くしない
+      (&[HeadingLevel::Subsection, HeadingLevel::Paragraph], HeadingLevel::Section),
       (&[HeadingLevel::Chapter, HeadingLevel::Section], HeadingLevel::Chapter),
       (&[HeadingLevel::Appendix, HeadingLevel::Section], HeadingLevel::Chapter),
       (
@@ -349,27 +449,63 @@ mod tests {
           HeadingLevel::Chapter,
           HeadingLevel::Section,
           HeadingLevel::Appendix,
-          HeadingLevel::Section,
         ],
         HeadingLevel::Chapter,
       ),
-      // 章の無い部の文書は節のまま（最後の部の配下に入る）
-      (&[HeadingLevel::Part, HeadingLevel::Section], HeadingLevel::Section),
+      (&[HeadingLevel::Part, HeadingLevel::Section], HeadingLevel::Part),
+      (
+        &[
+          HeadingLevel::Part,
+          HeadingLevel::Chapter,
+          HeadingLevel::Section,
+        ],
+        HeadingLevel::Part,
+      ),
+      // 最初の部より前に章がある文書も、先頭ではなく最も浅い見出しで決まる
+      (
+        &[
+          HeadingLevel::Chapter,
+          HeadingLevel::Part,
+          HeadingLevel::Chapter,
+        ],
+        HeadingLevel::Part,
+      ),
+      (&[HeadingLevel::Part], HeadingLevel::Part),
     ];
     for (body, expected) in cases {
       assert_eq!(bibliography_level(body.iter().copied()), expected, "{body:?}");
     }
   }
 
-  #[test]
-  fn bibliography_after_chapters_and_appendix_is_chapter_level() {
+  /// `source` の本文の後ろに書誌を置いたときの、書誌の見出しの記録のレベル
+  fn bibliography_record_level(source: &str) -> Option<HeadingLevel> {
     let style = ReadStyle::default();
-    let analyzed = analyzed("\\chapter{序論}\n\n\\section{背景}\n\n\\appendix{証明}\n");
-    let document = analyzed.with_generated_citations_for_test(Vec::new(), Some(bibliography()));
+    let document = analyzed(source).with_generated_citations_for_test(Vec::new(), Some(bibliography()));
 
     let (_layout, headings) =
       lower_sources_with_headings(&context(&style), &document).expect("テストが組む長さは値域内");
 
-    assert_eq!(headings.last().map(|record| return record.level), Some(HeadingLevel::Chapter), "{headings:?}");
+    return headings.last().map(|record| return record.level);
+  }
+
+  #[test]
+  fn bibliography_after_parts_and_chapters_is_part_level() {
+    let level = bibliography_record_level("\\part{第一部}\n\n\\chapter{序論}\n\n\\part{第二部}\n\n\\chapter{結論}\n");
+
+    assert_eq!(level, Some(HeadingLevel::Part), "書誌は最後の部の子にならない");
+  }
+
+  #[test]
+  fn bibliography_after_parts_and_sections_is_part_level() {
+    let level = bibliography_record_level("\\part{第一部}\n\n\\section{序論}\n\n\\part{第二部}\n\n\\section{結論}\n");
+
+    assert_eq!(level, Some(HeadingLevel::Part), "章の無い部の文書でも最後の部の子にならない");
+  }
+
+  #[test]
+  fn bibliography_after_chapters_and_appendix_is_chapter_level() {
+    let level = bibliography_record_level("\\chapter{序論}\n\n\\section{背景}\n\n\\appendix{証明}\n");
+
+    assert_eq!(level, Some(HeadingLevel::Chapter));
   }
 }

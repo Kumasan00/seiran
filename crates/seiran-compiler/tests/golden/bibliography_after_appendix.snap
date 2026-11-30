@@ -26,12 +26,12 @@ keywords=["test", "seiran"]
   glyphs x=297.26 y=349.43 font=JapaneseSerif size=12.00 text="題" glyph_count=1
   glyphs x=1439.73 y=349.43 font=Serif size=12.00 text="2" glyph_count=1
   glyphs x=252.94 y=362.03 font=Serif size=12.00 text="References" glyph_count=10
-  glyphs x=1439.73 y=362.03 font=Serif size=12.00 text="3" glyph_count=1
+  glyphs x=1439.73 y=362.03 font=Serif size=12.00 text="2" glyph_count=1
   link target=Internal(page=1, x=240.94, y=251.85) x=252.94 y=297.82 w=1192.72 h=17.24
   link target=Internal(page=1, x=240.94, y=323.46) x=264.94 y=310.42 w=1180.72 h=17.24
   link target=Internal(page=2, x=240.94, y=251.85) x=252.94 y=323.02 w=1192.72 h=17.24
   link target=Internal(page=2, x=240.94, y=298.86) x=264.94 y=335.62 w=1180.72 h=17.24
-  link target=Internal(page=3, x=240.94, y=261.58) x=252.94 y=352.89 w=1192.72 h=12.00
+  link target=Internal(page=2, x=240.94, y=362.24) x=252.94 y=352.89 w=1192.72 h=12.00
 === page 1 === box x=0.00 y=0.00 w=1686.61 h=2386.77
   glyphs x=240.94 y=280.63 font=JapaneseSerifBold size=25.00 text="第" glyph_count=1
   glyphs x=272.19 y=280.63 font=SerifBold size=25.00 text="1" glyph_count=1
@@ -115,7 +115,7 @@ keywords=["test", "seiran"]
   glyphs x=240.94 y=377.48 font=JapaneseSerif size=12.00 text="本" glyph_count=1
   glyphs x=252.94 y=377.48 font=JapaneseSerif size=12.00 text="文" glyph_count=1
   glyphs x=264.94 y=377.48 font=JapaneseSerif size=12.00 text="。" glyph_count=1
-  link target=Internal(page=3, x=240.94, y=312.74) x=1065.94 y=308.07 w=14.27 h=17.24
+  link target=Internal(page=2, x=240.94, y=399.34) x=1065.94 y=308.07 w=14.27 h=17.24
 === page 2 === box x=0.00 y=0.00 w=1686.61 h=2386.77
   glyphs x=240.94 y=280.63 font=SerifBold size=25.00 text="Appendix" glyph_count=8
   glyphs x=360.17 y=280.63 font=SerifBold size=25.00 text="A:" glyph_count=2
@@ -130,29 +130,28 @@ keywords=["test", "seiran"]
   glyphs x=276.94 y=352.88 font=JapaneseSerif size=12.00 text="本" glyph_count=1
   glyphs x=288.94 y=352.88 font=JapaneseSerif size=12.00 text="文" glyph_count=1
   glyphs x=300.94 y=352.88 font=JapaneseSerif size=12.00 text="。" glyph_count=1
-=== page 3 === box x=0.00 y=0.00 w=1686.61 h=2386.77
-  glyphs x=240.94 y=280.63 font=SerifBold size=25.00 text="References" glyph_count=10
-  glyphs x=240.94 y=321.88 font=Serif size=12.00 text="[1]" glyph_count=3
-  glyphs x=258.03 y=321.88 font=Serif size=12.00 text="K." glyph_count=2
-  glyphs x=272.22 y=321.88 font=Serif size=12.00 text="Kwan" glyph_count=4
-  glyphs x=301.70 y=321.88 font=Serif size=12.00 text="," glyph_count=1
-  glyphs x=307.46 y=321.88 font=SerifItalic size=12.00 text="Crazy" glyph_count=5
-  glyphs x=339.37 y=321.88 font=SerifItalic size=12.00 text="Rich" glyph_count=4
-  glyphs x=364.34 y=321.88 font=SerifItalic size=12.00 text="Asians" glyph_count=6
-  glyphs x=397.84 y=321.88 font=Serif size=12.00 text="." glyph_count=1
-  glyphs x=403.60 y=321.88 font=Serif size=12.00 text="New" glyph_count=3
-  glyphs x=429.52 y=321.88 font=Serif size=12.00 text="York," glyph_count=5
-  glyphs x=459.32 y=321.88 font=Serif size=12.00 text="NY," glyph_count=3
-  glyphs x=480.73 y=321.88 font=Serif size=12.00 text="US" glyph_count=2
-  glyphs x=495.80 y=321.88 font=Serif size=12.00 text=":" glyph_count=1
-  glyphs x=501.56 y=321.88 font=Serif size=12.00 text="Anchor" glyph_count=6
-  glyphs x=542.91 y=321.88 font=Serif size=12.00 text="Books" glyph_count=5
-  glyphs x=573.91 y=321.88 font=Serif size=12.00 text="," glyph_count=1
-  glyphs x=579.67 y=321.88 font=Serif size=12.00 text="2014" glyph_count=4
-  glyphs x=603.43 y=321.88 font=Serif size=12.00 text="." glyph_count=1
+  glyphs x=240.94 y=377.48 font=SerifBold size=20.00 text="References" glyph_count=10
+  glyphs x=240.94 y=408.48 font=Serif size=12.00 text="[1]" glyph_count=3
+  glyphs x=258.03 y=408.48 font=Serif size=12.00 text="K." glyph_count=2
+  glyphs x=272.22 y=408.48 font=Serif size=12.00 text="Kwan" glyph_count=4
+  glyphs x=301.70 y=408.48 font=Serif size=12.00 text="," glyph_count=1
+  glyphs x=307.46 y=408.48 font=SerifItalic size=12.00 text="Crazy" glyph_count=5
+  glyphs x=339.37 y=408.48 font=SerifItalic size=12.00 text="Rich" glyph_count=4
+  glyphs x=364.34 y=408.48 font=SerifItalic size=12.00 text="Asians" glyph_count=6
+  glyphs x=397.84 y=408.48 font=Serif size=12.00 text="." glyph_count=1
+  glyphs x=403.60 y=408.48 font=Serif size=12.00 text="New" glyph_count=3
+  glyphs x=429.52 y=408.48 font=Serif size=12.00 text="York," glyph_count=5
+  glyphs x=459.32 y=408.48 font=Serif size=12.00 text="NY," glyph_count=3
+  glyphs x=480.73 y=408.48 font=Serif size=12.00 text="US" glyph_count=2
+  glyphs x=495.80 y=408.48 font=Serif size=12.00 text=":" glyph_count=1
+  glyphs x=501.56 y=408.48 font=Serif size=12.00 text="Anchor" glyph_count=6
+  glyphs x=542.91 y=408.48 font=Serif size=12.00 text="Books" glyph_count=5
+  glyphs x=573.91 y=408.48 font=Serif size=12.00 text="," glyph_count=1
+  glyphs x=579.67 y=408.48 font=Serif size=12.00 text="2014" glyph_count=4
+  glyphs x=603.43 y=408.48 font=Serif size=12.00 text="." glyph_count=1
 outline:
   depth=1 text="1 序論" page=1 x=240.94 y=251.85
   depth=2 text="1.1 背景" page=1 x=240.94 y=323.46
   depth=1 text="A 証明" page=2 x=240.94 y=251.85
   depth=2 text="A.1 補題" page=2 x=240.94 y=298.86
-  depth=1 text="References" page=3 x=240.94 y=261.58
+  depth=1 text="References" page=2 x=240.94 y=362.24

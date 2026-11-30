@@ -6,7 +6,7 @@ use crate::{
   document::{HeadingLevel, HirHeading, HirInline, HirInlineKind, NodeId, Typeface},
   length::Length,
   semantics::{GeneratedInline, HeadingKey, LabelId, generated_inlines_to_plain_text},
-  style::{OpenBracketAki, RunningContentStyle, Style as ReadStyle},
+  style::{HeadingStyle, OpenBracketAki, RunningContentStyle, Style as ReadStyle},
   typeset::{
     boxes::AnchorId,
     error::ElementOverflow,
@@ -19,12 +19,11 @@ use crate::{
   },
 };
 
-/// 見出しのタイトル・番号に使う基底テキストスタイルを返す
-pub(super) fn title_style(ctx: &LoweringContext<'_>, level: HeadingLevel) -> TextStyle {
-  let heading_style = &ctx.style.heading[level];
+/// 体裁 `look` の見出しのタイトル・番号に使う基底テキストスタイルを返す
+pub(super) fn title_style(look: &HeadingStyle) -> TextStyle {
   return TextStyle {
-    font_size: heading_style.font_size,
-    typeface: heading_style.typeface,
+    font_size: look.font_size,
+    typeface: look.typeface,
     color: None,
     script_level: None,
     math_operator: None,
@@ -221,7 +220,7 @@ pub(super) fn lower_hir_heading(
   let toc = toc_label(&number, title_copy(ctx, &heading.title, entry_style, &*state), entry_style);
   let header_title = running_title(&ctx.style.header, |style| return title_copy(ctx, &heading.title, style, &*state));
   let footer_title = running_title(&ctx.style.footer, |style| return title_copy(ctx, &heading.title, style, &*state));
-  let style = title_style(ctx, heading.level);
+  let style = title_style(&ctx.style.heading[heading.level]);
   let layout = lower_heading(
     ctx,
     heading.level,
@@ -265,25 +264,24 @@ pub(super) fn lower_heading<E>(
   key: HeadingKey,
   origin: Option<NodeId>,
 ) -> Result<Vec<LayoutNode>, E> {
-  let style = title_style(ctx, level);
-  let content = ctx.style.heading[level].format.expand(number, title, |literal| {
+  let look = &ctx.style.heading[level];
+  let style = title_style(look);
+  let content = look.format.expand(number, title, |literal| {
     return InlineNode::Text(literal.to_string(), style);
   })?;
-  return Ok(heading_block(ctx, level, content, label, key, origin));
+  return Ok(heading_block(look, content, label, key, origin));
 }
 
-/// 見出しの段落の中身 `content` を、レベル `level` の体裁（改ページ・下余白・揃え）の見出しのブロック列にする
+/// 見出しの段落の中身 `content` を、体裁 `look`（改ページ・下余白・揃え）の見出しのブロック列にする
 ///
-/// `content` は `format` を通さずにそのまま見出しの段落になる。
+/// `content` はそのまま見出しの段落になり、`look.format` は読まない。
 pub(super) fn heading_block(
-  ctx: &LoweringContext<'_>,
-  level: HeadingLevel,
+  look: &HeadingStyle,
   content: Vec<InlineNode>,
   label: Option<LabelId>,
   key: HeadingKey,
   origin: Option<NodeId>,
 ) -> Vec<LayoutNode> {
-  let heading_style = &ctx.style.heading[level];
   let children = vec![LayoutNode::Paragraph(ParagraphLayout {
     origin,
     content: merge_adjacent_text(content),
@@ -296,7 +294,7 @@ pub(super) fn heading_block(
 
   let mut result = Vec::new();
 
-  if heading_style.page_break_before {
+  if look.page_break_before {
     result.push(LayoutNode::PageBreak);
   }
 
@@ -309,16 +307,16 @@ pub(super) fn heading_block(
 
   result.push(LayoutNode::VBox {
     children,
-    margin_bottom: heading_style.bottom_margin,
+    margin_bottom: look.bottom_margin,
     indent: Length::pt(0.0),
     right_indent: Length::pt(0.0),
-    alignment: heading_style.alignment,
+    alignment: look.alignment,
   });
 
   // 見出し直後の改ページ制御。強制改ページ（page_break_after）と keep-with-next は排他:
   // page_break_after の見出し（Part 等）は意図的にページを終えるため keep-with-next を課さない。
   // それ以外の見出しは直後のブロックとの分割を禁止し、見出しがページ末尾に孤立するのを防ぐ。
-  if heading_style.page_break_after {
+  if look.page_break_after {
     result.push(LayoutNode::PageBreak);
   } else {
     result.push(LayoutNode::KeepWithNext);
@@ -362,7 +360,10 @@ mod tests {
 
   /// 基底スタイルのプレーンなタイトルノード 1 個を作る
   fn plain_title(ctx: &LoweringContext<'_>, level: HeadingLevel, text: &str) -> Vec<InlineNode> {
-    return vec![InlineNode::Text(text.to_string(), title_style(ctx, level))];
+    return vec![InlineNode::Text(
+      text.to_string(),
+      title_style(&ctx.style.heading[level]),
+    )];
   }
 
   /// `nodes` から見出し `VBox` の段落内容を取り出す
