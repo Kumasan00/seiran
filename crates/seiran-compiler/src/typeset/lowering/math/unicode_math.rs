@@ -407,7 +407,7 @@ fn shape(node: &HirMath) -> Shape {
     | HirMathKind::Binom { .. }
     | HirMathKind::Matrix { .. }
     | HirMathKind::Cases { .. } => Shape::Closed,
-    // 量は数値と単位の積で、アキの無い書式・平面角（`2m` / `30°`）でも裸だと `(1/2)m` と読める
+    // 量は数値と単位の積という構造で決め、アキの有無（`number_unit_separator`・平面角）によらず包む
     HirMathKind::Quantity { .. }
     | HirMathKind::Space(_)
     | HirMathKind::Prose(_)

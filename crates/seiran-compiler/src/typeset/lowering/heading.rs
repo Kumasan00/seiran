@@ -1166,7 +1166,7 @@ mod tests {
     assert_eq!(bookmark(r"$x^{\unit{m.s}}$"), "x^(m\u{202F}s)");
     assert_eq!(bookmark(r"$\unit{m.s}^{2}$"), "(m\u{202F}s)\u{00B2}");
     assert_eq!(bookmark(r"$\qty{2}{m}^{2}$"), "(2\u{202F}m)\u{00B2}");
-    // 平面角はアキが無くても量で、裸だと (1/30)° と読める
+    // 平面角はアキが無くても量なので包む（判定は字でなく構造）
     assert_eq!(bookmark(r"$\frac{1}{\qty{30}{\degree}}$"), "1/(30\u{00B0})");
   }
 
