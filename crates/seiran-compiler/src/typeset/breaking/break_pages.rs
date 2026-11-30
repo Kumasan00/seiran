@@ -708,7 +708,8 @@ fn plan_atomic(block: &Block, cursor: RegionCursor, geom: &PageGeometry) -> Resu
 /// 落ちる（= 見出しが孤立する）かを返す純粋関数。リージョン改は行わず、孤立するなら `true`。判定は実配置と同じ計画
 /// （段落は `plan_paragraph_lines`、それ以外は [`plan_atomic`]）を空回しして `starts_region` を読むだけで、実効下限や
 /// 行送りを自前で導き直さない（脚注予約のあるリージョンでも実配置と食い違わない）。計画は本体行が 2 行以上の
-/// 分割できる表の先頭行で打ち切る（表の後ろに続く内容は [`place_table`] が表の最終行と同じリージョンに置く）。
+/// 分割できる表で打ち切り、表の先頭が送られるか（断片の頭の単位の判定）だけを読む（表の後ろに続く内容は
+/// [`place_table`] が表の最終行と同じリージョンに置く）。
 fn keep_group_orphaned(
   mut cursor: RegionCursor,
   mut carry_pending: bool,
