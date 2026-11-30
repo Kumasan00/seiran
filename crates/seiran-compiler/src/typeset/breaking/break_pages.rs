@@ -676,23 +676,10 @@ fn plan_atomic(block: &Block, cursor: RegionCursor, geom: &PageGeometry) -> Resu
     },
     Block::Table { table, .. } => {
       let total = table.height().map_err(at)?;
-      // 分割可能な表は先頭行（ヘッダがあればヘッダの 1 行目）を送るかだけで決まる（`place_table` の行ループと
-      // 同じ判定）。先頭行は断片を開くヘッダ行かヘッダの無い表の本体行なので、前に積むのは上端の枠罫だけ
+      // 分割可能な表は、先頭行が送られるか、ヘッダ行だけの断片が残るので表の先頭から送るかで決まる（`place_table` と
+      // 同じ判定）
       let starts_region = if table.breakable {
-        let first = table.head.first().or_else(|| return table.rows.first());
-        match first {
-          Some(row) => {
-            let demands = footnote_demands(&row.footnotes)?;
-            let row_at = |LengthOverflow| {
-              return ElementOverflow {
-                origin: Some(row.origin),
-              };
-            };
-            let need = FragmentFrame::of(table).for_head_rows().row_need(row, true).map_err(row_at)?;
-            defers_table_row(cursor, need, &demands, need, geom).map_err(row_at)?
-          },
-          None => false,
-        }
+        first_deferred_opening_row(cursor, table, geom)? == Some(0) || defers_table_head(cursor, table, geom)?
       } else {
         let demands: Vec<FootnoteDemand> = table
           .head
@@ -721,7 +708,8 @@ fn plan_atomic(block: &Block, cursor: RegionCursor, geom: &PageGeometry) -> Resu
 /// 落ちる（= 見出しが孤立する）かを返す純粋関数。リージョン改は行わず、孤立するなら `true`。判定は実配置と同じ計画
 /// （段落は `plan_paragraph_lines`、それ以外は [`plan_atomic`]）を空回しして `starts_region` を読むだけで、実効下限や
 /// 行送りを自前で導き直さない（脚注予約のあるリージョンでも実配置と食い違わない）。計画は本体行が 2 行以上の
-/// 分割できる表の先頭行で打ち切る（表の後ろに続く内容は [`place_table`] が表の最終行と同じリージョンに置く）。
+/// 分割できる表で打ち切り、表の先頭が送られるか（断片の頭の単位の判定）だけを読む（表の後ろに続く内容は
+/// [`place_table`] が表の最終行と同じリージョンに置く）。
 fn keep_group_orphaned(
   mut cursor: RegionCursor,
   mut carry_pending: bool,
@@ -1027,6 +1015,20 @@ fn fit_table_row(
   );
 }
 
+/// 行の脚注の需要 `demands` を [`fit_table_row`] の判定 `fit` どおりに置いた後の、リージョンの脚注エリアの高さ。
+/// 収まらない（`Rejected`）行ははみ出したまま全行を積む（[`place_table_row`] と同じ）。
+fn footnote_area_after_row(
+  fit: &LineFootnoteFit,
+  demands: &[FootnoteDemand],
+  cursor: RegionCursor,
+  geom: &PageGeometry,
+) -> Result<Length, LengthOverflow> {
+  return match fit {
+    LineFootnoteFit::Full(area) | LineFootnoteFit::Split(area, _) => Ok(*area),
+    LineFootnoteFit::Rejected => footnote_area_full(demands, cursor.footnote_reserved, FootnoteCharges::of(geom)),
+  };
+}
+
 /// 分割可能な表の行 1 本を次リージョンへ送るべきか。`here` は現在リージョンで行を置くのに要る高さ、`fresh` は予約の
 /// 無い新しいリージョンで断片を開いて置くのに要る高さ（どちらも [`FragmentFrame::row_need`]）、`demands` は行の脚注の
 /// 需要。
@@ -1274,15 +1276,20 @@ impl<'a> FragmentFrame<'a> {
     return self.top.height.try_add(head)?.try_add(self.head_bottom.height);
   }
 
-  /// 行 `row` を置くのに要る高さ — 前に積むもの（`opening` なら断片の頭で、行の上の境界は捨てる。そうでなければ
-  /// 行の上の境界）+ 行帯 + 下端の枠罫（どの行も断片の最後の行になりうるので予約する）
-  fn row_need(&self, row: &TableRowFragment, opening: bool) -> Result<Length, LengthOverflow> {
+  /// 行 `row` を積んだときにカーソルが進む高さ — 前に積むもの（`opening` なら断片の頭で、行の上の境界は捨てる。
+  /// そうでなければ行の上の境界）+ 行帯
+  fn row_advance(&self, row: &TableRowFragment, opening: bool) -> Result<Length, LengthOverflow> {
     let lead = if opening {
       self.opening_height()?
     } else {
       row.above.height
     };
-    return lead.try_add(row.height())?.try_add(self.bottom.height);
+    return lead.try_add(row.height());
+  }
+
+  /// 行 `row` を置くのに要る高さ — [`Self::row_advance`] + 下端の枠罫（どの行も断片の最後の行になりうるので予約する）
+  fn row_need(&self, row: &TableRowFragment, opening: bool) -> Result<Length, LengthOverflow> {
+    return self.row_advance(row, opening)?.try_add(self.bottom.height);
   }
 }
 
@@ -1296,7 +1303,8 @@ impl<'a> FragmentFrame<'a> {
 /// 解決する。先頭行の fit 判定より前に解決すると、先頭行が次リージョンへ送られたときアンカーが前リージョンに残る。
 ///
 /// 本体行が 2 行以上の分割できる表は、最終行を後ろに分割禁止で連結されたブロック `kept_after`（無ければ空）と同じ
-/// リージョンへ置く（[`defers_last_row_for_kept`]）。
+/// リージョンへ置く（[`defers_last_row_for_kept`]）。ヘッダ付きの表は、ヘッダ行と最初の本体行が別のリージョンに分かれる
+/// 位置なら表の先頭から次リージョンへ送る（[`defers_table_head`]）。
 fn place_table(
   composer: &mut PageComposer,
   table: TableBox,
@@ -1314,7 +1322,9 @@ fn place_table(
   // 揃えオフセットは段内のもの（字下げを含む）。段オフセットは着地段が決まる flush 時に断片ごとに足す
   let align_offset = indent.try_add(align.offset(available, table.width).map_err(at)?).map_err(at)?;
   let moves_last_row = moves_last_row_for_kept(&table);
-  if !table.breakable {
+  let defers = if table.breakable {
+    defers_table_head(composer.cursor, &table, &composer.geom)?
+  } else {
     let demands: Vec<FootnoteDemand> = table
       .head
       .iter()
@@ -1322,9 +1332,10 @@ fn place_table(
       .flat_map(|row| return &row.footnotes)
       .map(footnote_demand)
       .collect::<Result<_, _>>()?;
-    if defers_unbreakable_table(composer.cursor, table.height().map_err(at)?, &demands, &composer.geom).map_err(at)? {
-      composer.advance_region()?;
-    }
+    defers_unbreakable_table(composer.cursor, table.height().map_err(at)?, &demands, &composer.geom).map_err(at)?
+  };
+  if defers {
+    composer.advance_region()?;
   }
 
   let TableBox {
@@ -1452,19 +1463,71 @@ fn defers_last_row_for_kept(
     return Ok(false);
   }
   let fit = fit_table_row(cursor, here, &demands, geom).map_err(at)?;
-  let area = match fit {
-    LineFootnoteFit::Full(area) | LineFootnoteFit::Split(area, _) => area,
-    LineFootnoteFit::Rejected => {
-      footnote_area_full(&demands, cursor.footnote_reserved, FootnoteCharges::of(geom)).map_err(at)?
-    },
-  };
   let after = RegionCursor {
     y: cursor.y.try_add(here).map_err(at)?,
     at_edge: true,
-    footnote_reserved: area,
+    footnote_reserved: footnote_area_after_row(&fit, &demands, cursor, geom).map_err(at)?,
   };
   let carry_pending = !composer.carry.is_empty() || matches!(fit, LineFootnoteFit::Split(..));
   return keep_group_orphaned(after, carry_pending, geom, kept_after);
+}
+
+/// 分割可能な表 `table` の断片の頭の単位（ヘッダ行すべてと最初の本体行。ヘッダが無ければ最初の本体行だけ）を
+/// カーソル `cursor` から行ループ（[`place_table_row`]）と同じ判定（[`defers_table_row`]）で空回しし、最初に次リージョンへ
+/// 送られる行の単位内の位置を返す（どの行も送られなければ `None`）。
+///
+/// 行を置いた後のカーソルは実配置と同じく、行帯の下端と、行の脚注を積んだ脚注エリア。
+fn first_deferred_opening_row(
+  cursor: RegionCursor,
+  table: &TableBox,
+  geom: &PageGeometry,
+) -> Result<Option<usize>, ElementOverflow> {
+  let body_frame = FragmentFrame::of(table);
+  let head_frame = body_frame.for_head_rows();
+  let unit = table
+    .head
+    .iter()
+    .map(|row| return (row, &head_frame))
+    .chain(table.rows.first().map(|row| return (row, &body_frame)));
+  let mut cursor = cursor;
+  for (index, (row, frame)) in unit.enumerate() {
+    let at = |LengthOverflow| {
+      return ElementOverflow {
+        origin: Some(row.origin),
+      };
+    };
+    let demands = footnote_demands(&row.footnotes)?;
+    let opening = index == 0;
+    let here = frame.row_need(row, opening).map_err(at)?;
+    let fresh = frame.row_need(row, true).map_err(at)?;
+    if defers_table_row(cursor, here, &demands, fresh, geom).map_err(at)? {
+      return Ok(Some(index));
+    }
+    let fit = fit_table_row(cursor, here, &demands, geom).map_err(at)?;
+    cursor = RegionCursor {
+      y: cursor.y.try_add(frame.row_advance(row, opening).map_err(at)?).map_err(at)?,
+      footnote_reserved: footnote_area_after_row(&fit, &demands, cursor, geom).map_err(at)?,
+      ..cursor
+    };
+  }
+  return Ok(None);
+}
+
+/// 分割可能な表 `table` を、前のリージョンにヘッダ行だけの断片を残さないよう表の先頭から次リージョンへ送るべきか。
+///
+/// 断片の頭の単位（[`first_deferred_opening_row`]）がここでは 2 行目以降で割れ、予約の無い新しいリージョンなら割れずに
+/// 入るときだけ送る。先頭行自身が送られるときは行ループが送り、新しいリージョンでも割れる単位は送っても改善しないので、
+/// その場に置く。実配置（[`place_table`]）と keep-with-next の計画（[`plan_atomic`]）が共用する。
+fn defers_table_head(cursor: RegionCursor, table: &TableBox, geom: &PageGeometry) -> Result<bool, ElementOverflow> {
+  if !first_deferred_opening_row(cursor, table, geom)?.is_some_and(|index| return index > 0) {
+    return Ok(false);
+  }
+  let fresh = RegionCursor {
+    y: geom.margin_top,
+    footnote_reserved: Length::ZERO,
+    ..cursor
+  };
+  return Ok(first_deferred_opening_row(fresh, table, geom)?.is_none());
 }
 
 /// 表の行 1 本を、その脚注（`row.footnotes`）と合わせて現在リージョンへ置く
@@ -3150,6 +3213,124 @@ mod tests {
 
     assert!(row_tops(&pages[0]).is_empty(), "ヘッダだけの断片を残さない: {:?}", row_tops(&pages[0]));
     assert!(all_close(&row_tops(&pages[1]), &[10.0, 20.0]), "{:?}", row_tops(&pages[1]));
+  }
+
+  #[test]
+  fn head_moves_with_the_first_body_row_to_the_next_page() {
+    // 段落 2 行（カーソル 34）、H 34〜44・R0 44〜54 > 50。R0 を送ると H だけの断片が残るので、表の先頭から送る
+    let blocks = vec![
+      paragraph_of_lines(2),
+      headed_table_block(vec![table_row("H")], vec![table_row("R0"), table_row("R1")]),
+    ];
+
+    let (pages, _) = break_pages_in_range(blocks, &test_geometry());
+
+    assert_eq!(pages.len(), 2, "{pages:?}");
+    assert!(row_tops(&pages[0]).is_empty(), "ヘッダだけの断片を残さない: {:?}", row_tops(&pages[0]));
+    assert!(all_close(&row_tops(&pages[1]), &[10.0, 20.0, 30.0]), "{:?}", row_tops(&pages[1]));
+    assert_eq!(first_table_row_text(&pages[1]).as_deref(), Some("H"));
+  }
+
+  #[test]
+  fn heading_moves_with_a_table_whose_head_would_be_left_alone() {
+    // 段落 1 行・見出し 1 行（カーソル 34）→ 分割禁止 → 表 H・R0。H 34〜44・R0 44〜54 > 50 で表を先頭から送るので、
+    // keep グループの計画も見出しを表と一緒に送る
+    let blocks = vec![
+      paragraph_of_lines(1),
+      paragraph_of_lines(1),
+      Block::KeepWithNext,
+      headed_table_block(vec![table_row("H")], vec![table_row("R0")]),
+    ];
+
+    let (pages, _) = break_pages_in_range(blocks, &test_geometry());
+
+    assert_eq!(page_baselines(&pages[0]), pts(&[10.0]), "見出しは表と一緒に送る");
+    assert!(row_tops(&pages[0]).is_empty(), "{:?}", row_tops(&pages[0]));
+    assert_eq!(page_baselines(&pages[1]), pts(&[10.0]));
+    assert!(all_close(&row_tops(&pages[1]), &[22.0, 32.0]), "{:?}", row_tops(&pages[1]));
+  }
+
+  #[test]
+  fn head_rows_stay_together_with_the_first_body_row() {
+    // 段落 2 行（カーソル 34）、H0 34〜44・H1 44〜54 > 50。ヘッダの途中で割らず、表の先頭から送る
+    let blocks = vec![
+      paragraph_of_lines(2),
+      headed_table_block(vec![table_row("H0"), table_row("H1")], vec![table_row("R0")]),
+    ];
+
+    let (pages, _) = break_pages_in_range(blocks, &test_geometry());
+
+    assert!(row_tops(&pages[0]).is_empty(), "{:?}", row_tops(&pages[0]));
+    assert!(all_close(&row_tops(&pages[1]), &[10.0, 20.0, 30.0]), "{:?}", row_tops(&pages[1]));
+    assert_eq!(first_table_row_text(&pages[1]).as_deref(), Some("H0"));
+  }
+
+  #[test]
+  fn pending_anchor_before_a_moved_head_lands_on_the_next_page() {
+    // head_moves_with_the_first_body_row_to_the_next_page と同じ並びの表の直前にアンカー。表を先頭から送るので、
+    // アンカーは 2 ページ目の H の上端（margin_top）で解決する
+    let blocks = vec![
+      paragraph_of_lines(2),
+      Block::Anchor(AnchorId::Label(LabelId::new("tab:x"))),
+      headed_table_block(vec![table_row("H")], vec![table_row("R0"), table_row("R1")]),
+    ];
+
+    let (pages, _) = break_pages_in_range(blocks, &test_geometry());
+
+    assert!(pages[0].anchors.is_empty(), "前ページにアンカーは残らない: {:?}", pages[0].anchors);
+    assert_eq!(pages[1].anchors.len(), 1, "{:?}", pages[1].anchors);
+    assert!(close(pages[1].anchors[0].y, 10.0), "{:?}", pages[1].anchors[0]);
+  }
+
+  #[test]
+  fn head_moves_to_the_next_column_with_the_first_body_row() {
+    // 2 段。左段に段落 2 行（カーソル 34）、H 34〜44・R0 44〜54 > 50。送り先は右段の先頭（次ページではない）
+    let blocks = vec![
+      paragraph_of_lines(2),
+      headed_table_block(vec![table_row("H")], vec![table_row("R0"), table_row("R1")]),
+    ];
+
+    let (pages, _) = break_pages_in_range(blocks, &two_column_geometry());
+
+    assert_eq!(pages.len(), 1, "{pages:?}");
+    assert!(
+      all_close(&row_tops(&pages[0]), &[10.0, 20.0, 30.0]),
+      "左段に断片を残さない: {:?}",
+      row_tops(&pages[0])
+    );
+    assert_eq!(first_table_row_text(&pages[0]).as_deref(), Some("H"));
+  }
+
+  #[test]
+  fn head_footnote_reservation_counts_when_planning_the_first_body_row() {
+    // 段落 1 行（カーソル 22）、H（1 行の脚注付き）22〜32 で予約 14 → 下限 36。R0 32〜42 は単独なら入るが予約で
+    // 押し出される。空のページなら H 10〜20・R0 20〜30 が予約 14 と入るので、表の先頭から送る
+    let blocks = vec![
+      paragraph_of_lines(1),
+      headed_table_block(vec![with_footnote(table_row("H"), one_line_footnote(1))], vec![table_row("R0")]),
+    ];
+
+    let (pages, _) = break_pages_in_range(blocks, &test_geometry());
+
+    assert!(row_tops(&pages[0]).is_empty(), "ヘッダだけの断片を残さない: {:?}", row_tops(&pages[0]));
+    assert!(pages[0].footnotes.is_empty(), "{:?}", pages[0].footnotes);
+    assert!(all_close(&row_tops(&pages[1]), &[10.0, 20.0]), "{:?}", row_tops(&pages[1]));
+    assert_eq!(table_footnote_indices(&pages[1]), vec![(0, false)]);
+  }
+
+  #[test]
+  fn head_stays_when_its_own_footnote_would_leave_it_alone_on_any_page() {
+    // 段落 1 行（カーソル 22）、H（4 行の脚注付き）22〜32。脚注はここで 1 行（予約 14）、空のページでも 2 行（予約 26）
+    // だけ入り、どちらでも予約が R0 を押し出す。送ってもヘッダだけの断片が送り先へ移るだけなので、その場に置く
+    let blocks = vec![
+      paragraph_of_lines(1),
+      headed_table_block(vec![with_footnote(table_row("H"), footnote_of_lines(1, 4))], vec![table_row("R0")]),
+    ];
+
+    let (pages, _) = break_pages_in_range(blocks, &test_geometry());
+
+    assert_eq!(table_rows_of(&pages[0]), 1, "H はその場に置く: {pages:?}");
+    assert_eq!(first_table_row_text(&pages[0]).as_deref(), Some("H"));
   }
 
   #[test]
@@ -5287,6 +5468,16 @@ mod tests {
   fn table_block(rows: Vec<TableRowFragment>) -> Block {
     return Block::Table {
       table: table_box(Vec::new(), rows),
+      indent: Length::ZERO,
+      right_indent: Length::ZERO,
+      align: Align::Left,
+    };
+  }
+
+  /// 本文行の表（ヘッダ付き・分割可能）1 個のブロック
+  fn headed_table_block(head: Vec<TableRowFragment>, rows: Vec<TableRowFragment>) -> Block {
+    return Block::Table {
+      table: table_box(head, rows),
       indent: Length::ZERO,
       right_indent: Length::ZERO,
       align: Align::Left,
