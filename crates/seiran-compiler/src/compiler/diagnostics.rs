@@ -90,13 +90,14 @@ fn assert_matches_golden(name: &str, rendered: &str) {
 
 /// 描画した診断の説明文（本文・ラベル・help・cause）に日本語の地の文が残っていないことを確かめる。
 ///
-/// 入力の引用（スニペットのソース行と見出しのファイル名）は入力どおりなので検査しない。ラベル行は `── ` より後ろの
-/// ラベル文だけを見る。仮名・CJK の句読点・全角の括弧とコロンを日本語の地の文の印とし、漢字は入力の引用でも
-/// 現れるので見ない。
+/// 入力の引用（スニペットのソース行・見出しのファイル名・説明文中のバッククォートで囲んだ範囲）は入力どおりなので
+/// 検査しない。ラベル行は `── ` より後ろのラベル文だけを見る。miette は引用の途中でも折り返すので、バッククォートの
+/// 開閉は説明文の行をまたいで数える。仮名・漢字・CJK の句読点・全角形を日本語の地の文の印とする。
 fn assert_english_prose(rendered: &str) {
   let is_japanese_mark = |ch: char| {
-    return matches!(ch, '\u{3040}'..='\u{30FF}' | '\u{3000}'..='\u{303F}' | '\u{FF08}' | '\u{FF09}' | '\u{FF1A}');
+    return matches!(ch, '\u{3000}'..='\u{30FF}' | '\u{4E00}'..='\u{9FFF}' | '\u{FF00}'..='\u{FFEF}');
   };
+  let mut quoted = false;
   for line in rendered.lines() {
     let trimmed = line.trim_start();
     let is_source_line = trimmed.split_once(" │").is_some_and(|(number, _)| {
@@ -110,7 +111,13 @@ fn assert_english_prose(rendered: &str) {
     } else {
       line
     };
-    assert!(!prose.chars().any(is_japanese_mark), "診断の説明文に日本語が残っている: {line}");
+    for ch in prose.chars() {
+      if ch == '`' {
+        quoted = !quoted;
+      } else {
+        assert!(quoted || !is_japanese_mark(ch), "診断の説明文に日本語が残っている: {line}");
+      }
+    }
   }
 }
 
@@ -123,6 +130,17 @@ fn english_prose_rejects_japanese_help() {
 #[test]
 #[should_panic(expected = "診断の説明文に日本語が残っている")]
 fn english_prose_rejects_japanese_label() { assert_english_prose("   ·          ╰── ここです\n"); }
+
+#[test]
+#[should_panic(expected = "診断の説明文に日本語が残っている")]
+fn english_prose_rejects_kanji_only_help() {
+  assert_english_prose("  × unknown command `\\x`\n  help: 命令名確認\n");
+}
+
+#[test]
+fn english_prose_skips_quote_wrapped_across_lines() {
+  assert_english_prose("  × failed to read image file `./図版/\n  │ 未作成.png`\n");
+}
 
 #[test]
 fn english_prose_accepts_japanese_source_and_file_name() {
