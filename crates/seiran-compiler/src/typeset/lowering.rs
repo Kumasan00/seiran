@@ -130,7 +130,7 @@ pub(super) struct HeadingRecord {
   pub node: Option<NodeId>,
   /// 見出しの文書順インデックス（0 始まり）
   pub index: usize,
-  /// 見出しレベル
+  /// 見出しレベル。書誌の見出しはしおり・目次での位置のレベルで、その体裁はこの値によらない
   pub level: HeadingLevel,
   /// 書式化済みの見出し番号（無採番の見出しは空文字列）
   pub number: String,

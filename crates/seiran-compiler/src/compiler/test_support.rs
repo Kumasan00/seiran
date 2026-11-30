@@ -479,8 +479,8 @@ fn apply_fixture_style_overrides(name: &str, table: &mut toml::value::Table) {
       set(table, "hyperref", "url_color", "#008000");
       set(table, "hyperref", "cite_color", "#800080");
     },
-    // 章・付録の後ろの書誌。しおりと目次で書誌が付録と同じ深さに並ぶことを見る
-    "bibliography_after_appendix" => set(table, "toc", "enabled", true),
+    // 章・付録の後ろと部の後ろの書誌。しおりと目次で書誌が本文の最上位の区分（付録・部）と同じ深さに並ぶことを見る
+    "bibliography_after_appendix" | "bibliography_after_part" => set(table, "toc", "enabled", true),
     // 章・節の題目を柱に組む。本文のリンク色との対比で、柱にリンク色が付かないことを見る
     "running_heads" => {
       set(table, "header", "left", "{chapter}");

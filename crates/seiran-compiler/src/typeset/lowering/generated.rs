@@ -20,16 +20,19 @@ use crate::{
   },
 };
 
-/// 本文の見出しのレベル列 `body` から書誌の見出しのレベルを決める
+/// 本文の見出しのレベル列 `body` から、書誌の見出しのしおり・目次での位置のレベルを決める
 ///
-/// 書誌はどの章・付録にも属さないので、本文に章と同じ深さの見出し（章・付録）があれば `Chapter`、
-/// 無ければ `Section`。しおりの入れ子・目次の字下げ・見出しの体裁がこのレベルに従う。
+/// 書誌はどの部・章・付録にも属さないので、本文の最も浅い見出しと同じ深さに置く（節より深くはしない）。部があれば
+/// `Part`、章・付録があれば `Chapter`、それ以外は `Section`。しおりの入れ子と目次の字下げ・収録判定がこのレベルに
+/// 従い、体裁は従わない（[`bibliography_heading_look`]）。
 pub(super) fn bibliography_level(body: impl IntoIterator<Item = HeadingLevel>) -> HeadingLevel {
-  let has_chapter_depth = body.into_iter().any(|level| return level.depth() == HeadingLevel::Chapter.depth());
-  return if has_chapter_depth {
-    HeadingLevel::Chapter
-  } else {
-    HeadingLevel::Section
+  let shallowest = body.into_iter().min_by_key(|level| return level.depth()).unwrap_or(HeadingLevel::Section);
+  return match shallowest {
+    HeadingLevel::Part => HeadingLevel::Part,
+    HeadingLevel::Chapter | HeadingLevel::Appendix => HeadingLevel::Chapter,
+    HeadingLevel::Section | HeadingLevel::Subsection | HeadingLevel::Paragraph | HeadingLevel::Subparagraph => {
+      HeadingLevel::Section
+    },
   };
 }
 
@@ -429,10 +432,12 @@ mod tests {
   }
 
   #[test]
-  fn bibliography_level_follows_chapter_depth_headings() {
-    let cases: [(&[HeadingLevel], HeadingLevel); 6] = [
+  fn bibliography_level_is_the_shallowest_body_depth() {
+    let cases: [(&[HeadingLevel], HeadingLevel); 10] = [
       (&[], HeadingLevel::Section),
       (&[HeadingLevel::Section, HeadingLevel::Subsection], HeadingLevel::Section),
+      // 節より深くしない
+      (&[HeadingLevel::Subsection, HeadingLevel::Paragraph], HeadingLevel::Section),
       (&[HeadingLevel::Chapter, HeadingLevel::Section], HeadingLevel::Chapter),
       (&[HeadingLevel::Appendix, HeadingLevel::Section], HeadingLevel::Chapter),
       (
@@ -440,27 +445,63 @@ mod tests {
           HeadingLevel::Chapter,
           HeadingLevel::Section,
           HeadingLevel::Appendix,
-          HeadingLevel::Section,
         ],
         HeadingLevel::Chapter,
       ),
-      // 章の無い部の文書は節のまま（最後の部の配下に入る）
-      (&[HeadingLevel::Part, HeadingLevel::Section], HeadingLevel::Section),
+      (&[HeadingLevel::Part, HeadingLevel::Section], HeadingLevel::Part),
+      (
+        &[
+          HeadingLevel::Part,
+          HeadingLevel::Chapter,
+          HeadingLevel::Section,
+        ],
+        HeadingLevel::Part,
+      ),
+      // 最初の部より前に章がある文書も、先頭ではなく最も浅い見出しで決まる
+      (
+        &[
+          HeadingLevel::Chapter,
+          HeadingLevel::Part,
+          HeadingLevel::Chapter,
+        ],
+        HeadingLevel::Part,
+      ),
+      (&[HeadingLevel::Part], HeadingLevel::Part),
     ];
     for (body, expected) in cases {
       assert_eq!(bibliography_level(body.iter().copied()), expected, "{body:?}");
     }
   }
 
-  #[test]
-  fn bibliography_after_chapters_and_appendix_is_chapter_level() {
+  /// `source` の本文の後ろに書誌を置いたときの、書誌の見出しの記録のレベル
+  fn bibliography_record_level(source: &str) -> Option<HeadingLevel> {
     let style = ReadStyle::default();
-    let analyzed = analyzed("\\chapter{序論}\n\n\\section{背景}\n\n\\appendix{証明}\n");
-    let document = analyzed.with_generated_citations_for_test(Vec::new(), Some(bibliography()));
+    let document = analyzed(source).with_generated_citations_for_test(Vec::new(), Some(bibliography()));
 
     let (_layout, headings) =
       lower_sources_with_headings(&context(&style), &document).expect("テストが組む長さは値域内");
 
-    assert_eq!(headings.last().map(|record| return record.level), Some(HeadingLevel::Chapter), "{headings:?}");
+    return headings.last().map(|record| return record.level);
+  }
+
+  #[test]
+  fn bibliography_after_parts_and_chapters_is_part_level() {
+    let level = bibliography_record_level("\\part{第一部}\n\n\\chapter{序論}\n\n\\part{第二部}\n\n\\chapter{結論}\n");
+
+    assert_eq!(level, Some(HeadingLevel::Part), "書誌は最後の部の子にならない");
+  }
+
+  #[test]
+  fn bibliography_after_parts_and_sections_is_part_level() {
+    let level = bibliography_record_level("\\part{第一部}\n\n\\section{序論}\n\n\\part{第二部}\n\n\\section{結論}\n");
+
+    assert_eq!(level, Some(HeadingLevel::Part), "章の無い部の文書でも最後の部の子にならない");
+  }
+
+  #[test]
+  fn bibliography_after_chapters_and_appendix_is_chapter_level() {
+    let level = bibliography_record_level("\\chapter{序論}\n\n\\section{背景}\n\n\\appendix{証明}\n");
+
+    assert_eq!(level, Some(HeadingLevel::Chapter));
   }
 }

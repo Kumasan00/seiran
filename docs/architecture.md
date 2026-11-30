@@ -434,8 +434,11 @@ CST を走査して HIR へ評価変換する。長さの字面は `Length` の 
 - **書誌は本文のノード列へ追加せず、戻り値として返す**。`analyze` が本文（HIR）・事実とは別枠のまま
   `SemanticDocument` の 3 フィールド目に置いて組版へ渡す。**書誌を合成ソースとして `source_nodes` の末尾へ連結
   する方式へ戻さない** — 別枠で渡すことで citation がソースごとのノード列の構造に依存しない
-- **見出しは生成物に入れない**。書誌見出しの文字列（`style.reference.title`）は style の値、レベルは
-  本文に章・付録があれば `Chapter`、無ければ `Section`（`generated::bibliography_level`）で、いずれも `typeset::lowering` が組み立てる。style の値を
+- **見出しは生成物に入れない**。書誌見出しの文字列（`style.reference.title`）と体裁（`[reference]` の題目キー、
+  `generated::bibliography_heading_look`）は style の値、しおり・目次での位置のレベルは本文の最も浅い見出しと同じ深さ
+  （部があれば `Part`、章・付録があれば `Chapter`、それ以外は `Section`。`generated::bibliography_level`）で、いずれも
+  `typeset::lowering` が組み立てる。体裁を見出しレベルの `[heading.<level>]` から借りる形へ戻さない（部の文書で書誌が部の
+  前後改ページを受け継ぐ。#1251）。style の値を
   analyze → generate → render と引き回して semantics の成果物へ埋め込む形へ戻さない（#667）
 - テスト用フィクスチャ `test_support`（`#[cfg(test)]`）は `typeset` 側のテストからも使う
 
