@@ -420,7 +420,11 @@ mod tests {
     assert_eq!(vbox.alignment, Some(TextAlignment::Center));
     assert_eq!(vbox.font_size, Length::pt(30.0));
     // 見出しの直後は後ろ改ページではなく keep-with-next
-    assert!(layout.iter().any(|node| matches!(node, LayoutNode::KeepWithNext)), "{layout:?}");
+    let vbox_index = layout
+      .iter()
+      .position(|node| matches!(node, LayoutNode::VBox { .. }))
+      .expect("書誌の見出しの VBox があるはず");
+    assert!(matches!(layout.get(vbox_index + 1), Some(LayoutNode::KeepWithNext)), "{layout:?}");
   }
 
   #[test]

@@ -11,7 +11,8 @@ use crate::{
 
 /// 参考文献セクションのスタイル設定
 ///
-/// 書誌の見出しのしおり・目次での位置（深さ）は本文の見出しから決まり、このキーでは変えない。
+/// 書誌の見出しのしおり・目次での位置（深さ）は本文の見出しから決まり、このキーでは変えない。見出しの書体は `SerifBold` で
+/// 固定する。
 #[derive(Debug, Clone, Deserialize, Validate)]
 #[serde(deny_unknown_fields, default)]
 pub(crate) struct ReferenceStyle {
@@ -27,7 +28,7 @@ pub(crate) struct ReferenceStyle {
   /// 書誌の見出し行の揃え。`None` は外側の縦リストの揃え（既定では `[text].alignment`）に従う
   #[garde(skip)]
   pub title_alignment: Option<TextAlignment>,
-  /// 書誌の見出しの直前で改ページするか。見出しの書体は `SerifBold` で固定し、直後では改ページしない
+  /// 書誌の見出しの直前で改ページするか（直後では改ページしない）
   #[garde(skip)]
   pub title_page_break_before: bool,
   /// 引用整形に用いる CSL スタイルファイル（`.csl`）のパス。
@@ -187,10 +188,12 @@ mod tests {
   #[test]
   fn parse_rejects_untitled_reference_font_size() {
     // 書誌の見出しにだけ効くことを名前で示す `title_` 付きのキーだけを受け付ける。旧名を黙って無視しない
-    for key in ["font_size = \"30pt\"", "bottom_margin = \"40pt\""] {
+    for (key, value) in [("font_size", "30pt"), ("bottom_margin", "40pt")] {
+      let message = toml::from_str::<ReferenceStyle>(&format!("{key} = \"{value}\"\n")).unwrap_err().to_string();
+
       assert!(
-        parse(&format!("[reference]\n{key}\n"), "style.toml").is_err(),
-        "{key} は未知キーとして拒否されるはず"
+        message.contains(&format!("unknown field `{key}`")),
+        "{key} は未知キーとして拒否されるはず: {message}"
       );
     }
   }
