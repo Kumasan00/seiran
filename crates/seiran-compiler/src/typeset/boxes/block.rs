@@ -108,7 +108,8 @@ pub(in crate::typeset) enum Block {
   },
   /// 強制改ページ。内容を挟まずに続く強制改ページは `break_pages` が 1 つのページ境界に畳む
   PageBreak,
-  /// 分割禁止（keep-with-next）。直前と直後の内容ブロックを `break_pages` の keep グループに連結し、見出しの孤立を防ぐ
+  /// 分割禁止（keep-with-next）。直前と直後の内容ブロックを `break_pages` の keep グループに連結する（見出しと続く内容、
+  /// 図表の本体とキャプション）
   KeepWithNext,
   /// リンク行き先のアンカー（機構 A・ゼロサイズ）
   ///

@@ -452,6 +452,171 @@ fn keep_with_next_prevents_heading_orphan_end_to_end() {
   }
 }
 
+/// 本文の段落を `count` 個並べた後に `tail` を置いたソース
+fn paragraphs_then(count: usize, tail: &str) -> String {
+  let mut source: String = (0..count).map(|i| return format!("段落{i}。\n\n")).collect();
+  source.push_str(tail);
+  return source;
+}
+
+/// 高さ 300mm の用紙に `testimage1.jpg` を登録して `source` を組む
+fn short_pages(source: &str) -> Vec<Page> {
+  return TestProject::builder()
+    .source_text(source)
+    .asset("./tests/image/testimage1.jpg")
+    .config_toml(|table| test_support::set(table, "pdf", "height", "300mm"))
+    .build()
+    .laid_out()
+    .pages;
+}
+
+/// 行の文字列が `needle` を含むページの index 列
+fn pages_with_line_text(pages: &[Page], needle: &str) -> Vec<usize> {
+  return pages_where(pages, |page| {
+    return page.blocks.iter().any(|block| {
+      let PlacedBlock::Line { line, .. } = block else {
+        return false;
+      };
+      let mut text = String::new();
+      for placed in &line.boxes {
+        push_text(&placed.hbox.content, &mut text);
+      }
+      return text.contains(needle);
+    });
+  });
+}
+
+/// 文字列が `text` の表の行を持つページの index 列
+fn pages_with_row(pages: &[Page], text: &str) -> Vec<usize> {
+  return pages_where(pages, |page| return page_table_rows(page).any(|row| return table_row_text(row) == text));
+}
+
+/// 画像を持つページの index 列
+fn image_pages(pages: &[Page]) -> Vec<usize> {
+  return pages_where(pages, |page| {
+    return page.blocks.iter().any(|block| return matches!(block, PlacedBlock::Image { .. }));
+  });
+}
+
+/// 図の画像（40mm × 30mm）
+const FIGURE_IMAGE: &str = "\\image[width=40mm, height=30mm]{./tests/image/testimage1.jpg}\n";
+
+/// 図のキャプションは、上下どちらに置いても画像と同じページに置かれ、`label` の参照先も画像のページへ移る
+#[test]
+fn figure_caption_lands_on_the_page_of_its_image() {
+  let caption = "\\caption{キャプション}\n";
+  for (position, body) in [
+    ("bottom", format!("{FIGURE_IMAGE}{caption}")),
+    ("top", format!("{caption}{FIGURE_IMAGE}")),
+  ] {
+    for count in 0..=14 {
+      let pages =
+        short_pages(&paragraphs_then(count, &format!("\\begin{{figure}}[label=fig:x]\n{body}\\end{{figure}}\n")));
+
+      let images = image_pages(&pages);
+      assert_eq!(images.len(), 1, "count={count} position={position}: {images:?}");
+      assert_eq!(pages_with_line_text(&pages, "キャプション"), images, "count={count} position={position}");
+      let anchors = pages_where(&pages, |page| {
+        return page.anchors.iter().any(|anchor| return matches!(anchor.id, AnchorId::Label(_)));
+      });
+      assert_eq!(anchors, images, "参照先は画像のページ: count={count} position={position}");
+    }
+  }
+}
+
+/// 見出し → 図 → 下キャプションの連鎖は、見出し・画像・キャプションが同じページに置かれる
+#[test]
+fn heading_figure_and_caption_share_a_page() {
+  let tail =
+    format!("\\section{{見出し}}\n\n\\begin{{figure}}\n{FIGURE_IMAGE}\\caption{{キャプション}}\n\\end{{figure}}\n");
+  for count in 0..=14 {
+    let pages = short_pages(&paragraphs_then(count, &tail));
+
+    let images = image_pages(&pages);
+    assert_eq!(pages_with_line_text(&pages, "見出し"), images, "count={count}");
+    assert_eq!(pages_with_line_text(&pages, "キャプション"), images, "count={count}");
+  }
+}
+
+/// 見出し → 本体行 1 行の表 → 下キャプションは、見出しを前ページに残さず 3 つが同じページに置かれる
+#[test]
+fn heading_single_row_table_and_caption_share_a_page() {
+  let tail = "\\section{見出し}\n\n\\begin{table}\n\\row{Z0}\n\\caption{キャプション}\n\\end{table}\n";
+  for count in 0..=24 {
+    let pages = short_pages(&paragraphs_then(count, tail));
+
+    let rows = pages_with_row(&pages, "Z0");
+    assert_eq!(pages_with_line_text(&pages, "見出し"), rows, "count={count}");
+    assert_eq!(pages_with_line_text(&pages, "キャプション"), rows, "count={count}");
+  }
+}
+
+/// 分割しない表のキャプションは、上下どちらに置いても表の行と同じページに置かれる
+#[test]
+fn unbreakable_table_caption_lands_on_the_page_of_its_rows() {
+  let rows = "\\row{U0}\n\\row{U1}\n\\row{U2}\n";
+  let caption = "\\caption{キャプション}\n";
+  for (position, body) in [
+    ("bottom", format!("{rows}{caption}")),
+    ("top", format!("{caption}{rows}")),
+  ] {
+    for count in 0..=14 {
+      let pages =
+        short_pages(&paragraphs_then(count, &format!("\\begin{{table}}[breakable=false]\n{body}\\end{{table}}\n")));
+
+      let first = pages_with_row(&pages, "U0");
+      assert_eq!(pages_with_row(&pages, "U2"), first, "count={count} position={position}");
+      assert_eq!(pages_with_line_text(&pages, "キャプション"), first, "count={count} position={position}");
+    }
+  }
+}
+
+/// 分割できる表の下キャプションは最後の行と、上キャプションは最初の行と同じページに置かれる
+#[test]
+fn breakable_table_caption_stays_with_its_end_row() {
+  let rows: String = (0..60).map(|i| return format!("\\row{{R{i}}}\n")).collect();
+  let caption = "\\caption{キャプション}\n";
+  for (position, body, end_row) in [
+    ("bottom", format!("{rows}{caption}"), "R59"),
+    ("top", format!("{caption}{rows}"), "R0"),
+  ] {
+    for count in 0..=14 {
+      let pages = short_pages(&paragraphs_then(count, &format!("\\begin{{table}}\n{body}\\end{{table}}\n")));
+
+      assert!(pages_with_row(&pages, "R0") != pages_with_row(&pages, "R59"), "表はページをまたぐ: count={count}");
+      assert_eq!(
+        pages_with_line_text(&pages, "キャプション"),
+        pages_with_row(&pages, end_row),
+        "count={count} position={position}"
+      );
+    }
+  }
+}
+
+/// 副図の並びと図全体のキャプションは同じページに置かれる
+#[test]
+fn subfigure_row_and_figure_caption_share_a_page() {
+  // 画像の高さ 25mm は、段落の数を変えると並びがページ下端にちょうど入り全体のキャプションだけが溢れる位置を通る
+  let subfigure = |caption: &str| {
+    return format!(
+      "\\begin{{subfigure}}\n\\image[width=40mm, height=25mm]{{./tests/image/testimage1.jpg}}\n\\caption{{{caption}}}\n\
+       \\end{{subfigure}}\n"
+    );
+  };
+  let tail = format!(
+    "\\begin{{figure}}\n{}{}\\caption{{キャプション}}\n\\end{{figure}}\n",
+    subfigure("左"),
+    subfigure("右")
+  );
+  for count in 0..=14 {
+    let pages = short_pages(&paragraphs_then(count, &tail));
+
+    let images = image_pages(&pages);
+    assert_eq!(images.len(), 1, "副図の並びは 1 ページに置かれる: count={count} {images:?}");
+    assert_eq!(pages_with_line_text(&pages, "キャプション"), images, "count={count}");
+  }
+}
+
 /// 索引ページ（エントリのページ番号が内部リンクを張っているページ）かを返す。
 ///
 /// 本文ページと区別するための判定。区分見出しの検査を索引ページに限ることで、たまたま同じ文字列の

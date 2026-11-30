@@ -315,8 +315,12 @@ mod tests {
     ));
     assert!(table_idx < caption_idx, "Bottom: table がキャプションの前");
     assert!(
-      matches!(children.get(table_idx + 1), Some(LayoutNode::Vkern { length }) if (length.to_pt() - style.table.inner_margin.to_pt()).abs() < f32::EPSILON),
-      "本体の直後に inner_margin の Vkern が入る: {children:?}"
+      matches!(children.get(table_idx + 1), Some(LayoutNode::KeepWithNext)),
+      "本体の直後に分割禁止が入る: {children:?}"
+    );
+    assert!(
+      matches!(children.get(table_idx + 2), Some(LayoutNode::Vkern { length }) if (length.to_pt() - style.table.inner_margin.to_pt()).abs() < f32::EPSILON),
+      "分割禁止の後に inner_margin の Vkern が入る: {children:?}"
     );
   }
 

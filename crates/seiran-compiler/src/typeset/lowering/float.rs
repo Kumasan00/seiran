@@ -2,7 +2,8 @@
 //!
 //! 採番されるフロート（図・表）の「カウンタ値 → 番号文字列 → 本体 → キャプション → 上下マージン付き
 //! `VBox` → ラベルアンカー」を [`lower_numbered_float`] 1 本に持ち、図と表は本体ノードの作り方と
-//! 体裁（[`FloatCaption`] / [`FloatMargins`]）だけを渡す。
+//! 体裁（[`FloatCaption`] / [`FloatMargins`]）だけを渡す。本体とキャプションの間には分割禁止
+//! （[`LayoutNode::KeepWithNext`]）を置き、同じページ（段）に組ませる。
 
 use crate::{
   document::{CaptionPosition, HirInline, NodeId, TextAlignment},
@@ -71,6 +72,7 @@ fn wrap_float(
         open_bracket_paragraph_start: OpenBracketAki::None,
         open_bracket_line_start: OpenBracketAki::None,
       }));
+      children.push(LayoutNode::KeepWithNext);
       children.push(LayoutNode::Vkern {
         length: margins.inner,
       });
@@ -78,6 +80,7 @@ fn wrap_float(
     },
     Some((CaptionPosition::Bottom, caption_nodes)) => {
       children.extend(main);
+      children.push(LayoutNode::KeepWithNext);
       children.push(LayoutNode::Vkern {
         length: margins.inner,
       });
@@ -245,7 +248,7 @@ mod tests {
   }
 
   #[test]
-  fn wrap_float_top_orders_caption_inner_kern_then_main() {
+  fn wrap_float_top_orders_caption_keep_inner_kern_then_main() {
     let margins = FloatMargins {
       top: Length::pt(5.0),
       bottom: Length::pt(7.0),
@@ -268,14 +271,18 @@ mod tests {
     };
     assert!((margin_bottom.to_pt() - 7.0).abs() < f32::EPSILON);
     assert_eq!(*alignment, Some(TextAlignment::Center), "図表は中央寄せ固定");
-    assert_eq!(children.len(), 3, "caption + Vkern + main: {children:?}");
+    assert_eq!(children.len(), 4, "caption + 分割禁止 + Vkern + main: {children:?}");
     assert!(matches!(&paragraph_layout(&children[0]).content[0], InlineNode::Text(t, _) if t == "cap"));
-    assert_vkern(&children[1], 3.0);
-    assert!(matches!(&paragraph_layout(&children[2]).content[0], InlineNode::Text(t, _) if t == MAIN_TEXT));
+    assert!(
+      matches!(children[1], LayoutNode::KeepWithNext),
+      "キャプションと本体の間で改ページしない: {children:?}"
+    );
+    assert_vkern(&children[2], 3.0);
+    assert!(matches!(&paragraph_layout(&children[3]).content[0], InlineNode::Text(t, _) if t == MAIN_TEXT));
   }
 
   #[test]
-  fn wrap_float_bottom_orders_main_inner_kern_then_caption() {
+  fn wrap_float_bottom_orders_main_keep_inner_kern_then_caption() {
     let margins = FloatMargins {
       top: Length::pt(5.0),
       bottom: Length::pt(7.0),
@@ -288,9 +295,14 @@ mod tests {
     let LayoutNode::VBox { children, .. } = &nodes[1] else {
       panic!("2 番目は VBox であるべき: {nodes:?}");
     };
+    assert_eq!(children.len(), 4, "main + 分割禁止 + Vkern + caption: {children:?}");
     assert!(matches!(&paragraph_layout(&children[0]).content[0], InlineNode::Text(t, _) if t == MAIN_TEXT));
-    assert_vkern(&children[1], 3.0);
-    assert!(matches!(&paragraph_layout(&children[2]).content[0], InlineNode::Text(t, _) if t == "cap"));
+    assert!(
+      matches!(children[1], LayoutNode::KeepWithNext),
+      "本体とキャプションの間で改ページしない: {children:?}"
+    );
+    assert_vkern(&children[2], 3.0);
+    assert!(matches!(&paragraph_layout(&children[3]).content[0], InlineNode::Text(t, _) if t == "cap"));
   }
 
   #[test]
