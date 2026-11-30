@@ -274,7 +274,7 @@ impl BlockBuilder<'_> {
         LayoutNode::PageBreak => {
           blocks.push(Block::PageBreak);
         },
-        // keep-with-next（見出し直後の分割禁止）: 直前ブロックと直後ブロックの間の改ページを禁止する
+        // keep-with-next（見出しの直後・図表の本体とキャプションの間の分割禁止）: 直前ブロックと直後ブロックの間の改ページを禁止する
         LayoutNode::KeepWithNext => {
           blocks.push(Block::KeepWithNext);
         },
