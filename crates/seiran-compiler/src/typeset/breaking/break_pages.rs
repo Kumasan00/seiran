@@ -205,9 +205,10 @@ impl PageComposer {
     return self.seed_carry();
   }
 
-  /// 次のリージョン（段 / ページ）へ移るだけの遷移（リージョン確定・繰越の詰め込みは行わない）
+  /// 次のリージョン（段 / ページ）へ移るだけの遷移（リージョン確定・繰越の詰め込みは行わない）。
+  /// 本文 block も確定脚注も無いページでは段も進めない（白紙ページを作らないのと同じく、白紙の段を作らない）
   fn next_region(&mut self) -> Result<(), LengthOverflow> {
-    if self.col + 1 < self.geom.num_columns {
+    if self.col + 1 < self.geom.num_columns && self.draft.has_content() {
       self.col += 1;
       self.cursor.y = self.geom.margin_top;
       self.cursor.at_edge = false;
@@ -3583,6 +3584,89 @@ mod tests {
     };
     assert!(close(*x, 55.0), "右段: {x:?}");
     assert!(close(*y, 10.0), "{y:?}");
+  }
+
+  /// ページ内の行の (段オフセット込みの左端 x, ベースライン)
+  fn line_starts(page: &Page) -> Vec<(Length, Length)> {
+    return page
+      .blocks
+      .iter()
+      .filter_map(|block| match block {
+        PlacedBlock::Line { line, baseline_y } => {
+          return line.boxes.first().map(|placed| return (placed.dx, *baseline_y));
+        },
+        _ => return None,
+      })
+      .collect();
+  }
+
+  #[test]
+  fn group_too_tall_for_an_empty_column_stays_in_the_left_column() {
+    // アキ 5（カーソル 15）の後の画像 38 + キャプション 1 行は空の段（10〜50）にも入らない。右段へ送らず、画像は
+    // 左段の 15〜53 に置いて下限 50 を 3 超え、キャプションだけが右段の先頭へ
+    let mut blocks = vec![Block::fixed_space(pt(5.0)), fixed_block(38.0)];
+    blocks.extend(kept_caption(1));
+
+    let (pages, overflows) = break_pages_in_range(blocks, &two_column_geometry());
+
+    assert_eq!(pages.len(), 1, "{pages:?}");
+    assert_eq!(image_positions(&pages[0]), [(pt(0.0), pt(15.0))]);
+    assert_eq!(line_starts(&pages[0]), [(pt(55.0), pt(10.0))]);
+    assert!(
+      matches!(
+        overflows.as_slice(),
+        [Overflow {
+          page_index: 0,
+          kind: OverflowKind::Image {
+            axis: OverflowAxis::Vertical,
+            excess,
+            ..
+          },
+        }] if *excess == pt(3.0)
+      ),
+      "{overflows:?}"
+    );
+  }
+
+  #[test]
+  fn fitting_group_after_leading_space_splits_like_a_single_column() {
+    // 画像 30 + キャプションは空の段なら入るが、アキ 5 の後には入らない。単段組みと同じく、ページ先頭のアキからは
+    // 送らない
+    let mut blocks = vec![Block::fixed_space(pt(5.0)), fixed_block(30.0)];
+    blocks.extend(kept_caption(1));
+
+    let (pages, overflows) = break_pages_in_range(blocks, &two_column_geometry());
+
+    assert_eq!(pages.len(), 1, "{pages:?}");
+    assert_eq!(image_positions(&pages[0]), [(pt(0.0), pt(15.0))]);
+    assert_eq!(line_starts(&pages[0]), [(pt(55.0), pt(10.0))]);
+    assert!(overflows.is_empty(), "{overflows:?}");
+  }
+
+  #[test]
+  fn lone_image_after_leading_space_stays_in_the_left_column() {
+    let blocks = vec![Block::fixed_space(pt(5.0)), fixed_block(38.0)];
+
+    let (pages, overflows) = break_pages_in_range(blocks, &two_column_geometry());
+
+    assert_eq!(image_positions(&pages[0]), [(pt(0.0), pt(15.0))]);
+    assert_eq!(overflows.len(), 1, "{overflows:?}");
+  }
+
+  #[test]
+  fn carried_footnotes_alone_still_let_the_left_column_advance() {
+    // 脚注 8 行は 1 ページ目に収まらず繰り越す。強制改ページ後の左段は繰越脚注だけを持ち、その予約で画像 38 が
+    // 入らないので、これまでどおり右段へ進む
+    let blocks = vec![
+      single_line_paragraph(vec![footnote_of_lines(1, 8)]),
+      Block::PageBreak,
+      fixed_block(38.0),
+    ];
+
+    let (pages, _) = break_pages_in_range(blocks, &two_column_geometry());
+
+    assert_eq!(pages.len(), 2, "{pages:?}");
+    assert_eq!(image_positions(&pages[1]), [(pt(55.0), pt(10.0))]);
   }
 
   /// ページ内の最初の表ブロックの先頭行セルのテキストを取り出すヘルパ
