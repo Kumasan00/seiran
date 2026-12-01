@@ -1455,8 +1455,10 @@ fn moves_last_row_for_kept(table: &TableBox) -> bool { return table.breakable &&
 /// 表の最終行 `row` を、後ろに分割禁止で連結されたブロック `kept_after` がこのリージョンで孤立しないよう次リージョンへ
 /// 送るべきか。`opening` は `row` が新しい断片を開くか。
 ///
-/// 行自身が送られるとき（[`defers_table_row`]）と、新しい断片をリージョン先頭で開くときは送らない（送った先も
-/// リージョン先頭で改善しない）。孤立の判定は、行を置いて断片を閉じた後のカーソルから keep グループの計画
+/// 行がこのリージョンに入らないときは送らない（空のリージョンに入るなら行ループ（[`defers_table_row`]）が送り、入らない
+/// なら送っても改善しない）。ここに入る行は空のリージョンにも入る — 現在の断片に断片の頭（再掲ヘッダと同じ高さ）が
+/// 積まれているか、行自身が断片を開くので。新しい断片をリージョン先頭で開くときも送らない（送った先もリージョン先頭で
+/// 改善しない）。孤立の判定は、行を置いて断片を閉じた後のカーソルから keep グループの計画
 /// （[`keep_group_orphaned`]）を空回しする。`row_need` は下端の枠罫まで含むので、そのカーソルは断片を閉じた位置と一致する。
 fn defers_last_row_for_kept(
   composer: &PageComposer,
@@ -1476,11 +1478,10 @@ fn defers_last_row_for_kept(
   }
   let demands = footnote_demands(&row.footnotes)?;
   let here = frame.row_need(row, opening).map_err(at)?;
-  let fresh = frame.row_need(row, true).map_err(at)?;
-  if defers_table_row(cursor, here, &demands, fresh, geom).map_err(at)? {
+  let fit = fit_table_row(cursor, here, &demands, geom).map_err(at)?;
+  if matches!(fit, LineFootnoteFit::Rejected) {
     return Ok(false);
   }
-  let fit = fit_table_row(cursor, here, &demands, geom).map_err(at)?;
   let after = RegionCursor {
     y: cursor.y.try_add(here).map_err(at)?,
     at_edge: true,
@@ -3162,6 +3163,70 @@ mod tests {
     assert!(all_close(&row_tops(&pages[0]), &[22.0]), "{:?}", row_tops(&pages[0]));
     assert!(all_close(&row_tops(&pages[1]), &[10.0]), "{:?}", row_tops(&pages[1]));
     assert_eq!(page_baselines(&pages[1]), pts(&[28.0]), "キャプションは R1 の下（20 + 8）");
+  }
+
+  #[test]
+  fn tall_last_row_stays_and_the_caption_goes_to_the_next_page() {
+    // 段落 1 行（カーソル 22）、R0 22〜32、R1 は行帯 45 で空のページ（10〜50）にも入らない。送っても改善しないので
+    // R1 は 32〜77 に置いて下端 77 が下限 50 を 27 超え、キャプションだけが次ページへ
+    let tall = table_fragment(table_text_box("R1"), 45.0, 10.0);
+    let mut blocks = vec![
+      paragraph_of_lines(1),
+      table_block(vec![table_row("R0"), tall]),
+    ];
+    blocks.extend(kept_caption(1));
+
+    let (pages, overflows) = break_pages_in_range(blocks, &test_geometry());
+
+    assert_eq!(pages.len(), 2, "{pages:?}");
+    assert!(all_close(&row_tops(&pages[0]), &[22.0, 32.0]), "{:?}", row_tops(&pages[0]));
+    assert!(row_tops(&pages[1]).is_empty(), "表を余計に分けない: {:?}", row_tops(&pages[1]));
+    assert_eq!(page_baselines(&pages[1]), pts(&[10.0]), "キャプションは次ページの先頭");
+    assert_eq!(
+      table_overflows(&overflows),
+      vec![&Overflow {
+        page_index: 0,
+        kind: OverflowKind::TableRow {
+          origin: table_row_origin(),
+          axis: OverflowAxis::Vertical,
+          excess: pt(27.0),
+        },
+      }]
+    );
+  }
+
+  #[test]
+  fn tall_last_row_under_a_repeated_head_is_not_moved_for_the_caption() {
+    // 段落 1 行（カーソル 22）、H 22〜32・R0 32〜42、R1 は行帯 35。行だけなら空のページ（10〜45）に入るが、ここ
+    // （42〜77）にも送り先の再掲ヘッダ H 10〜20 の下（20〜55）にも入らないので送らない
+    let tall = table_fragment(table_text_box("R1"), 35.0, 10.0);
+    let mut blocks = vec![
+      paragraph_of_lines(1),
+      headed_table_block(vec![table_row("H")], vec![table_row("R0"), tall]),
+    ];
+    blocks.extend(kept_caption(1));
+
+    let (pages, _) = break_pages_in_range(blocks, &test_geometry());
+
+    assert!(all_close(&row_tops(&pages[0]), &[22.0, 32.0, 42.0]), "{:?}", row_tops(&pages[0]));
+    assert!(row_tops(&pages[1]).is_empty(), "{:?}", row_tops(&pages[1]));
+  }
+
+  #[test]
+  fn tall_last_row_stays_in_its_column_for_the_caption() {
+    // 2 段。左段に段落 1 行（カーソル 22）、R0 22〜32、R1 は行帯 45 で空の段にも入らない。R1 は左段に残り、
+    // キャプションだけが右段へ
+    let tall = table_fragment(table_text_box("R1"), 45.0, 10.0);
+    let mut blocks = vec![
+      paragraph_of_lines(1),
+      table_block(vec![table_row("R0"), tall]),
+    ];
+    blocks.extend(kept_caption(1));
+
+    let (pages, _) = break_pages_in_range(blocks, &two_column_geometry());
+
+    assert_eq!(pages.len(), 1, "{pages:?}");
+    assert!(all_close(&row_tops(&pages[0]), &[22.0, 32.0]), "右段へ送らない: {:?}", row_tops(&pages[0]));
   }
 
   #[test]
