@@ -195,7 +195,8 @@ impl PageComposer {
     return self.geom.column_width.try_add(self.geom.column_gap)?.try_scale(f64::from(col));
   }
 
-  /// ページ下限を超えたときの遷移。次の段があれば改段、なければ改ページし、繰越脚注を新リージョンへ詰める。
+  /// ページ下限を超えたときの遷移。次の段があれば改段、なければ改ページし、繰越脚注を新リージョンへ詰める
+  /// （内容の無いページではどちらもしない。[`PageComposer::next_region`]）。
   fn advance_region(&mut self) -> Result<(), ElementOverflow> {
     // リージョンの確定は特定の要素に帰属しない（繰越脚注の溢れだけが脚注の起点を持つ）
     let page_level = |LengthOverflow| return ElementOverflow { origin: None };
@@ -416,7 +417,7 @@ pub(in crate::typeset) fn break_pages(galley: Galley) -> Result<(Vec<Page>, Vec<
   let mut blocks = blocks;
 
   // 分割禁止（Block::KeepWithNext）で連結された keep グループの先頭で一度だけ、末尾ブロックの先頭が見出しと同じ
-  // リージョンに乗るかを判定し、収まらなければグループごと次リージョンへ送る
+  // リージョンに乗るかを判定し、収まらなければグループごと次リージョンへ送る（内容の無いページでは送らない）
   let mut i = 0;
   let mut gated_end: Option<usize> = None;
   while i < blocks.len() {
