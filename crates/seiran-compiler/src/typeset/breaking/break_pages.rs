@@ -1073,20 +1073,15 @@ fn defers_table_row(
   fresh: Length,
   geom: &PageGeometry,
 ) -> Result<bool, LengthOverflow> {
-  return Ok(
-    matches!(fit_table_row(cursor, here, demands, geom)?, LineFootnoteFit::Rejected)
-      && fits_fresh_region(cursor, fresh, geom)?,
-  );
-}
-
-/// 高さ `need`（[`FragmentFrame::row_need`]）の行が、予約の無い新しいリージョンに行だけなら収まるか（脚注は見ない）
-fn fits_fresh_region(cursor: RegionCursor, need: Length, geom: &PageGeometry) -> Result<bool, LengthOverflow> {
   let fresh_cursor = RegionCursor {
     y: geom.margin_top,
     footnote_reserved: Length::ZERO,
     ..cursor
   };
-  return Ok(!matches!(fit_table_row(fresh_cursor, need, &[], geom)?, LineFootnoteFit::Rejected));
+  return Ok(
+    matches!(fit_table_row(cursor, here, demands, geom)?, LineFootnoteFit::Rejected)
+      && !matches!(fit_table_row(fresh_cursor, fresh, &[], geom)?, LineFootnoteFit::Rejected),
+  );
 }
 
 /// 分割禁止の表（高さ `table_height`、全行の脚注の需要を出現順に並べた `demands`）を次リージョンへ送るべきか。
@@ -1460,8 +1455,10 @@ fn moves_last_row_for_kept(table: &TableBox) -> bool { return table.breakable &&
 /// 表の最終行 `row` を、後ろに分割禁止で連結されたブロック `kept_after` がこのリージョンで孤立しないよう次リージョンへ
 /// 送るべきか。`opening` は `row` が新しい断片を開くか。
 ///
-/// 行がこのリージョンに入らないとき（送るなら行ループが送る）、予約の無い新しいリージョンにも入らないとき
-/// （[`fits_fresh_region`]）、新しい断片をリージョン先頭で開くときは送らない（どれも送った先で改善しない）。孤立の判定は、行を置いて断片を閉じた後のカーソルから keep グループの計画
+/// 行がこのリージョンに入らないときは送らない（空のリージョンに入るなら行ループ（[`defers_table_row`]）が送り、入らない
+/// なら送っても改善しない）。ここに入る行は空のリージョンにも入る — 現在の断片に断片の頭（再掲ヘッダと同じ高さ）が
+/// 積まれているか、行自身が断片を開くので。新しい断片をリージョン先頭で開くときも送らない（送った先もリージョン先頭で
+/// 改善しない）。孤立の判定は、行を置いて断片を閉じた後のカーソルから keep グループの計画
 /// （[`keep_group_orphaned`]）を空回しする。`row_need` は下端の枠罫まで含むので、そのカーソルは断片を閉じた位置と一致する。
 fn defers_last_row_for_kept(
   composer: &PageComposer,
@@ -1481,10 +1478,8 @@ fn defers_last_row_for_kept(
   }
   let demands = footnote_demands(&row.footnotes)?;
   let here = frame.row_need(row, opening).map_err(at)?;
-  let fresh = frame.row_need(row, true).map_err(at)?;
   let fit = fit_table_row(cursor, here, &demands, geom).map_err(at)?;
-  // 行がここに入らなければ行ループが送るかその場ではみ出し、空のリージョンにも入らなければ送っても改善しない
-  if matches!(fit, LineFootnoteFit::Rejected) || !fits_fresh_region(cursor, fresh, geom).map_err(at)? {
+  if matches!(fit, LineFootnoteFit::Rejected) {
     return Ok(false);
   }
   let after = RegionCursor {
@@ -3202,8 +3197,8 @@ mod tests {
 
   #[test]
   fn tall_last_row_under_a_repeated_head_is_not_moved_for_the_caption() {
-    // 段落 1 行（カーソル 22）、H 22〜32・R0 32〜42、R1 は行帯 35。行だけなら空のページ（10〜45）に入るが、送り先では
-    // 再掲ヘッダ H 10〜20 の下（20〜55）になり入らないので送らない
+    // 段落 1 行（カーソル 22）、H 22〜32・R0 32〜42、R1 は行帯 35。行だけなら空のページ（10〜45）に入るが、ここ
+    // （42〜77）にも送り先の再掲ヘッダ H 10〜20 の下（20〜55）にも入らないので送らない
     let tall = table_fragment(table_text_box("R1"), 35.0, 10.0);
     let mut blocks = vec![
       paragraph_of_lines(1),
