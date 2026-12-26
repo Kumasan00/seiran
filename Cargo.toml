@@ -30,7 +30,7 @@ derive_more = { version = "2.1.1", features = ["add", "add_assign", "display", "
 font-types = "0.12.7"
 garde = { version = "0.23.0", features = ["derive"] }
 harfrust = "0.16.0"
-hayro-syntax = { version = "0.9.0", default-features = false, features = ["std"] }
+hayro-syntax = { version = "0.10.0", default-features = false, features = ["std"] }
 hayagriva = { version = "0.10.1", default-features = false, features = ["archive", "csl-json"] }
 hypher = { version = "0.1.8", default-features = false, features = ["alloc", "dutch", "english", "french", "german", "italian", "portuguese", "spanish"] }
 icu_collator = "2.4.0"
